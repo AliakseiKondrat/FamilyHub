@@ -18,7 +18,7 @@ const payOptions = (s: State, both: string) => [
 const pct = (s: State, u: UserId) => (u === 'a' ? s.splitA : 100 - s.splitA) / 100
 
 /** Positive: partner owes me. Shared costs split by the configured ratio; settlements move money directly. */
-function balance(s: State, me: UserId) {
+export function balance(s: State, me: UserId) {
   let b = 0
   for (const e of visible(s.expenses, me)) {
     if (!e.shared || e.income || e.paidBy === 'both') continue

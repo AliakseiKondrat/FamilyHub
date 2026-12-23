@@ -9,6 +9,7 @@ import type { State, UserId } from './types'
 import { defaultDesign, PERSONAL_KEYS, upgradeGame, SHARED_KEYS, upgradePrefs } from './defaults'
 import { clearUnlocks, loadUnlocks, setHouseholdGetter } from './lib/unlocks'
 import { seedExamples } from './lib/examples'
+import { diffPatch, joinPatches, mergePatch, type Patch } from './lib/patch'
 
 /**
  * Local-first sync: the app keeps working on its local state; every local edit is diffed into
@@ -26,6 +27,8 @@ const prefsId = (u: UserId) => `meta:prefs:${u}`
 interface Row {
   id: string; collection: string; data: unknown; created_by: UserId
   private_to: UserId | null; surprise_for: UserId | null; reveal_at: string | null; deleted: boolean
+  /** Only in the outbox: `data` is a patch of the shared settings, merged into the row by the server. */
+  patch?: true
 }
 type Item = { id: string; createdBy?: UserId; privateTo?: UserId; surpriseFor?: UserId; revealAt?: string; createdAt?: string }
 
@@ -72,12 +75,19 @@ function applyPersonal(next: State, data: unknown) {
 /** Shared settings from an older app version lack newer game fields; keep the defaults for those. */
 function applyShared(next: State, data: unknown) {
   const d = data as Partial<State>
+  // Optional settings missing from the server's copy were removed by one of us.
+  for (const k of ['since', 'couplePhoto', 'watchSites'] as const) delete next[k]
   Object.assign(next, d, { game: upgradeGame(d.game) })
 }
 
 function enqueue(rows: Row[]) {
   if (!rows.length) return
-  for (const r of rows) outbox[r.id] = r
+  for (const r of rows) {
+    const queued = r.patch && outbox[r.id]
+    if (!queued) outbox[r.id] = r
+    else if (queued.patch) outbox[r.id] = { ...r, data: joinPatches(queued.data as Patch, r.data as Patch) }
+    else outbox[r.id] = { ...queued, data: mergePatch(queued.data, r.data) }
+  }
   saveOutbox()
   scheduleFlush(300)
 }
@@ -94,7 +104,8 @@ function diff(prev: State, next: State) {
     }
     for (const gone of before.values()) rows.push(toRow(c, gone, next.me, true))
   }
-  if (JSON.stringify(shared(prev)) !== JSON.stringify(shared(next))) rows.push(metaRow(SETTINGS_ID, shared(next), next.me))
+  const settings = diffPatch(shared(prev), shared(next))
+  if (settings) rows.push({ ...metaRow(SETTINGS_ID, settings, next.me), patch: true })
   if (JSON.stringify(personal(prev)) !== JSON.stringify(personal(next))) rows.push({ ...metaRow(prefsId(next.me), personal(next), next.me), private_to: next.me })
   // Julia's device publishes just the period days for her partner's calendar.
   if (next.me === 'j' && (rows.some((r) => r.collection === 'periods') || prev.periodLength !== next.periodLength || prev.cycleLength !== next.cycleLength)) {
@@ -116,8 +127,15 @@ async function flush() {
   flushing = true
   try {
     if (rows.length) {
-      const { error } = await supabase.from('records').upsert(rows)
-      if (error) throw error
+      const whole = rows.filter((r) => !r.patch)
+      if (whole.length) {
+        const { error } = await supabase.from('records').upsert(whole)
+        if (error) throw error
+      }
+      for (const r of rows) if (r.patch) {
+        const { error } = await supabase.rpc('patch_settings', { patch: r.data })
+        if (error) throw error
+      }
       // Drop only what was sent; anything edited meanwhile stays queued.
       for (const r of rows) if (outbox[r.id] === r) delete outbox[r.id]
       saveOutbox()
@@ -142,7 +160,9 @@ function applyRows(base: State, rows: Row[], replace: boolean): State {
   const next = structuredClone(base)
   if (replace) for (const c of COLLECTIONS) (next[c] as Item[]) = []
   for (const r of rows) {
-    if (outbox[r.id] && !replace) continue // our own unsent edit is newer
+    const mine = outbox[r.id]
+    if (mine?.patch && !replace) { if (!r.deleted) applyShared(next, mergePatch(r.data, mine.data)); continue }
+    if (mine && !replace) continue // our own unsent edit is newer
     if (r.collection === 'meta') {
       if (r.id === SETTINGS_ID && !r.deleted) applyShared(next, r.data)
       if (r.id === prefsId(next.me) && !r.deleted) applyPersonal(next, r.data)
@@ -160,7 +180,7 @@ function applyRows(base: State, rows: Row[], replace: boolean): State {
     // Unsent local edits win over what the server returned.
     for (const r of Object.values(outbox)) {
       if (r.collection === 'meta') {
-        if (r.id === SETTINGS_ID) applyShared(next, r.data)
+        if (r.id === SETTINGS_ID) applyShared(next, r.patch ? mergePatch(shared(next), r.data) : r.data)
         if (r.id === prefsId(next.me)) applyPersonal(next, r.data)
         continue
       }

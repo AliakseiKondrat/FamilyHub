@@ -23,7 +23,7 @@ export function takeInviteParams() {
   if (ref && /^h\d+$/.test(ref)) store.set(REF_KEY, ref)
 }
 
-const PROTECTED = ['h1', 'h2', 'h3']
+const PROTECTED = ['h1']
 const errText = (t: ReturnType<typeof useT>, e: { message?: string } | null) => {
   const m = e?.message ?? ''
   return m.includes('invite not found') ? t('pair.badCode') : m.includes('couple is full') ? t('pair.full') : m.includes('already') ? t('pair.already') : t('dev.err', { msg: m || '?' })
@@ -190,7 +190,7 @@ export function FeedbackSheet({ onClose }: { onClose: () => void }) {
   )
 }
 
-/** Settings: delete my data (typed confirmation); never offered to our own couples. */
+/** Settings: delete my data (typed confirmation); never offered to our own couple. */
 export function DeleteDataSection() {
   const t = useT()
   const [ask, setAsk] = useState(false)
