@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { G, ModIcon, CatIcon, lead } from '../icons'
 import { supabase } from '../lib/supabase'
 import { disablePush, enablePush, pushStatus, pushSupport, testPush } from '../lib/push'
 import { API_BASE, widgetScript } from '../lib/widget'
@@ -8,7 +9,7 @@ import { getState, replaceState, uid, update, useApp } from '../store'
 import { DEFAULT_EMOJI, LANG_NAMES, moduleLabel, useT, type TKey } from '../i18n'
 import { EmojiPicker, Empty, Icon, Row, Screen, Section, Segmented, SelectRow, Sheet, Switch, TextRow, ToggleRow, ask, haptic, toast } from '../ui'
 import { demoState } from '../demo'
-import { LookPicker } from './Looks'
+import { IconsPicker, LookPicker } from './Looks'
 import { SUPABASE_URL, SYNC_ENABLED } from '../config'
 import { signOut, useSync } from '../sync'
 import { useNav, type SettingsPage } from '../nav'
@@ -55,7 +56,7 @@ function Order({ i, n, onMove }: { i: number; n: number; onMove: (d: number) => 
 function Choice<T extends string>({ label, value, options, onChange }: { label: ReactNode; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
   return (
     <div style={{ margin: '0 14px 6px' }}>
-      <div className="section-header" style={{ padding: '6px 16px 8px' }}>{label}</div>
+      <div className="section-header" style={{ padding: '6px 16px 8px' }}><span>{lead(label)}</span></div>
       <Segmented inSheet value={value} onChange={onChange} options={options} />
     </div>
   )
@@ -118,7 +119,7 @@ function useEntries(openFeedback: () => void): Record<GroupId, Entry[]> {
       collection,
     ],
     screens: [
-      page('🧭', tint('blue'), t('tabBar'), 'tabs', s.prefs.tabs.map((m) => moduleLabel(s, m).emoji).join(''), 'tabs вкладки'),
+      page('🧭', tint('blue'), t('tabBar'), 'tabs', <span className="pic-line">{s.prefs.tabs.map((m) => <ModIcon key={m} id={m} />)}</span>, 'tabs вкладки'),
       page('☀️', tint('orange'), t('todayScreen'), 'today', undefined, 'today сегодня blocks блоки'),
       page('🗂️', 'var(--fill)', t('sections'), 'sections', undefined, 'modules разделы order порядок'),
       page('💬', tint('green'), t('statuses'), 'statuses', s.prefs.showStatuses ? t('on') : t('off'), 'status статус'),
@@ -303,7 +304,7 @@ function GuidesPage() {
       <Section header={t('guide.screens')} className="compact" footer={t('guide.screensHint')}>
         {keys.map((k) => {
           const l = k === 'settings' ? { emoji: '⚙️', title: t('settings') } : k === 'more' ? { emoji: '⋯', title: t('more') } : moduleLabel(s, k as ModuleId)
-          return <Row key={k} icon={l.emoji} title={l.title} detail={seen.includes(k) ? '✓' : undefined} chevron
+          return <Row key={k} icon={k === 'settings' ? <Icon name="gear" /> : k === 'more' ? <Icon name="grid" /> : <ModIcon id={k as ModuleId} />} title={l.title} detail={seen.includes(k) ? '✓' : undefined} chevron
             onClick={() => { setPrefs({ guidesSeen: seen.filter((x) => x !== k) }); openGuide(k, nav) }} />
         })}
       </Section>
@@ -327,7 +328,11 @@ function DesignPage() {
   return (
     <Screen title={t('design')} back accent="settings" subtitle={t('designHint')}>
       <LookPicker />
-      <div className="set-sub">🌗 {t('design.g.theme')}</div>
+      <div className="keep">
+        <div className="set-sub">{lead(`🧩 ${t('lk.icons')}`)}</div>
+        <IconsPicker />
+      </div>
+      <div className="set-sub"><G e="🌗" /> {t('design.g.theme')}</div>
       {d.skin === 'midnight' && <div className="section-footer" style={{ margin: '0 14px 8px' }}>{t('lk.alwaysDark')}</div>}
       <Choice label={t('theme')} value={s.theme} onChange={(theme) => update((st) => { st.theme = theme })}
         options={(['auto', 'light', 'dark'] as Theme[]).map((x) => ({ value: x, label: t(`theme.${x}`) }))} />
@@ -335,7 +340,7 @@ function DesignPage() {
         options={(['auto', 'phone', 'wide'] as const).map((x) => ({ value: x, label: t(`layout.${x}`) }))} />
       <div className="section-footer" style={{ margin: '-8px 14px 4px' }}>{t('layoutHint')}</div>
       {(d.skin ?? 'glass') === 'glass' && <>
-      <div className="set-sub">🪟 {t('design.g.shape')}</div>
+      <div className="set-sub"><G e="🪟" /> {t('design.g.shape')}</div>
       <Choice label={t('glass')} value={d.glass} onChange={(glass) => setDesign({ glass })}
         options={(['strong', 'normal', 'off'] as const).map((x) => ({ value: x, label: t(`glass.${x}`) }))} />
       <Choice label={t('headerStyle')} value={d.header} onChange={(header) => setDesign({ header })}
@@ -345,7 +350,7 @@ function DesignPage() {
       <Choice label={t('radius')} value={d.radius} onChange={(radius) => setDesign({ radius })}
         options={(['compact', 'normal', 'round'] as const).map((x) => ({ value: x, label: t(`radius.${x}`) }))} />
       </>}
-      <div className="set-sub">🔤 {t('design.g.text')}</div>
+      <div className="set-sub"><G e="🔤" /> {t('design.g.text')}</div>
       <Choice label={t('textSize')} value={d.textSize} onChange={(textSize) => setDesign({ textSize })}
         options={(['s', 'm', 'l'] as const).map((x) => ({ value: x, label: t(`text.${x}`) }))} />
       <Choice label={t('tabTint')} value={d.tabTint} onChange={(tabTint) => setDesign({ tabTint })}
@@ -356,7 +361,7 @@ function DesignPage() {
         <ToggleRow icon="🐢" label={t('reduceMotion')} on={d.reduceMotion} onChange={(reduceMotion) => setDesign({ reduceMotion })} />
         <ToggleRow icon="📳" label={t('haptics')} on={d.haptics} onChange={(haptics) => setDesign({ haptics })} />
       </Section>
-      <div className="set-sub">🎨 {t('sectionColors')}</div>
+      <div className="set-sub"><G e="🎨" /> {t('sectionColors')}</div>
       <Section className="compact">
         <Row title={t('design.colorsAll')} onClick={() => setShowColors(!showColors)}
           right={<span className="swatch-strip">{accents.filter((a) => a !== 'cycle' || s.me === 'j').slice(0, 8).map((a) => {
@@ -412,7 +417,7 @@ function TabsPage() {
         {tabs.map((m, i) => {
           const l = moduleLabel(s, m)
           return (
-            <Row key={m} icon={l.emoji} title={l.title}
+            <Row key={m} icon={<ModIcon id={m} />} title={l.title}
               right={<div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 <Order i={i} n={tabs.length} onMove={(d) => setPrefs({ tabs: move(tabs, i, d) })} />
                 <button className="order-btns" style={{ border: 0, background: 'none', padding: 0 }} disabled={tabs.length <= 1}
@@ -426,7 +431,7 @@ function TabsPage() {
         <Section header={t('add')}>
           {available.map((m) => {
             const l = moduleLabel(s, m)
-            return <Row key={m} icon={l.emoji} title={l.title} onClick={() => setPrefs({ tabs: [...tabs, m] })}
+            return <Row key={m} icon={<ModIcon id={m} />} title={l.title} onClick={() => setPrefs({ tabs: [...tabs, m] })}
               right={<span style={{ width: 32, height: 32, borderRadius: 10, background: 'color-mix(in srgb, var(--green) 15%, transparent)', color: 'var(--green)', display: 'grid', placeItems: 'center', fontWeight: 700 }}>+</span>} />
           })}
         </Section>
@@ -457,7 +462,7 @@ function TodayPage() {
             return (
               <button key={m} className={'chip' + (on ? ' on' : '')} aria-pressed={on}
                 onClick={() => { haptic(); setPrefs({ todayActions: !on ? [...actions.filter((x) => candidates.includes(x)), m].slice(-4) : actions.filter((x) => x !== m) }) }}>
-                {l.emoji} {l.title}
+                <ModIcon id={m} /> {l.title}
               </button>
             )
           })}
@@ -503,7 +508,7 @@ function SectionsPage() {
         {list.map((m, i) => {
           const l = moduleLabel(s, m)
           const [c1, c2] = accentColors(m, s)
-          return <Row key={m} icon={l.emoji} iconBg={`linear-gradient(135deg, ${c1}, ${c2})`} title={l.title} dim={s.modules[m]?.hidden}
+          return <Row key={m} icon={<ModIcon id={m} />} iconBg={`linear-gradient(135deg, ${c1}, ${c2})`} title={l.title} dim={s.modules[m]?.hidden}
             detail={!sorting && s.modules[m]?.hidden ? t('hidden') : undefined} chevron={!sorting}
             right={sorting ? <span style={{ display: 'flex', gap: 6 }}>{arrow(m, -1, i === 0)}{arrow(m, 1, i === list.length - 1)}</span> : undefined}
             onClick={sorting ? undefined : () => setMod(m)} />
@@ -575,7 +580,7 @@ function CategoryList({ kind }: { kind: 'grocery' | 'budget' }) {
     <>
       <Section>
         {list.map((c, i) => (
-          <Row key={c.id} icon={c.emoji} title={catTitle(s, kind, c.id)} dim={c.hidden} onClick={() => setEdit(c)}
+          <Row key={c.id} icon={<CatIcon kind={kind} id={c.id} />} title={catTitle(s, kind, c.id)} dim={c.hidden} onClick={() => setEdit(c)}
             right={<div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
               <Order i={i} n={list.length} onMove={(d) => save(move(list, i, d))} />
               <Switch on={!c.hidden} onChange={(on) => save(list.map((x) => (x.id === c.id ? { ...x, hidden: !on || undefined } : x)))} />
@@ -724,17 +729,17 @@ function TelegramChannel() {
       {st === null ? <div className="row"><span className="label">Telegram</span><span className="value">…</span></div>
         : st.linked ? (
           <>
-            <div className="row"><span className="label">✈️ Telegram</span><span className="value">✓ {t('tgc.linked')}{st.bot ? ` · @${st.bot}` : ''}</span></div>
+            <div className="row"><span className="label"><G e="✈️" /> Telegram</span><span className="value">✓ {t('tgc.linked')}{st.bot ? ` · @${st.bot}` : ''}</span></div>
             <button className="row tap accent" disabled={busy} onClick={async () => {
               setBusy(true)
               const { data, error } = await supabase!.functions.invoke('push', { body: { type: 'test', channel: 'tg' } })
               setBusy(false)
               toast(error ? '⚠︎ ' + error.message : (data as { sent?: number })?.sent ? t('tgc.testSent') : t('tgc.testFail'))
-            }}>🔔 {t('tgc.test')}</button>
+            }}><G e="🔔" /> {t('tgc.test')}</button>
             <button className="row tap destructive" disabled={busy} onClick={async () => { setBusy(true); await telegramUnlink(); setBusy(false); refresh() }}>{t('tgc.unlink')}</button>
           </>
         ) : !noBot && (
-          <button className="row tap accent" disabled={busy} onClick={link}>✈️ {t('tgc.link')}</button>
+          <button className="row tap accent" disabled={busy} onClick={link}><G e="✈️" /> {t('tgc.link')}</button>
         )}
     </Section>
   )
@@ -765,7 +770,7 @@ function CommunityPerks() {
   return (
     <Section header={`💬 ${t('tgp.title')}`} footer={t('tgp.hint')} className="compact">
       {rows.map((x) => <Row key={x.id} icon={ITEMS[x.id]?.emoji} title={ITEMS[x.id] ? itemName(ITEMS[x.id], s.lang) : x.id} sub={t(x.label)} detail={x.ok ? '✓' : undefined} />)}
-      <a className="row tap accent" href={COMMUNITY_URL} target="_blank" rel="noreferrer">💬 {t('tgp.join')}</a>
+      <a className="row tap accent" href={COMMUNITY_URL} target="_blank" rel="noreferrer"><G e="💬" /> {t('tgp.join')}</a>
       <button className="row tap accent" disabled={busy} onClick={collect}>{busy ? '…' : `🎁 ${t('tgp.collect')}`}</button>
     </Section>
   )
@@ -859,7 +864,7 @@ function KeySection({ api }: { api: ReturnType<typeof useApiKey> }) {
   return (
     <Section header={t('apiKey')} footer={key ? t('apiKeyShown') : undefined}>
       {key && <CopyRow label="key" value={key} />}
-      <button className="row tap accent" onClick={create}>🔑 {exists ? t('apiKeyNew') : t('apiKeyCreate')}</button>
+      <button className="row tap accent" onClick={create}><G e="🔑" /> {exists ? t('apiKeyNew') : t('apiKeyCreate')}</button>
     </Section>
   )
 }
@@ -882,7 +887,7 @@ function WidgetPage() {
       <Section>
         {(['w1', 'w2', 'w3', 'w4', 'w5'] as const).map((k, i) => <Row key={k} icon={<b>{i + 1}</b>} title={<span style={{ fontWeight: 400 }}>{t(k)}</span>} />)}
         <button className="row tap accent" disabled={!key} style={{ opacity: key ? 1 : 0.4 }}
-          onClick={() => key && navigator.clipboard.writeText(widgetScript(key, t('nothingToday'))).then(() => toast(t('copied')))}>📋 {key ? t('copyScript') : t('needKey')}</button>
+          onClick={() => key && navigator.clipboard.writeText(widgetScript(key, t('nothingToday'))).then(() => toast(t('copied')))}><G e="📋" /> {key ? t('copyScript') : t('needKey')}</button>
       </Section>
     </Screen>
   )
@@ -1046,7 +1051,7 @@ function PresetCard({ p, open, onToggle, apiKey }: { p: (typeof SHORTCUTS)[numbe
           <Row className="cmd-step" icon="📍" title={<span style={{ fontWeight: 400 }}>{t('runFrom')}: {tx.runFrom}</span>} />
           {presetSteps(p, s.lang).map((step, i) => <Row key={i} className="cmd-step" icon={<b>{i + 1}</b>} title={<span style={{ fontWeight: 400 }}>{step}</span>} />)}
           <CopyRow label={`🔗 ${t('cmd.address')}`} value={apiKey || p.route === 'add' ? url : t('needKey')} />
-          {p.route === 'add' && <div className="cmd-fields-head">🧾 {t('cmd.fields')}</div>}
+          {p.route === 'add' && <div className="cmd-fields-head"><G e="🧾" /> {t('cmd.fields')}</div>}
           {p.route === 'add' && presetFields(p, s.lang, apiKey).map((f) => f.copy
             ? <CopyRow key={f.name} label={<code className="cmd-field">{f.name}</code>} value={f.value} />
             : <Row key={f.name} className="cmd-step" icon="👆" title={<span style={{ fontWeight: 400 }}><code className="cmd-field">{f.name}</code> → {f.value}</span>} />)}
@@ -1075,7 +1080,7 @@ function ShortcutsPage() {
         {['/buy молоко, хлеб', '/task позвонить маме завтра 18:00', '/spent 45 Biedronka', '/list'].map((x) => (
           <Row key={x} className="cmd-step" icon="›" title={<code className="cmd-field">{x}</code>} />
         ))}
-        <a className="row tap accent" href={bot} target="_blank" rel="noreferrer">✈️ {t('cmd.openBot')}</a>
+        <a className="row tap accent" href={bot} target="_blank" rel="noreferrer"><G e="✈️" /> {t('cmd.openBot')}</a>
       </Section>
       {/* 2. Built into the phone. */}
       {android ? (
@@ -1144,9 +1149,9 @@ function DataPage() {
   return (
     <Screen title={t('data')} back accent="settings">
       <Section>
-        <button className="row tap accent" onClick={exportData}>⬇️ {t('export')}</button>
-        <button className="row tap accent" onClick={() => file.current?.click()}>⬆️ {t('importData')}</button>
-        {hasExamples(s) && <button className="row tap accent" onClick={() => { removeExamples(); toast(t('ex.removed')) }}>🧹 {t('ex.remove')}</button>}
+        <button className="row tap accent" onClick={exportData}><G e="⬇️" /> {t('export')}</button>
+        <button className="row tap accent" onClick={() => file.current?.click()}><G e="⬆️" /> {t('importData')}</button>
+        {hasExamples(s) && <button className="row tap accent" onClick={() => { removeExamples(); toast(t('ex.removed')) }}><G e="🧹" /> {t('ex.remove')}</button>}
         {!SYNC_ENABLED && <button className="row tap accent" onClick={() => { void ask(t('resetConfirm'), { danger: true }).then((ok) => { if (ok) replaceState({ ...demoState(), lang: s.lang }) }) }}>↺ {t('reset')}</button>}
         {/* Empties every list but keeps people, sections, design and the rest of the settings. In sync mode
             this goes through update() so the deletions reach the other phone too. */}
@@ -1158,7 +1163,7 @@ function DataPage() {
             }
           })
           toast('🧹 ✓')
-        }}>🧹 {t('clearData')}</button>
+        }}><G e="🧹" /> {t('clearData')}</button>
       </Section>
       <input ref={file} type="file" accept="application/json" hidden onChange={(e) => { importData(e.target.files?.[0]); e.target.value = '' }} />
       {!SYNC_ENABLED && <div className="section-footer" style={{ margin: '0 14px' }}>{t('prototype')}</div>}
@@ -1225,7 +1230,7 @@ function GamePage() {
                 <button className="row tap destructive" onClick={() => setGame({ pauses: g.pauses.map((x) => (x === pause ? { ...x, to: addDays(d, -1) } : x)).filter((x) => x.to >= x.from) })}>{t('game.pauseEnd')}</button>
               </>
             : [3, 7, 14, 30].map((n) => (
-                <button key={n} className="row tap accent" onClick={() => setGame({ pauses: [...g.pauses, { from: d, to: addDays(d, n - 1) }] })}>🏖️ {t('game.pauseFor', { n })}</button>
+                <button key={n} className="row tap accent" onClick={() => setGame({ pauses: [...g.pauses, { from: d, to: addDays(d, n - 1) }] })}><G e="🏖️" /> {t('game.pauseFor', { n })}</button>
               ))}
         </Section>
       </>}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { G } from '../icons'
 import { createPortal } from 'react-dom'
 import { base, other, update, useApp, visible } from '../store'
 import { useT } from '../i18n'
@@ -85,7 +86,7 @@ export function MemoryCard({ compact, onAll }: { compact?: boolean; onAll?: () =
           <span>{fmtDate(m.photo.createdAt.slice(0, 10), s.lang, { day: 'numeric', month: 'long', year: 'numeric' })}{m.photo.caption ? ` · ${m.photo.caption}` : ''}</span>
         </div>
         <div className="step-btns">
-          <button className="step-btn go" onClick={() => { haptic('tap'); setSend(true) }}>💌 {t('ph.send', { name: s.users[other(s.me)].name })}</button>
+          <button className="step-btn go" onClick={() => { haptic('tap'); setSend(true) }}><G e="💌" /> {t('ph.send', { name: s.users[other(s.me)].name })}</button>
           <button className="step-btn" onClick={onAll ?? (() => nav.open('dates'))}>{t('ph.all')}</button>
         </div>
       </div>
@@ -99,7 +100,7 @@ export function MemoryCard({ compact, onAll }: { compact?: boolean; onAll?: () =
 export function BigPhoto({ id }: { id: string }) {
   const full = useBlobUrl(id + ':full'), thumb = useBlobUrl(id + ':thumb')
   const url = full ?? thumb
-  return url ? <img src={url} alt="" /> : <span className="memory-wait">📷</span>
+  return url ? <img src={url} alt="" /> : <span className="memory-wait"><G e="📷" /></span>
 }
 
 /** All our photos by album. */

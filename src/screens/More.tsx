@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type CSSProperties } from 'react'
+import { G, ModIcon } from '../icons'
 import { update, useApp, visible } from '../store'
 import { moduleLabel, useT, type TKey } from '../i18n'
 import { useNav } from '../nav'
@@ -82,7 +83,7 @@ function MiniTile({ id, editing }: { id: ModuleId; editing: boolean }) {
   const caption = n === '' ? unit : typeof n === 'string' && !/\d/.test(n) ? `${n} ${unit}` : `${n} · ${unit}`
   return (
     <button className={'more-item' + (editing ? ' editing' : '')} {...press}>
-      <span className="more-icon" style={{ background: `linear-gradient(135deg, ${c1}, ${c2})` }}>{l.emoji}</span>
+      <span className="more-icon" style={{ background: `linear-gradient(135deg, ${c1}, ${c2})` }}><ModIcon id={id} /></span>
       <span className="more-text"><b>{l.title}</b><small>{caption}</small></span>
       {editing && <span className={'fav-star' + (fav ? ' on' : '')}><Icon name="star" /></span>}
     </button>
@@ -102,7 +103,7 @@ function Tile({ id, big, editing }: { id: ModuleId; big?: boolean; editing: bool
     <button className={'card mod-tile' + (big ? ' fav' : '') + (editing ? ' editing' : '')} {...press}
       style={big ? { '--a1': c1, '--a2': c2 } as CSSProperties : undefined}>
       <div className="card-top">
-        <span className="card-emoji" style={big ? undefined : { background: `linear-gradient(135deg, ${c1}, ${c2})` }}>{l.emoji}</span>
+        <span className="card-emoji" style={big ? undefined : { background: `linear-gradient(135deg, ${c1}, ${c2})` }}><ModIcon id={id} /></span>
         {editing
           ? <span className={'fav-star' + (fav ? ' on' : '')}><Icon name="star" /></span>
           : <span className={'card-num' + (typeof n === 'string' && n.length > 3 ? ' small' : '')}>{n}</span>}
@@ -140,7 +141,7 @@ export default function More() {
             <div className="row-main"><div className="row-title">{t('settings')}</div></div>
           </button>
           <a className="row tap with-icon" href={findDeviceUrl(platform)} target={platform === 'android' ? '_blank' : undefined} rel="noreferrer" style={{ color: 'inherit' }}>
-            <div className="row-icon" style={{ background: 'linear-gradient(135deg,#34c759,#30b0c7)' }}>📍</div>
+            <div className="row-icon" style={{ background: 'linear-gradient(135deg,#34c759,#30b0c7)' }}><G e="📍" /></div>
             <div className="row-main"><div className="row-title">{t(platform === 'android' ? 'openFindHub' : 'openFindMy')}</div></div>
           </a>
         </div>

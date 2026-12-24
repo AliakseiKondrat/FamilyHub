@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { G, ModIcon } from '../icons'
 import { other, useApp, visible } from '../store'
 import { moduleLabel, useT, type TKey } from '../i18n'
 import { useNav } from '../nav'
@@ -80,14 +81,14 @@ export default function Search({ from }: { from?: string }) {
       {view === 'ask' && <Chat first={first} />}
       {view === 'find' && !needle && <Empty emoji="🔎" text={t('searchHint')} />}
       {view === 'find' && needle && hits.length === 0 && places.length === 0 && <><Empty emoji="🤷" text={t('noResults')} />
-        <div className="wide-btn"><button onClick={() => { haptic('select'); setFirst(q.trim()); setView('ask') }}>💬 {t('ask.askThis', { q: q.trim() })}</button></div></>}
-      {view === 'find' && places.length > 0 && <Section>{places.map((m) => <Row key={m} icon={moduleLabel(s, m).emoji} title={<Highlight text={moduleLabel(s, m).title} q={needle} />} sub={t('find.section')} chevron onClick={() => nav.push({ mod: m })} />)}</Section>}
+        <div className="wide-btn"><button onClick={() => { haptic('select'); setFirst(q.trim()); setView('ask') }}><G e="💬" /> {t('ask.askThis', { q: q.trim() })}</button></div></>}
+      {view === 'find' && places.length > 0 && <Section>{places.map((m) => <Row key={m} icon={<ModIcon id={m} />} title={<Highlight text={moduleLabel(s, m).title} q={needle} />} sub={t('find.section')} chevron onClick={() => nav.push({ mod: m })} />)}</Section>}
       {view === 'find' && groups.map(({ m, items }) => {
         const l = moduleLabel(s, m)
         return (
-          <Section key={m} big header={`${l.emoji} ${l.title} · ${items.length}`} action={<button onClick={() => nav.push({ mod: m })}>{t('open')} ›</button>}>
+          <Section key={m} big header={<><ModIcon id={m} /> {l.title} · {items.length}</>} action={<button onClick={() => nav.push({ mod: m })}>{t('open')} ›</button>}>
             {(all12.includes(m) ? items : items.slice(0, 12)).map((h) => (
-              <Row key={h.id} icon={h.icon ?? l.emoji} chevron
+              <Row key={h.id} icon={h.icon ?? <ModIcon id={m} />} chevron
                 title={<Highlight text={h.title} q={needle} />}
                 sub={h.sub ? <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}><Highlight text={h.sub} q={needle} /></span> : undefined}
                 onClick={() => show(h)} />
@@ -162,7 +163,7 @@ function Chat({ first }: { first: string }) {
     }
     return (
       <div className="bubble"><p>{text}</p>{list.length > 0 && <ul>{list.map((x, i) => <li key={i}>{x}</li>)}</ul>}
-        {to && <button className="chat-open" onClick={() => (trip ? nav.push({ trip }) : nav.open(to!))}>{moduleLabel(s, to).emoji} {moduleLabel(s, to).title} ›</button>}</div>
+        {to && <button className="chat-open" onClick={() => (trip ? nav.push({ trip }) : nav.open(to!))}><ModIcon id={to} /> {moduleLabel(s, to).title} ›</button>}</div>
     )
   }
 }

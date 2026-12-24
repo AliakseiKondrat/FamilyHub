@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { G } from '../icons'
 import { base, other, update, useApp, visible } from '../store'
 import { useT, type TKey } from '../i18n'
 import { Row, Section, Sheet, Stars, TextRow, haptic, toast } from '../ui'
@@ -114,7 +115,7 @@ export function BlindWizard({ onClose }: { onClose: () => void }) {
           ))}
           <Row icon={custom ? '🔘' : '⚪️'} title={t('bd.when.custom')} onClick={() => setCustom(true)} />
           {custom && (
-            <label className="row"><span className="label">🕰️ {t('time')}</span>
+            <label className="row"><span className="label"><G e="🕰️" /> {t('time')}</span>
               <input className="pill-input" type="datetime-local" value={localInput(when)} min={localInput(new Date())} onChange={(e) => e.target.value && setWhen(new Date(e.target.value))} /></label>
           )}
         </Section>
@@ -138,7 +139,7 @@ export function BlindWizard({ onClose }: { onClose: () => void }) {
         {step > 0 && <button className="glass-btn lg" onClick={() => setStep(step - 1)}>← {t('tour.back')}</button>}
         {step < 3
           ? <button className="glass-btn lg tint" disabled={!can} style={!can ? { opacity: 0.4 } : undefined} onClick={() => setStep(step + 1)}>{t('tour.next')} →</button>
-          : <button className="glass-btn lg tint" onClick={seal}>✉️ {t('bd.seal')}</button>}
+          : <button className="glass-btn lg tint" onClick={seal}><G e="✉️" /> {t('bd.seal')}</button>}
       </div>
     </Sheet>
   )
@@ -166,7 +167,7 @@ function Envelope({ b, onClose }: { b: BlindDate; onClose: () => void }) {
         <div className="bd-env-emoji">{open ? '💌' : '✉️'}</div>
         <b>{mine ? t('bd.fromName', { name: from }) : t('bd.forName', { name: to })}</b>
         <span>{t(`bd.mood.${b.mood}` as TKey)} · {fmtDate(toISO(new Date(b.when)), s.lang, { weekday: 'long', day: 'numeric', month: 'long' })}, {new Date(b.when).toTimeString().slice(0, 5)}</span>
-        {left && <span className="bd-left">⏳ {left}</span>}
+        {left && <span className="bd-left"><G e="⏳" /> {left}</span>}
       </div>
       {open && (
         <Section header={t('bd.where')}>
@@ -183,7 +184,7 @@ function Envelope({ b, onClose }: { b: BlindDate; onClose: () => void }) {
       {mine && !open && (
         <Section footer={b.excitedAt ? t('bd.excitedSent', { name: from }) : undefined}>
           <button className="row tap accent" disabled={!!b.excitedAt} style={b.excitedAt ? { opacity: 0.5 } : undefined}
-            onClick={() => { set({ excitedAt: new Date().toISOString() }); haptic() }}>🙌 {t('bd.excited')}</button>
+            onClick={() => { set({ excitedAt: new Date().toISOString() }); haptic() }}><G e="🙌" /> {t('bd.excited')}</button>
         </Section>
       )}
       {!mine && b.excitedAt && <Section><Row icon="🙌" title={t('bd.isExcited', { name: to })} /></Section>}

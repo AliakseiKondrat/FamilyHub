@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { G, ModIcon } from './icons'
 import { getState, update, useApp } from './store'
 import { moduleLabel, useT } from './i18n'
 import { consumeSkipLeave, setWideNav, useNav, type Route, type Tab } from './nav'
@@ -40,11 +41,10 @@ import { JoyPeek } from './screens/Voice'
 
 // ?join=CODE and ?ref=hN must survive the sign-up round trip.
 takeInviteParams()
-import { Ambient, GiftNotice, TryOnBar } from './screens/Collection'
+import { GiftNotice, TryOnBar } from './screens/Collection'
 import { UnlockBanner } from './screens/Progress'
 import { useServerUnlocks, useTryOn } from './lib/unlocks'
 
-const TAB_ICONS: Partial<Record<ModuleId, string>> = { today: 'today', calendar: 'calendar', tasks: 'tasks', groceries: 'cart' }
 
 function moduleScreen(id: ModuleId, back: boolean): ReactNode {
   switch (id) {
@@ -108,7 +108,7 @@ function Sidebar() {
   return (
     <aside className="sidebar lg">
       <div className="sb-head">
-        <span className="sb-logo">❤️</span>
+        <span className="sb-logo"><G e="❤️" /></span>
         <div><b>Family Hub</b><span>{s.users[s.me].emoji} {s.users[s.me].name}</span></div>
       </div>
       <button title={t('search')} className={'sb-item' + (nav.stack.some((r) => 'search' in r) ? ' on' : '')} onClick={() => { const top = nav.stack[nav.stack.length - 1]; nav.search(!top ? nav.tab : 'mod' in top ? top.mod : undefined) }} style={{ marginBottom: 8 }}>
@@ -121,14 +121,14 @@ function Sidebar() {
           return (
             <button key={m} title={l.title} className={'sb-item' + (nav.tab === m && !over ? ' on' : '') + (!s.prefs.order?.length && i === s.prefs.tabs.length - 1 ? ' sep' : '')}
               onClick={() => (nav.tab === m && nav.stack.length ? history.go(-nav.stack.length) : nav.setTab(m))}>
-              <span className="sb-ico" style={{ background: `linear-gradient(135deg, ${c1}, ${c2})` }}>{l.emoji}</span>
+              <span className="sb-ico" style={{ background: `linear-gradient(135deg, ${c1}, ${c2})` }}><ModIcon id={m} /></span>
               <span>{l.title}</span>
             </button>
           )
         })}
       </div>
       <button title={t('settings')} className={'sb-item' + (nav.stack.some((r) => 'settings' in r) ? ' on' : '')} onClick={() => nav.settings()}>
-        <span className="sb-ico" style={{ background: 'linear-gradient(135deg, #3f3f46, #71717a)' }}>⚙️</span><span>{t('settings')}</span>
+        <span className="sb-ico" style={{ background: 'linear-gradient(135deg, #3f3f46, #71717a)' }}><G e="⚙️" /></span><span>{t('settings')}</span>
       </button>
     </aside>
   )
@@ -161,18 +161,19 @@ function NameSheet() {
 }
 
 /** Keeps the popped screen mounted for its slide-out animation. */
-function useLeaving(stack: Route[]) {
-  const prev = useRef(stack)
+function useLeaving(stack: Route[], tab: Tab) {
+  const prev = useRef({ stack, tab })
   const [leaving, setLeaving] = useState<Route | null>(null)
   useLayoutEffect(() => {
-    if (stack.length < prev.current.length && !consumeSkipLeave()) {
-      setLeaving(prev.current[prev.current.length - 1])
-      const id = setTimeout(() => setLeaving(null), ms(320))
-      prev.current = stack
-      return () => clearTimeout(id)
-    }
-    prev.current = stack
-  }, [stack])
+    const was = prev.current
+    prev.current = { stack, tab }
+    if (was.stack === stack && was.tab === tab) return
+    // Another section or another page on top: what was on its way out is gone at once, two pages never move together.
+    if (was.tab !== tab || stack.length >= was.stack.length || consumeSkipLeave()) { setLeaving(null); return }
+    setLeaving(was.stack[was.stack.length - 1])
+    const id = setTimeout(() => setLeaving(null), ms(320))
+    return () => clearTimeout(id)
+  }, [stack, tab])
   return leaving
 }
 
@@ -205,7 +206,7 @@ export default function App() {
   }, [guideKey, tour, guide])
   // «Midnight» only exists in the dark.
   const theme = useResolvedTheme(s.design.skin === 'midnight' ? 'dark' : s.theme)
-  const leaving = useLeaving(nav.stack)
+  const leaving = useLeaving(nav.stack, nav.tab)
   const [squish, setSquish] = useState(0)
   const barRef = useRef<HTMLElement>(null)
   const lensRef = useRef<HTMLDivElement>(null)
@@ -269,15 +270,14 @@ export default function App() {
     return () => navigator.serviceWorker?.removeEventListener('message', on)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (sync.status === 'loading') return <div className="loading">❤️</div>
+  if (sync.status === 'loading') return <div className="loading"><G e="❤️" /></div>
   if (sync.status !== 'ready') return <Login />
 
-  const tabs: { id: Tab; icon: string; emoji?: string; label: string }[] = [
+  const tabs: { id: Tab; icon: ReactNode; label: string }[] = [
     ...s.prefs.tabs.map((id) => {
-      const l = moduleLabel(s, id)
-      return { id: id as Tab, icon: TAB_ICONS[id] ?? '', emoji: TAB_ICONS[id] ? undefined : l.emoji, label: l.title }
+      return { id: id as Tab, icon: <ModIcon id={id} />, label: moduleLabel(s, id).title }
     }),
-    { id: 'more', icon: 'grid', label: t('more') },
+    { id: 'more', icon: <Icon name="grid" />, label: t('more') },
   ]
   const active = tabs.findIndex((tb) => tb.id === nav.tab)
   const go = (id: Tab) => {
@@ -290,12 +290,17 @@ export default function App() {
     const r = barRef.current!.getBoundingClientRect()
     return Math.max(0, Math.min(tabs.length - 1, Math.floor(((clientX - r.left - 4) / (r.width - 8)) * tabs.length)))
   }
-  const onBarDown = (e: React.PointerEvent) => { if (s.prefs.swipeTabs) drag.current = { x: e.clientX, moved: false } }
+  const restLens = () => {
+    drag.current = null
+    const l = lensRef.current
+    if (l) { l.style.transition = ''; l.style.transform = `translateX(${Math.max(0, active) * 100}%)` }
+  }
+  const onBarDown = (e: React.PointerEvent) => { swallowClick.current = false; if (s.prefs.swipeTabs) drag.current = { x: e.clientX, moved: false } }
   const onBarMove = (e: React.PointerEvent) => {
     const d = drag.current
     if (!d || !lensRef.current || !barRef.current) return
     if (!d.moved && Math.abs(e.clientX - d.x) < 10) return
-    d.moved = true
+    if (!d.moved) { d.moved = true; try { barRef.current.setPointerCapture(e.pointerId) } catch { /* the finger is already gone */ } }
     const r = barRef.current.getBoundingClientRect()
     const w = (r.width - 8) / tabs.length
     const x = Math.max(0, Math.min(r.width - 8 - w, e.clientX - r.left - 4 - w / 2))
@@ -324,7 +329,6 @@ export default function App() {
         <div key={i} className={out ? 'leaving-wrap' : i < nav.stack.length - 1 ? 'covered-wrap' : undefined}>{routeScreen(r)}</div>
       ))}
       <MiniPlayer />
-      <Ambient />
       <JoyPeek />
       {celebration.milestone > 0 && <Celebration n={celebration.milestone} onClose={celebration.dismiss} />}
       <TryOnBar />
@@ -351,14 +355,14 @@ export default function App() {
     <div className="app" style={{ '--tab-accent': accentColors(activeAccent, s)[0] } as React.CSSProperties}>
       {screens}
       <nav className="tabbar lg" ref={barRef} onPointerDown={onBarDown} onPointerMove={onBarMove} onPointerUp={onBarUp}
-        onPointerCancel={() => { drag.current = null }}
+        onPointerCancel={restLens}
         onClickCapture={(e) => { if (swallowClick.current) { swallowClick.current = false; e.stopPropagation() } }}>
         <div className="tab-lens" ref={lensRef} style={{ width: `calc((100% - 8px) / ${tabs.length})`, transform: `translateX(${Math.max(0, active) * 100}%)`, opacity: active < 0 ? 0 : 1 }}>
           <i key={squish} className={squish ? 'squish' : undefined} />
         </div>
         {tabs.map((tb) => (
           <button key={tb.id} className={'tab' + (nav.tab === tb.id ? ' on' : '')} onClick={() => go(tb.id)}>
-            {tb.emoji ? <span className="tab-emoji">{tb.emoji}</span> : <Icon name={tb.icon} />}
+            <span className="tab-ico">{tb.icon}</span>
             <span>{tb.label}</span>
           </button>
         ))}

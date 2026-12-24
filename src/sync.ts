@@ -17,7 +17,7 @@ import { diffPatch, joinPatches, mergePatch, type Patch } from './lib/patch'
  * pull (on start / when the app comes back to the foreground) and by Realtime in between.
  */
 
-const COLLECTIONS = ['groceries', 'tasks', 'events', 'expenses', 'recurring', 'goals', 'watch', 'music', 'recipes', 'meals', 'terms', 'petRecords', 'weights', 'notes', 'trips', 'photos', 'periods', 'statuses', 'wishes', 'wishClaims', 'acts', 'moods', 'loveNotes', 'checkins', 'blindDates', 'blindSecrets'] as const
+const COLLECTIONS = ['groceries', 'tasks', 'events', 'expenses', 'recurring', 'goals', 'watch', 'music', 'recipes', 'meals', 'terms', 'stock', 'petRecords', 'weights', 'notes', 'trips', 'photos', 'periods', 'statuses', 'wishes', 'wishClaims', 'acts', 'moods', 'loveNotes', 'checkins', 'blindDates', 'blindSecrets'] as const
 type Coll = (typeof COLLECTIONS)[number]
 const SETTINGS_ID = 'meta:settings'
 const PERIOD_DAYS_ID = 'meta:period_days'
@@ -76,7 +76,7 @@ function applyPersonal(next: State, data: unknown) {
 function applyShared(next: State, data: unknown) {
   const d = data as Partial<State>
   // Optional settings missing from the server's copy were removed by one of us.
-  for (const k of ['since', 'couplePhoto', 'watchSites'] as const) delete next[k]
+  for (const k of ['since', 'couplePhoto', 'watchSites', 'pantry'] as const) delete next[k]
   Object.assign(next, d, { game: upgradeGame(d.game) })
 }
 

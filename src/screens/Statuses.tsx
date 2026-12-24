@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { G } from '../icons'
 import { base, other, update, useApp, visible } from '../store'
 import { useT } from '../i18n'
 import { Section, Sheet, TextRow, haptic } from '../ui'
@@ -75,7 +76,7 @@ function StatusSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet title={t('myStatus')} onClose={onClose}>
       {grid(s.prefs.statusPresets.filter((p) => !p.together))}
-      <div className="section-header" style={{ padding: '0 30px 8px' }}>💞 {t('together')}</div>
+      <div className="section-header" style={{ padding: '0 30px 8px' }}><span><G e="💞" /> {t('together')}</span></div>
       {grid(s.prefs.statusPresets.filter((p) => p.together))}
       <Section>
         <TextRow value={custom} onChange={setCustom} placeholder={t('customStatus')} />

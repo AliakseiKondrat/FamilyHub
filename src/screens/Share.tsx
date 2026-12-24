@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { G, ModIcon } from '../icons'
 import { base, update, useApp } from '../store'
 import { moduleLabel, useT } from '../i18n'
 import { useNav } from '../nav'
@@ -83,14 +84,14 @@ export function ShareSheet({ shared, onClose }: { shared: Shared; onClose: () =>
 
   return (
     <Sheet title={t('shareTitle')} onClose={onClose}>
-      {url && <CoverBox className="cover-hero" style={{ margin: '0 14px 16px' }} src={preview?.image} fallback={<span>🔗</span>} />}
+      {url && <CoverBox className="cover-hero" style={{ margin: '0 14px 16px' }} src={preview?.image} fallback={<span><G e="🔗" /></span>} />}
       <Section>
         <Row title={title || url}sub={url ? preview?.site || hostOf(url) : undefined} />
       </Section>
       <Section header={t('shareWhere')}>
         {targets.map((m) => {
           const l = moduleLabel(s, m as ModuleId)
-          return <Row key={m} icon={l.emoji} title={l.title} chevron onClick={() => { if (!busy) save(m) }} />
+          return <Row key={m} icon={<ModIcon id={m} />} title={l.title} chevron onClick={() => { if (!busy) save(m) }} />
         })}
       </Section>
     </Sheet>

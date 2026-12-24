@@ -1,5 +1,6 @@
 ﻿import { useState, type CSSProperties } from 'react'
 import { useT, type TKey } from '../i18n'
+import { G } from '../icons'
 import { signIn, signUp, useSync } from '../sync'
 import { PairingScreen } from './Pairing'
 import { inTelegram, telegramSignIn } from '../lib/telegram'
@@ -46,7 +47,7 @@ export default function Login() {
   const ready = email.includes('@') && password.length >= 6
   return (
     <div className="login">
-      <div className="login-logo lg on-accent" style={{ width: 92 } as CSSProperties}>❤️</div>
+      <div className="login-logo lg on-accent" style={{ width: 92 } as CSSProperties}><G e="❤️" /></div>
       <h1>Family Hub</h1>
       <p className="login-tag">{t('tagline')}</p>
       <div className="login-tabs" role="tablist">
@@ -61,13 +62,13 @@ export default function Login() {
           onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && ready) submit() }} /></div>
       </div>
       {msg && <p className="login-msg" style={{ color: msg.ok ? '#d9ffe6' : '#ffe1e1' }}>{msg.ok ? '✓ ' : '⚠︎ '}{msg.text}</p>}
-      {msg?.hint && mode === 'in' && <button className="glass-btn lg login-btn" onClick={() => { setMode('up'); setMsg(null) }}>✨ {t('login.createNow')}</button>}
+      {msg?.hint && mode === 'in' && <button className="glass-btn lg login-btn" onClick={() => { setMode('up'); setMsg(null) }}><G e="✨" /> {t('login.createNow')}</button>}
       <button className="glass-btn lg login-btn" disabled={!ready || busy} style={{ opacity: !ready || busy ? 0.5 : 1 }} onClick={submit}>
         {busy ? '…' : mode === 'in' ? t('signIn') : t('signUp')}
       </button>
       {inTelegram() && (
         <button className="glass-btn lg login-btn" disabled={busy} onClick={async () => { setBusy(true); const err = await telegramSignIn(); setBusy(false); if (err) setMsg({ text: err }) }}>
-          ✈️ {t('tg.signIn')}
+          <G e="✈️" /> {t('tg.signIn')}
         </button>
       )}
       {inTelegram() && <div className="login-hint">{t('tg.signInHint')}</div>}

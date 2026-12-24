@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { G } from '../icons'
 import { safeUrl } from '../lib/link'
 import { other, update, useApp, visible } from '../store'
 import { moduleLabel, useT } from '../i18n'
@@ -129,7 +130,7 @@ export default function Watch({ back }: { back?: boolean }) {
             <div className="poster-sub">
               {w.status === 'done' && w.rating
                 ? (['a', 'j'] as UserId[]).filter((u) => w.rating?.[u]).map((u) => <span key={u}>{s.users[u].emoji}{w.rating![u]}★</span>)
-                : epLabel(w, t) ? <span className="ep-badge">📺 {epLabel(w, t)}</span>
+                : epLabel(w, t) ? <span className="ep-badge"><G e="📺" /> {epLabel(w, t)}</span>
                 : <span>{t(`wk.${w.kind}`)}{w.year ? ` · ${w.year}` : ''}</span>}
             </div>
           </button>
@@ -143,7 +144,7 @@ export default function Watch({ back }: { back?: boolean }) {
             <div className="ts-title">{pick.title}</div>
           </div>
           <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
-            <button className="glass-btn lg" onClick={random}>🎲 {t('random')}</button>
+            <button className="glass-btn lg" onClick={random}><G e="🎲" /> {t('random')}</button>
             <button className="glass-btn lg tint" onClick={() => { update((st) => { st.watch = st.watch.map((x) => (x.id === pick.id ? startWatching(x, st.me) : x)) }); setPick(null) }}>▶︎ {t('ws.watching')}</button>
           </div>
         </Sheet>
@@ -194,7 +195,7 @@ export function WatchEditor({ item, onClose }: { item: WatchItem; onClose: () =>
               )
             })}
             {(s.watchSites ?? []).map((x, i) => (
-              <a key={`site${i}`} className="svc-btn custom" href={siteSearch(x.url, v.title)} target="_blank" rel="noreferrer">🔎 {x.name}</a>
+              <a key={`site${i}`} className="svc-btn custom" href={siteSearch(x.url, v.title)} target="_blank" rel="noreferrer"><G e="🔎" /> {x.name}</a>
             ))}
             {custom && <a className="svc-btn custom" href={safeUrl(custom.url)} target="_blank" rel="noreferrer">▶︎ {custom.label ?? t('customSite')}</a>}
             <button className="svc-btn custom" onClick={() => setSites(true)}>＋ {t('wt.mySite')}</button>

@@ -1,11 +1,12 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { G, CatIcon } from '../icons'
 import { base, getState, other, update, useApp, visible } from '../store'
 import { moduleLabel, useT } from '../i18n'
-import { DateRow, Icon, Marks, Row, Screen, Section, Segmented, Sheet, Swipe, Switch, TextRow, VisibilityFields, emojiList, haptic, toast } from '../ui'
+import { DateRow, Icon, Marks, Row, Screen, Section, Segmented, SelectRow, Sheet, Swipe, Switch, TextRow, ToggleRow, VisibilityFields, emojiList, haptic, toast } from '../ui'
 import { monthStory } from '../lib/spending'
 import { award } from '../lib/game'
 import { diffDays, fmtDate, fmtMoney, fromISO, LOCALES, toISO, today } from '../lib/date'
-import { budgetColor, catEmoji, catTitle } from '../lib/cats'
+import { budgetColor, catTitle } from '../lib/cats'
 import type { Expense, Goal, Recurring, State, UserId, Who } from '../types'
 import { PiggyBar } from './Collection'
 import { activePiggy } from '../lib/unlocks'
@@ -45,19 +46,26 @@ export function monthSpending(s: State, month: string, filter: Filter = 'all') {
   return { spent, income, limit, list }
 }
 
+const daysIn = (month: string) => { const d = fromISO(month + '-01'); return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() }
+
 /** Recurring payments due this month that haven't been booked yet (deterministic ids keep both phones from doubling them). */
 export function bookRecurring() {
   const s = getState()
   const month = today().slice(0, 7)
   const day = Number(today().slice(8, 10))
-  const due = visible(s.recurring, s.me).filter((r) => r.active && r.day <= day && !s.expenses.some((e) => e.id === `rec-${r.id}-${month}`))
-  if (!due.length) return
+  const last = daysIn(month)
+  const open = visible(s.recurring, s.me).filter((r) => r.active && r.booked !== month && Math.min(r.day, last) <= day)
+  if (!open.length) return
   update((st) => {
-    for (const r of due) {
+    st.recurring = st.recurring.map((r) => (open.some((x) => x.id === r.id) ? { ...r, booked: month } : r))
+    for (const r of open) {
+      if (st.expenses.some((e) => e.id === `rec-${r.id}-${month}` || (e.recurringId === r.id && e.date.startsWith(month)))) continue
       st.expenses.push({
         id: `rec-${r.id}-${month}`, createdBy: r.createdBy, createdAt: new Date().toISOString(), title: r.title, amount: r.amount,
         currency: currencyOf(st), category: r.category, paidBy: r.paidBy, shared: r.shared,
-        date: `${month}-${String(Math.min(r.day, 28)).padStart(2, '0')}`, recurringId: r.id,
+        date: `${month}-${String(Math.min(r.day, last)).padStart(2, '0')}`, recurringId: r.id,
+        // A hidden payment stays hidden every month.
+        privateTo: r.privateTo, surpriseFor: r.surpriseFor, revealAt: r.revealAt,
       })
     }
   })
@@ -197,7 +205,7 @@ export default function Budget({ back }: { back?: boolean }) {
           const lim = s.budgets[c]
           const p = lim ? Math.min(100, (sum / lim) * 100) : 0
           return (
-            <Row key={c} icon={catEmoji(s, 'budget', c)} onClick={() => setLimitCat(c)} iconBg={`color-mix(in srgb, ${budgetColor(s, c)} 18%, transparent)`}
+            <Row key={c} icon={<CatIcon kind="budget" id={c} />} onClick={() => setLimitCat(c)} iconBg={`color-mix(in srgb, ${budgetColor(s, c)} 18%, transparent)`}
               title={<div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                 <span>{catTitle(s, 'budget', c)}</span>
                 <span className="money" style={{ color: lim && sum > lim ? 'var(--red)' : undefined }}>{money(sum)}</span>
@@ -212,7 +220,7 @@ export default function Budget({ back }: { back?: boolean }) {
 
       {goals.length > 0 && (
         <div className="whole">
-          <div className="section-header" style={{ padding: '6px 30px 8px' }}><span>🐷 {t('goals')}</span></div>
+          <div className="section-header" style={{ padding: '6px 30px 8px' }}><span><G e="🐷" /> {t('goals')}</span></div>
           <div className="goal-grid">
             {goals.map((g) => (
               <button key={g.id} className="goal" onClick={() => setGoal(g)}>
@@ -229,7 +237,7 @@ export default function Budget({ back }: { back?: boolean }) {
       <Section big header={`🔁 ${t('recurringT')}`} action={<button onClick={() => setRec({ ...base(s.me), title: '', amount: 0, category: 'subscriptions', paidBy: s.me, shared: true, day: 1, active: true })}>+ {t('add')}</button>}>
         {recurring.length === 0 && <Row title={<span style={{ color: 'var(--label2)' }}>{t('empty')}</span>} />}
         {recurring.map((r) => (
-          <Row key={r.id} icon={catEmoji(s, 'budget', r.category)} title={r.title} dim={!r.active} onClick={() => setRec(r)}
+          <Row key={r.id} icon={<CatIcon kind="budget" id={r.category} />} title={r.title} dim={!r.active} onClick={() => setRec(r)}
             sub={`${t('monthlyOn', { n: r.day })} · ${payer(s, r.paidBy)} ${r.shared ? t('shared') : t('personal')}`}
             detail={<span className="money" style={{ color: 'var(--label)' }}>{money(r.amount)}</span>} />
         ))}
@@ -239,7 +247,7 @@ export default function Budget({ back }: { back?: boolean }) {
         <Section key={day} big header={<span className="cap" style={{ display: 'inline-block' }}>{fmtDate(day, s.lang, { weekday: 'short', day: 'numeric', month: 'long' })}</span>}>
           {list.filter((e) => e.date === day).map((e) => (
             <Swipe key={e.id} onDelete={() => update((st) => { st.expenses = st.expenses.filter((x) => x.id !== e.id) })}>
-              <Row icon={catEmoji(s, 'budget', e.category)} iconBg={`color-mix(in srgb, ${budgetColor(s, e.category)} 18%, transparent)`}
+              <Row icon={<CatIcon kind="budget" id={e.category} />} iconBg={`color-mix(in srgb, ${budgetColor(s, e.category)} 18%, transparent)`}
                 title={<>{e.title} <Marks x={e} />{e.recurringId && ' 🔁'}</>}
                 sub={<>{payer(s, e.paidBy)} {e.income ? t('income') : e.shared ? t('shared') : t('personal')}</>}
                 detail={<span className="money" style={{ color: e.income ? 'var(--green)' : 'var(--label)' }}>{e.income ? '+' : ''}{money(e.amount)}</span>}
@@ -308,7 +316,7 @@ function CategoryPicker({ value, onChange, income }: { value: string; onChange: 
     <div className="cat-grid">
       {cats.map((c) => (
         <button key={c.id} className={'cat-btn' + (value === c.id ? ' on' : '')} onClick={() => onChange(c.id)}>
-          <span className="ce">{c.emoji}</span>{catTitle(s, 'budget', c.id)}
+          <span className="ce"><CatIcon kind="budget" id={c.id} /></span>{catTitle(s, 'budget', c.id)}
         </button>
       ))}
     </div>
@@ -322,9 +330,28 @@ export function ExpenseEditor({ expense, onClose }: { expense: Expense; onClose:
   const [amount, setAmount] = useState(expense.amount ? String(expense.amount) : '')
   const isNew = !s.expenses.some((e) => e.id === expense.id)
   const parsed = parseAmount(amount)
+  // The monthly payment this expense belongs to; an old copy of a payment that was removed belongs to none.
+  const plan = s.recurring.find((r) => r.id === expense.recurringId)
+  const [monthly, setMonthly] = useState(!!plan?.active)
+  const [day, setDay] = useState(plan?.day)
+  const touched = useRef(!!plan)
+  const payDay = day ?? Number(v.date.slice(8, 10))
+  const pickCat = (category: string) => { setV({ ...v, category }); if (!touched.current && isNew) setMonthly(category === 'subscriptions') }
   const save = () => update((st) => {
     // A surprise purchase stays in the buyer's personal budget so shared totals don't give it away.
     const x = { ...v, amount: parsed, title: v.title.trim() || catTitle(st, 'budget', v.category), shared: v.surpriseFor ? false : v.shared }
+    const old = st.recurring.find((r) => r.id === x.recurringId)
+    if (monthly && !x.settlement) {
+      const next: Recurring = { ...(old ?? base(st.me)), title: x.title, amount: x.amount, category: x.category, paidBy: x.paidBy, shared: x.shared, day: payDay, active: true,
+        booked: x.date.startsWith(today().slice(0, 7)) ? today().slice(0, 7) : old?.booked,
+        privateTo: x.privateTo, surpriseFor: x.surpriseFor, revealAt: x.revealAt }
+      st.recurring = old ? st.recurring.map((r) => (r.id === old.id ? next : r)) : [...st.recurring, next]
+      x.recurringId = next.id
+    } else if (old && !monthly && plan?.active) {
+      // Not every month any more; what was already paid stays in the history.
+      st.recurring = st.recurring.filter((r) => r.id !== old.id)
+      delete x.recurringId
+    }
     if (isNew) st.expenses.push(x)
     else st.expenses = st.expenses.map((e) => (e.id === x.id ? x : e))
   })
@@ -336,11 +363,17 @@ export function ExpenseEditor({ expense, onClose }: { expense: Expense; onClose:
       </div>
       <AmountInput value={amount} onChange={setAmount} autoFocus={isNew} />
       <div style={{ textAlign: 'center', marginTop: -14, marginBottom: 16, color: 'var(--label2)' }}>{v.currency}</div>
-      <CategoryPicker value={v.category} onChange={(category) => setV({ ...v, category })} income={v.income} />
+      <CategoryPicker value={v.category} onChange={pickCat} income={v.income} />
       <Section>
         <TextRow value={v.title} onChange={(title) => setV({ ...v, title })} placeholder={t('title')} />
-        <DateRow label={t('date')} value={v.date} clearable={false} onChange={(date) => date && setV({ ...v, date })} />
+        <DateRow label={t(monthly ? 'bg.paidOn' : 'date')} value={v.date} clearable={false} onChange={(date) => date && setV({ ...v, date })} />
       </Section>
+      {!v.settlement && !v.income && (
+        <Section footer={monthly ? t('bg.monthlyHint', { n: payDay }) : undefined}>
+          <ToggleRow icon="🔁" label={t('bg.monthly')} on={monthly} onChange={(x) => { touched.current = true; setMonthly(x) }} />
+          {monthly && <DayOfMonth value={payDay} onChange={(n) => { touched.current = true; setDay(n) }} />}
+        </Section>
+      )}
       <div style={{ margin: '0 14px' }}>
         <div className="section-header">{v.income ? t('who') : t('paidBy')}</div>
         <Segmented inSheet value={v.paidBy} onChange={(paidBy) => setV({ ...v, paidBy, shared: paidBy === 'both' ? true : v.shared })}
@@ -358,12 +391,18 @@ export function ExpenseEditor({ expense, onClose }: { expense: Expense; onClose:
   )
 }
 
+/** Any day of the month; in a shorter month the payment falls on its last day. */
+function DayOfMonth({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  const t = useT()
+  return <SelectRow label={t('bg.payDay')} value={String(value)} onChange={(x) => onChange(Number(x))} options={Array.from({ length: 31 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }))} />
+}
+
 function LimitSheet({ cat, onClose }: { cat: string; onClose: () => void }) {
   const s = useApp()
   const t = useT()
   const [v, setV] = useState(s.budgets[cat] ? String(s.budgets[cat]) : '')
   return (
-    <Sheet title={`${catEmoji(s, 'budget', cat)} ${catTitle(s, 'budget', cat)}`} onClose={onClose}
+    <Sheet title={catTitle(s, 'budget', cat)} onClose={onClose}
       onDone={() => update((st) => { const n = parseAmount(v); if (n > 0) st.budgets[cat] = n; else delete st.budgets[cat] })}>
       <div className="section-header" style={{ padding: '0 30px 8px' }}>{t('limit')}</div>
       <AmountInput value={v} onChange={setV} autoFocus placeholder={t('noLimit')} />
@@ -424,7 +463,7 @@ export function GoalSheet({ goal, onClose }: { goal: Goal; onClose: () => void }
           <div className="hero-big money" style={{ fontSize: 36 }}>{money(v.saved)}</div>
           <div style={{ color: 'var(--label2)' }}>{t('target')}: {money(v.target)}{left != null && left >= 0 ? ` · ${t('inDays', { n: left })}` : ''}</div>
           <div className="progress" style={{ margin: '12px 20px 4px' }}><i style={{ width: Math.min(100, (v.saved / v.target) * 100) + '%', '--c': 'var(--green)' } as CSSProperties} /></div>
-          {perWeek != null && <div className="gl-pace">⏱️ {t('gl.pace', { sum: money(perWeek), date: fmtDate(v.deadline!, s.lang, { day: 'numeric', month: 'long' }) })}</div>}
+          {perWeek != null && <div className="gl-pace"><G e="⏱️" /> {t('gl.pace', { sum: money(perWeek), date: fmtDate(v.deadline!, s.lang, { day: 'numeric', month: 'long' }) })}</div>}
           <div style={{ margin: '14px 20px 6px' }}>
             <Segmented inSheet value={mode} onChange={setMode} options={[{ value: 'in', label: `➕ ${t('gl.in')}` }, { value: 'out', label: `➖ ${t('gl.out')}` }]} />
           </div>
@@ -480,7 +519,7 @@ export function RecurringSheet({ rec, onClose }: { rec: Recurring; onClose: () =
     <Sheet title={isNew ? t('newRecurring') : v.title} onClose={onClose} doneDisabled={!v.title.trim() || !(parseAmount(amount) > 0)}
       onDone={() => {
         update((st) => {
-          const x = { ...v, amount: parseAmount(amount), day: Math.min(28, Math.max(1, v.day)) }
+          const x = { ...v, amount: parseAmount(amount), day: Math.min(31, Math.max(1, v.day)) }
           if (isNew) st.recurring.push(x); else st.recurring = st.recurring.map((r) => (r.id === x.id ? x : r))
         })
         bookRecurring()
@@ -489,9 +528,7 @@ export function RecurringSheet({ rec, onClose }: { rec: Recurring; onClose: () =
       <CategoryPicker value={v.category} onChange={(category) => setV({ ...v, category })} />
       <Section>
         <TextRow value={v.title} onChange={(title) => setV({ ...v, title })} placeholder={t('title')} />
-        <div className="row"><span className="label">{t('dayOfMonth')}</span>
-          <input className="pill-input" type="number" min={1} max={28} value={v.day} style={{ maxWidth: 80 }} onChange={(e) => setV({ ...v, day: Number(e.target.value) || 1 })} />
-        </div>
+        <DayOfMonth value={v.day} onChange={(day) => setV({ ...v, day })} />
         <div className="row"><span className="label">{t('active')}</span><Switch on={v.active} onChange={(active) => setV({ ...v, active })} /></div>
       </Section>
       <div style={{ margin: '0 14px' }}>

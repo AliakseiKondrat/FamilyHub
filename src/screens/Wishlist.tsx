@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { G } from '../icons'
 import { base, other, update, useApp, visible } from '../store'
 import { moduleLabel, useT, type TKey } from '../i18n'
 import {
@@ -48,8 +49,8 @@ export default function Wishlist({ back }: { back?: boolean }) {
       <div key={w.id} className={'wish-card' + (w.got ? ' got' : '')} role="button" tabIndex={0} onClick={() => setEdit(w)}>
         <CoverBox className="wish-img" src={w.cover} fallback={<span>{recordEmoji(w) ?? (w.kind === 'dream' ? '✨' : '🎁')}</span>}>
           {prio(w) > 0 && !w.got && <span className="wish-top">{PRIO_MARK[prio(w)]}{prio(w) === 3 ? ` ${t('wish.p3')}` : ''}</span>}
-          {w.got && w.gotFrom && <span className="wish-claim">🎁 {s.users[w.gotFrom].name}</span>}
-          {showClaim && <span className="wish-claim">🎁 {mine!.bought ? t('wishBought') : t('wishIGiftOn')}</span>}
+          {w.got && w.gotFrom && <span className="wish-claim"><G e="🎁" /> {s.users[w.gotFrom].name}</span>}
+          {showClaim && <span className="wish-claim"><G e="🎁" /> {mine!.bought ? t('wishBought') : t('wishIGiftOn')}</span>}
         </CoverBox>
         <div className="wish-body">
           <div className="wish-title">{w.title} <Marks x={w} /></div>
@@ -76,7 +77,7 @@ export default function Wishlist({ back }: { back?: boolean }) {
           </div>
         )}
       </>}>
-      {tab === 'gift' && <div className="wish-note">🔒 {t('wishPrivacy')}</div>}
+      {tab === 'gift' && <div className="wish-note"><G e="🔒" /> {t('wishPrivacy')}</div>}
       {open.length === 0 && done.length === 0 && (
         <Empty emoji={tab === 'dream' ? '✨' : '🎁'} text={tab === 'dream' ? t('wishEmptyDreams') : whose === s.me ? t('wishEmptyMine') : t('wishEmptyPartner', { name: s.users[partner].name })} />
       )}
@@ -109,7 +110,7 @@ export function WishEditor({ wish, onClose }: { wish: Wish; onClose: () => void 
         <TextRow value={v.title} onChange={(title) => setV({ ...v, title })} placeholder={t('title')} autoFocus={isNew} />
         <TextRow value={v.url ?? ''} onChange={(url) => setV({ ...v, url: url || undefined, ...relink(v, url) })} placeholder={`🔗 ${t('link')}`} />
         <div className="row">
-          <span className="label">💰 {t('wishPrice')}</span>
+          <span className="label"><G e="💰" /> {t('wishPrice')}</span>
           <input className="pill-input" inputMode="decimal" value={v.price ?? ''} placeholder="—" style={{ width: 96, textAlign: 'right' }}
             onChange={(e) => { const n = Number(e.target.value.replace(',', '.')); setV({ ...v, price: e.target.value && Number.isFinite(n) ? n : undefined }) }} />
           <select value={v.currency ?? currencyOf(s)} onChange={(e) => setV({ ...v, currency: e.target.value })} style={{ width: 'auto', flex: 'none' }}>

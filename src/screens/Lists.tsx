@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { G } from '../icons'
 import { base, uid, update, useApp, visible } from '../store'
 import { moduleLabel, useT, type TKey } from '../i18n'
 import { Check, Row, Screen, Section, Sheet, Swipe, TextRow, VisibilityFields, haptic, toast, undoToast } from '../ui'
@@ -120,7 +121,7 @@ export function ListSheet({ list, onClose }: { list: Note; onClose: () => void }
         </div>
       </Section>
       <Section header={p.all ? t('ls.progress', { done: p.done, all: p.all }) : t('ls.items')}
-        action={items.some((i) => !i.done) ? <button onClick={random}>🎲 {t('ls.random')}</button> : undefined}>
+        action={items.some((i) => !i.done) ? <button onClick={random}><G e="🎲" /> {t('ls.random')}</button> : undefined}>
         {items.map((i) => (
           <Row key={i.id} left={<Check on={!!i.done} onChange={() => save((n) => { const x = n.items!.find((y) => y.id === i.id)!; x.done = !x.done })} />}
             title={i.text} dim={i.done}
@@ -133,7 +134,7 @@ export function ListSheet({ list, onClose }: { list: Note; onClose: () => void }
           <button className="chip" onClick={add} disabled={!draft.trim()}>＋</button>
         </div>
         {items.some((i) => i.done) && (
-          <button className="row tap" onClick={() => drop((y) => !!y.done)}>🧹 {t('ls.clearDone')}</button>
+          <button className="row tap" onClick={() => drop((y) => !!y.done)}><G e="🧹" /> {t('ls.clearDone')}</button>
         )}
       </Section>
       <VisibilityFields value={vis} onChange={setVis} allowPrivate />

@@ -1,4 +1,5 @@
 import { useRef, useState, type CSSProperties } from 'react'
+import { G } from '../icons'
 import { base, other, update, useApp, visible } from '../store'
 import { moduleLabel, useT } from '../i18n'
 import {
@@ -156,8 +157,8 @@ export function DayTogether({ day, onEvent, onTask, onDay }: { day: string; onEv
       </div>
       {(isPeriod || ag.trips.length > 0 || ag.pet.length > 0) && <div className="duo-all">
         {isPeriod && (s.me === 'j'
-          ? <button className="duo-wide" onClick={() => nav.open('cycle')}><span>🌸</span>{t('inPeriod')}</button>
-          : <div className="duo-wide still"><span>🌸</span>{t('periodNow', { name: s.users.j.name }).replace('🌸 ', '')}</div>)}
+          ? <button className="duo-wide" onClick={() => nav.open('cycle')}><span><G e="🌸" /></span>{t('inPeriod')}</button>
+          : <div className="duo-wide still"><span><G e="🌸" /></span>{t('periodNow', { name: s.users.j.name }).replace('🌸 ', '')}</div>)}
         {ag.trips.map((tr) => <button key={tr.id} className="duo-wide" onClick={() => nav.push({ trip: tr.id })}><span>{tr.emoji || '✈️'}</span>{tr.title}</button>)}
         {ag.pet.map((r) => <button key={r.id} className="duo-wide" onClick={() => nav.open('pet')}><span>{PET_EMOJI[r.kind]}</span>{r.title}</button>)}
       </div>}
@@ -227,7 +228,7 @@ function WeekList({ day, onDay, open, onEvent, onTask }: { day: string; onDay: (
         return (
           <div key={x} className={'week-day' + (x === d ? ' now' : '') + (none ? ' none' : '')}>
             <div className="week-head">
-              <button onClick={() => open(x)}><b className="cap">{fmtDate(x, s.lang, { weekday: 'short', day: 'numeric' })}</b>{x === d && <span>{t('today').toLowerCase()}</span>}{period.has(x) && <i aria-label={t('inPeriod')}>🌸</i>}{none && <small>{t('vw.focus.free').toLowerCase()}</small>}</button>
+              <button onClick={() => open(x)}><b className="cap">{fmtDate(x, s.lang, { weekday: 'short', day: 'numeric' })}</b>{x === d && <span>{t('today').toLowerCase()}</span>}{period.has(x) && <i aria-label={t('inPeriod')}><G e="🌸" /></i>}{none && <small>{t('vw.focus.free').toLowerCase()}</small>}</button>
               <button className="duo-nav" aria-label={`${t('newEvent')}, ${fmt(x)}`} onClick={() => onEvent(newEvent(s.me, x))}><Icon name="plus" /></button>
             </div>
             {!none && <div className="list">
@@ -263,7 +264,7 @@ export function EventEditor({ event, onClose }: { event: CalEvent; onClose: () =
   return (
     <Sheet title={isNew ? t('newEvent') : v.calendar ?? t('edit')} onClose={onClose} onDone={v.readonly ? undefined : save} doneDisabled={!v.title.trim()}>
       {/* Events from a read-only Google calendar (someone else's, shared with us) can be viewed, not edited. */}
-      {v.readonly && <div className="section-footer" style={{ margin: '-4px 14px 12px' }}>🔒 {v.calendar}</div>}
+      {v.readonly && <div className="section-footer" style={{ margin: '-4px 14px 12px' }}><G e="🔒" /> {v.calendar}</div>}
       <Section>
         <TextRow value={v.title} onChange={(title) => setV({ ...v, title })} placeholder={t('title')} autoFocus={isNew} />
       </Section>

@@ -344,3 +344,9 @@ export const moodEmoji = (v?: number) => MOODS.find((m) => m.value === v)?.emoji
 /** Each person's latest mood today. */
 export const moodOf = (moods: Mood[], u: UserId, d = today()) =>
   moods.filter((m) => m.createdBy === u && m.date === d).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
+
+/** What one month brought: XP with the daily cap and the days with something done, the way the leaderboard counts them. */
+export function seasonOf(acts: Act[], month: string, now = today()): { xp: number; days: number } {
+  const p = progress(acts.filter((a) => a.date.startsWith(month) && a.date <= now), [], now)
+  return { xp: p.xp, days: p.fed.size }
+}

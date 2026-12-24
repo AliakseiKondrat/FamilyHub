@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { G } from '../icons'
 import { base, other, update, useApp, visible } from '../store'
 import { useT } from '../i18n'
 import { useNav } from '../nav'
@@ -120,7 +121,7 @@ export function FirstSteps() {
       {steps.map((x) => (
         <Row key={x.key} icon={x.done ? '✅' : '⬜'} title={t(`hub.step.${x.key}`)} dim={x.done} chevron={!x.done} onClick={x.done ? undefined : x.go} />
       ))}
-      {examples && <button className="row tap accent" onClick={removeExamples}>🧹 {t('ex.remove')}</button>}
+      {examples && <button className="row tap accent" onClick={removeExamples}><G e="🧹" /> {t('ex.remove')}</button>}
       {since && <SinceSheet onClose={() => setSince(false)} />}
       {date && <DateSheet onClose={() => setDate(false)} />}
     </Section>
@@ -186,29 +187,29 @@ export function Tiles({ kind = 'together' }: { kind?: 'together' | 'rewards' }) 
     <div className="hub-tiles">
       {kind === 'together' ? <>
       <button className="hub-tile note" onClick={() => setNote(true)}>
-        <span className="ht-emoji">💌</span><b>{t('note.tile')}</b><span>{t('note.tileSub')}</span>
+        <span className="ht-emoji"><G e="💌" /></span><b>{t('note.tile')}</b><span>{t('note.tileSub')}</span>
       </button>
       <button className="hub-tile blind" onClick={() => setBlind(true)}>
-        <span className="ht-emoji">🎭</span><b>{t('bd.tile')}</b><span>{t('bd.tileSub')}</span>
+        <span className="ht-emoji"><G e="🎭" /></span><b>{t('bd.tile')}</b><span>{t('bd.tileSub')}</span>
       </button>
       <button className="hub-tile" onClick={() => setEvening(true)}>
         <span className="ht-emoji">🍿🍳</span><b>{t('hub.evening')}</b><span>{t('hub.eveningSub')}</span>
       </button>
       <button className="hub-tile places" onClick={() => nav.open('couple')}>
-        <span className="ht-emoji">💞</span><b>{t('mod.couple')}</b><span>{t('cp.sub')}</span>
+        <span className="ht-emoji"><G e="💞" /></span><b>{t('mod.couple')}</b><span>{t('cp.sub')}</span>
       </button>
       </> : <>
       <button className="hub-tile" onClick={() => openCollection(nav, 'look')}>
-        <span className="ht-emoji">✨</span><b>{t('col.title')}</b><span>{t('hub.collectionSub')}</span>
+        <span className="ht-emoji"><G e="✨" /></span><b>{t('col.title')}</b><span>{t('hub.collectionSub')}</span>
       </button>
       <button className="hub-tile prog" onClick={() => nav.settings('progress')}>
-        <span className="ht-emoji">🏆</span><b>{t('pg.tile')}</b><span>{t('pg.tileSub')}</span>
+        <span className="ht-emoji"><G e="🏆" /></span><b>{t('pg.tile')}</b><span>{t('pg.tileSub')}</span>
       </button>
       <button className="hub-tile world" onClick={() => setWorld(true)}>
-        <span className="ht-emoji">🌍</span><b>{t('mr.title')}</b><span>{t('mr.tileSub')}</span>
+        <span className="ht-emoji"><G e="🌍" /></span><b>{t('mr.title')}</b><span>{t('mr.tileSub')}</span>
       </button>
       <button className="hub-tile leaders" onClick={() => nav.settings('leaders')}>
-        <span className="ht-emoji">🥇</span><b>{t('lb.title')}</b><span>{t('lb.tileSub')}</span>
+        <span className="ht-emoji"><G e="🥇" /></span><b>{t('lb.title')}</b><span>{t('lb.tileSub')}</span>
       </button>
       </>}
       {evening && <EveningSheet onClose={() => setEvening(false)} />}
@@ -233,7 +234,7 @@ function EveningSheet({ onClose }: { onClose: () => void }) {
       {!movie && !recipe && <div className="col-hint" style={{ margin: '0 30px 16px' }}>{t('hub.eveningEmpty')}</div>}
       {movie && <Section header={`🍿 ${t('hub.eveningMovie')}`}><Row icon="🎬" title={movie.title} sub={movie.year} chevron onClick={() => { onClose(); nav.open('watch') }} /></Section>}
       {recipe && <Section header={`🍳 ${t('hub.eveningCook')}`}><Row icon="🍽️" title={recipe.title} sub={recipe.minutes ? t('minutesN', { n: recipe.minutes }) : undefined} chevron onClick={() => { onClose(); nav.open('recipes') }} /></Section>}
-      {(movies.length > 1 || recipes.length > 1) && <Section><button className="row tap accent" onClick={() => { setN((x) => x + 1 + Math.floor(Math.random() * 5)); haptic() }}>🎲 {t('hub.eveningAnother')}</button></Section>}
+      {(movies.length > 1 || recipes.length > 1) && <Section><button className="row tap accent" onClick={() => { setN((x) => x + 1 + Math.floor(Math.random() * 5)); haptic() }}><G e="🎲" /> {t('hub.eveningAnother')}</button></Section>}
     </Sheet>
   )
 }

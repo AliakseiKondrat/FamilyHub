@@ -9,37 +9,10 @@ import { accentStyle, type Accent } from './theme'
 import { openAdd, type AddHere } from './lib/adding'
 import { guessEmoji, recordEmoji } from './lib/emoji'
 import { celebrate, haptic, ms } from './lib/feel'
+import { G, Icon, PATHS, lead } from './icons'
+import { Ambient } from './screens/Collection'
 
-/* ---------- Icons (SF Symbols look-alikes) ---------- */
-const PATHS: Record<string, ReactNode> = {
-  today: <><circle cx="12" cy="12" r="4.2" /><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6" /></>,
-  calendar: <><rect x="3.5" y="5" width="17" height="15.5" rx="3" /><path d="M3.5 9.8h17M8 3v4M16 3v4" /><circle cx="8.5" cy="14" r=".9" fill="currentColor" /><circle cx="12" cy="14" r=".9" fill="currentColor" /><circle cx="15.5" cy="14" r=".9" fill="currentColor" /></>,
-  tasks: <><circle cx="5.5" cy="7" r="1.8" /><circle cx="5.5" cy="12.5" r="1.8" /><circle cx="5.5" cy="18" r="1.8" /><path d="M10 7h10M10 12.5h10M10 18h10" /></>,
-  cart: <><path d="M2.5 4h2.6l2.3 11h11l2-8H6.3" /><circle cx="9" cy="19.5" r="1.4" /><circle cx="17" cy="19.5" r="1.4" /></>,
-  grid: <><rect x="4" y="4" width="6.5" height="6.5" rx="1.8" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8" /></>,
-  plus: <path d="M12 5v14M5 12h14" />,
-  back: <path d="M15 4.5 7.5 12l7.5 7.5" />,
-  fwd: <path d="M9 4.5 16.5 12 9 19.5" />,
-  close: <path d="M6 6l12 12M18 6 6 18" />,
-  check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
-  gear: <><path d="M10.3 3.2a1.8 1.8 0 0 1 3.4 0l.3.9a1.8 1.8 0 0 0 2.5 1l.8-.4a1.8 1.8 0 0 1 2.4 2.4l-.4.8a1.8 1.8 0 0 0 1 2.5l.9.3a1.8 1.8 0 0 1 0 3.4l-.9.3a1.8 1.8 0 0 0-1 2.5l.4.8a1.8 1.8 0 0 1-2.4 2.4l-.8-.4a1.8 1.8 0 0 0-2.5 1l-.3.9a1.8 1.8 0 0 1-3.4 0l-.3-.9a1.8 1.8 0 0 0-2.5-1l-.8.4a1.8 1.8 0 0 1-2.4-2.4l.4-.8a1.8 1.8 0 0 0-1-2.5l-.9-.3a1.8 1.8 0 0 1 0-3.4l.9-.3a1.8 1.8 0 0 0 1-2.5l-.4-.8a1.8 1.8 0 0 1 2.4-2.4l.8.4a1.8 1.8 0 0 0 2.5-1l.3-.9Z" /><circle cx="12" cy="12" r="3" /></>,
-  dice: <><rect x="4" y="4" width="16" height="16" rx="4" /><circle cx="9" cy="9" r="1.1" fill="currentColor" /><circle cx="15" cy="15" r="1.1" fill="currentColor" /><circle cx="15" cy="9" r="1.1" fill="currentColor" /><circle cx="9" cy="15" r="1.1" fill="currentColor" /></>,
-  trash: <><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13" /></>,
-  photo: <><rect x="3" y="5" width="18" height="14" rx="3" /><circle cx="9" cy="10" r="1.8" /><path d="m3.5 17 5-4.5 4 3.5 3-2.5 5 4" /></>,
-  link: <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />,
-  pencil: <path d="M4.5 19.5 5.3 15.6 15.8 5.1a2 2 0 0 1 2.9 0l.2.2a2 2 0 0 1 0 2.9L8.4 18.7 4.5 19.5ZM13.8 7.1l3.1 3.1" />,
-  star: <path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8L12 3.6Z" />,
-  search: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></>,
-}
-
-export function Icon({ name, style }: { name: string; style?: CSSProperties }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={name === 'back' || name === 'fwd' ? 2.6 : 1.9}
-      strokeLinecap="round" strokeLinejoin="round" style={style} aria-hidden>
-      {PATHS[name]}
-    </svg>
-  )
-}
+export { Icon }
 
 const Chevron = () => (
   <svg className="chev" viewBox="0 0 9 15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M1.5 1.5 7.5 7.5l-6 6" /></svg>
@@ -100,7 +73,7 @@ export function Screen({ title, accent, left, right, children, back, subtitle, h
     const d = drag.current, el = ref.current
     if (!d || !el) return
     d.dx = Math.max(0, e.clientX - d.x)
-    el.classList.add('dragging')
+    el.classList.add('dragging', 'swiped')
     el.style.transform = `translateX(${d.dx}px)`
   }
   const onUp = () => {
@@ -111,13 +84,14 @@ export function Screen({ title, accent, left, right, children, back, subtitle, h
     if (d.dx > el.clientWidth * 0.33) {
       el.style.transform = 'translateX(100%)'
       setTimeout(popWithoutAnimation, ms(280))
-    } else el.style.transform = ''
+    } else { el.style.transform = ''; setTimeout(() => { if (!drag.current) el.classList.remove('swiped') }, ms(420)) }
   }
 
   return (
     <div className={'screen' + (back ? ' push' : '')} ref={ref} style={{ ...accentStyle(accent), '--aura-h': auraH + 'px' } as CSSProperties}
       onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
       <div className="aura">{auraImage && <div className="aura-img" style={{ backgroundImage: `url("${auraImage}")` }} />}</div>
+      <Ambient />
       <div className={'navbar' + (scrolled ? ' scrolled' : '')}>
         <div className="navbar-row">
           <div className="navbar-side">
@@ -141,7 +115,7 @@ export function Screen({ title, accent, left, right, children, back, subtitle, h
           <div className="actions">
             {actions.map((a) => (
               <button key={a.label + (a.empty ? a.slot : '')} className={'action' + (a.slot != null ? ' ttile' : '') + (a.empty ? ' empty' : '')} data-kind={a.slot != null ? 'action' : undefined} data-i={a.slot} onClick={a.onClick}>
-                <span className="circle lg">{typeof a.icon === 'string' && a.icon in PATHS ? <Icon name={a.icon} /> : a.icon}</span>
+                <span className="circle lg">{typeof a.icon === 'string' ? a.icon in PATHS ? <Icon name={a.icon} /> : <G e={a.icon} /> : a.icon}</span>
                 <span>{a.label}</span>
               </button>
             ))}
@@ -168,9 +142,9 @@ export function Section({ header, footer, children, big, action, className }: {
 }) {
   return (
     <div className={className ? `section ${className}` : 'section'}>
-      {header && !big && <div className="section-header"><span>{header}</span>{action}</div>}
+      {header && !big && <div className="section-header"><span>{lead(header)}</span>{action}</div>}
       <div className="list">
-        {header && big && <div className="card-head"><span>{header}</span>{action}</div>}
+        {header && big && <div className="card-head"><span>{lead(header)}</span>{action}</div>}
         {children}
       </div>
       {footer && <div className="section-footer">{footer}</div>}
@@ -186,7 +160,7 @@ export function Row({ icon, iconBg, title, sub, detail, onClick, chevron, left, 
   return (
     <div className={cls} onClick={onClick} style={style} role={onClick ? 'button' : undefined}>
       {left}
-      {icon && <div className="row-icon" style={{ background: iconBg ?? 'var(--fill)' }}>{icon}</div>}
+      {icon && <div className="row-icon" style={{ background: iconBg ?? 'var(--fill)', color: iconBg?.startsWith('linear-gradient') ? '#fff' : undefined }}>{typeof icon === 'string' ? <G e={icon} /> : icon}</div>}
       <div className="row-main">
         <div className={'row-title' + (dim ? ' dim' : '')}>{title}</div>
         {sub && <div className="row-sub">{sub}</div>}
@@ -258,10 +232,10 @@ export function Swipe({ children, onDelete, onComplete }: { children: ReactNode;
   )
 }
 
-export function Check({ on, onChange, color }: { on: boolean; onChange: () => void; color?: string }) {
+export function Check({ on, onChange, color, label }: { on: boolean; onChange: () => void; color?: string; label?: string }) {
   return (
     <button className={'check' + (on ? ' on' : '')} style={{ '--c': color } as CSSProperties}
-      onClick={(e) => { e.stopPropagation(); if (on) haptic('select'); else celebrate(e.currentTarget); onChange() }} aria-pressed={on} aria-label={translate(getState().lang, 'done')}>
+      onClick={(e) => { e.stopPropagation(); if (on) haptic('select'); else celebrate(e.currentTarget); onChange() }} aria-pressed={on} aria-label={label ?? translate(getState().lang, 'done')}>
       <Icon name="check" />
     </button>
   )
@@ -280,7 +254,7 @@ export function Segmented<T extends string>({ value, options, onChange, inSheet 
     <div className={'seg' + (inSheet ? ' in-sheet' : '')}>
       <div className="seg-thumb" style={{ width: `calc((100% - 6px) / ${options.length})`, transform: `translateX(${i * 100}%)` }} />
       {options.map((o) => (
-        <button key={o.value} className={o.value === value ? 'on' : ''} onClick={() => { if (o.value !== value) haptic('select'); onChange(o.value) }}>{o.label}</button>
+        <button key={o.value} className={o.value === value ? 'on' : ''} onClick={() => { if (o.value !== value) haptic('select'); onChange(o.value) }}>{lead(o.label)}</button>
       ))}
     </div>
   )
@@ -505,7 +479,7 @@ export function DateRow({ label, value, onChange, type = 'date', clearable = tru
   const on = !!value
   return (
     <div className="row">
-      <span className="label">{label}</span>
+      <span className="label">{lead(label)}</span>
       {on && <input className="pill-input" type={type} value={value} onChange={(e) => onChange(e.target.value || undefined)} />}
       {clearable
         ? <Switch on={on} onChange={(v) => onChange(v ? (type === 'date' ? today() : '09:00') : undefined)} />
@@ -519,7 +493,7 @@ export function SelectRow<T extends string>({ label, value, options, onChange }:
 }) {
   return (
     <div className="row">
-      <span className="label" style={{ flex: 'none' }}>{label}</span>
+      <span className="label" style={{ flex: 'none' }}>{lead(label)}</span>
       <select value={value} onChange={(e) => onChange(e.target.value as T)}>
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
@@ -531,8 +505,8 @@ export function SelectRow<T extends string>({ label, value, options, onChange }:
 export function ToggleRow({ label, on, onChange, icon }: { label: ReactNode; on: boolean; onChange: (v: boolean) => void; icon?: string }) {
   return (
     <div className={'row' + (icon ? ' with-icon' : '')}>
-      {icon && <div className="row-icon">{icon}</div>}
-      <span className="label">{label}</span>
+      {icon && <div className="row-icon"><G e={icon} /></div>}
+      <span className="label">{lead(label)}</span>
       <Switch on={on} onChange={onChange} />
     </div>
   )
@@ -585,8 +559,8 @@ export function Marks({ x }: { x: Base }) {
   const s = getState()
   return (
     <>
-      {x.surpriseFor && x.createdBy === s.me && <span className="badge" style={{ '--c': 'var(--pink)' } as CSSProperties}>🎁</span>}
-      {x.privateTo && <span className="badge" style={{ '--c': 'var(--gray)' } as CSSProperties}>🔒</span>}
+      {x.surpriseFor && x.createdBy === s.me && <span className="badge" style={{ '--c': 'var(--pink)' } as CSSProperties}><G e="🎁" /></span>}
+      {x.privateTo && <span className="badge" style={{ '--c': 'var(--gray)' } as CSSProperties}><G e="🔒" /></span>}
       {x.example && <span className="badge example">{translate(s.lang, 'ex.badge')}</span>}
     </>
   )
@@ -594,7 +568,7 @@ export function Marks({ x }: { x: Base }) {
 
 export function Avatar({ who }: { who: Who }) {
   const s = useApp()
-  if (who === 'both') return <span className="avatar" style={{ '--c': 'var(--purple)' } as CSSProperties}>💞</span>
+  if (who === 'both') return <span className="avatar" style={{ '--c': 'var(--purple)' } as CSSProperties}><G e="💞" /></span>
   return <span className="avatar" style={{ '--c': `var(--${who})` } as CSSProperties}>{s.users[who as UserId].emoji}</span>
 }
 

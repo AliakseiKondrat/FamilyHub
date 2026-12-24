@@ -19,7 +19,7 @@ export function readBackup(text: string, now: State): Partial<State> | null {
     if (k === 'me' || k === 'version' || v == null) continue
     if (Array.isArray(was)) { if (Array.isArray(v) && (LOOSE.includes(k) || v.every((x) => isObj(x) && typeof x.id === 'string'))) out[k] = v }
     else if (isObj(was)) { if (isObj(v)) out[k] = k === 'budgets' ? v : { ...was, ...v } }
-    else if (was === undefined ? ['since', 'couplePhoto', 'watchSites', 'sharedPeriodDays'].includes(k) && (LOOSE.includes(k) ? Array.isArray(v) : typeof v === 'string') : typeof v === typeof was) out[k] = v
+    else if (was === undefined ? ['since', 'couplePhoto', 'watchSites', 'sharedPeriodDays', 'pantry'].includes(k) && (LOOSE.includes(k) ? Array.isArray(v) : typeof v === 'string') : typeof v === typeof was) out[k] = v
   }
   return out as Partial<State>
 }

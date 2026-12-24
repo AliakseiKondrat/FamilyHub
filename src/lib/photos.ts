@@ -79,7 +79,7 @@ export async function flushPhotoUploads() {
 }
 
 /** Downscale to `max` px on the long side and re-encode as JPEG. */
-export async function compress(file: File, max: number, quality = 0.82) {
+export async function compress(file: Blob, max: number, quality = 0.82) {
   const bmp = await createImageBitmap(file)
   const scale = Math.min(1, max / Math.max(bmp.width, bmp.height))
   const w = Math.round(bmp.width * scale), h = Math.round(bmp.height * scale)

@@ -1,10 +1,11 @@
 import { useEffect, useState, type CSSProperties } from 'react'
+import { G } from '../icons'
 import { update, useApp } from '../store'
 import { useT, type TKey } from '../i18n'
 import { useNav } from '../nav'
 import { Row, Screen, Section, Sheet, haptic, toast } from '../ui'
 import { fmtDate, addDays } from '../lib/date'
-import { DAY_CAP, LEVEL_MAX, FLAME_MILESTONES } from '../lib/game'
+import { DAY_CAP, FLAME_MILESTONES } from '../lib/game'
 import { CATALOG, ITEMS, itemName, type Item } from '../lib/catalog'
 import { isOpen, ruleOf, statsOf, startTryOn } from '../lib/unlocks'
 import { ACHIEVEMENTS, CHAINS, MEDALS, ROMAN, TITLES, chainStep, nextTitle, progressionOf, titleOf, unlockKeys, type Chain } from '../lib/progression'
@@ -13,7 +14,7 @@ import { ItemSheet } from './Collection'
 import type { State } from '../types'
 
 /*
- * Progress and rewards: the couple's level (1–500) and title, today's XP against the daily cap, the reward track
+ * Progress and rewards: the couple's level and title, today's XP against the daily cap, the reward track
  * (what opens next, with a preview), the «Around the world» marathon, long chains for every part of life,
  * one-off achievements, and banners when something new opens.
  */
@@ -125,13 +126,13 @@ export function MarathonCard() {
       {m.joined && <WeekDots m={m} />}
       {m.joined && (
         <div className="mr-stats">
-          <span>📆 {t('mr.monthDays', { n: m.month.done, need: m.month.need })}</span>
-          <span>🔗 {t('mr.streak', { n: m.streak })}</span>
+          <span><G e="📆" /> {t('mr.monthDays', { n: m.month.done, need: m.month.need })}</span>
+          <span><G e="🔗" /> {t('mr.streak', { n: m.streak })}</span>
           <span>🛂 {t('mr.stamps', { n: m.stamps.length })}</span>
-          {m.jokers > 0 && <span>🃏 {t('mr.jokers', { n: m.jokers })}</span>}
+          {m.jokers > 0 && <span><G e="🃏" /> {t('mr.jokers', { n: m.jokers })}</span>}
         </div>
       )}
-      {!m.joined && <button className="row tap accent" onClick={() => { update((st) => joinMarathon(st)); haptic('reward'); toast(t('mr.joined')) }}>🌍 {t('mr.join')}</button>}
+      {!m.joined && <button className="row tap accent" onClick={() => { update((st) => joinMarathon(st)); haptic('reward'); toast(t('mr.joined')) }}><G e="🌍" /> {t('mr.join')}</button>}
       {open && <MarathonSheet onClose={() => setOpen(false)} />}
     </Section>
   )
@@ -154,9 +155,9 @@ export function MarathonSheet({ onClose }: { onClose: () => void }) {
       </div>
       {m.joined && <WeekDots m={m} />}
       <Section footer={t('mr.pitch')}>
-        <button className="row tap accent" onClick={() => { startTryOn(cultureItem(c)); onClose() }}>👀 {t('mr.preview')}</button>
+        <button className="row tap accent" onClick={() => { startTryOn(cultureItem(c)); onClose() }}><G e="👀" /> {t('mr.preview')}</button>
         <button className="row tap accent" onClick={() => setItem(ITEMS[cultureItem(c)])}>{c.flag} {t('mr.reward')}: {c.name[s.lang]}</button>
-        {!m.joined && <button className="row tap accent" onClick={() => { update((st) => joinMarathon(st)); haptic('reward'); toast(t('mr.joined')) }}>🌍 {t('mr.join')}</button>}
+        {!m.joined && <button className="row tap accent" onClick={() => { update((st) => joinMarathon(st)); haptic('reward'); toast(t('mr.joined')) }}><G e="🌍" /> {t('mr.join')}</button>}
       </Section>
       {m.joined && (
         <Section header={t('mr.progress')}>
@@ -179,7 +180,7 @@ export function MarathonSheet({ onClose }: { onClose: () => void }) {
         <Section header={`${t('mr.missed')} · ${t('mr.jokers', { n: m.jokers })}`} footer={t('mr.jokerHint')}>
           {m.missed.map((x) => (
             <Row key={x.code} icon={x.flag} title={x.name[s.lang]}
-              detail={m.jokers > 0 ? <button className="chip" onClick={(e) => { e.stopPropagation(); update((st) => claimCulture(st, x.code)); haptic(); toast(t('mr.claimed', { name: x.name[s.lang] })) }}>🃏 {t('mr.claim')}</button> : undefined} />
+              detail={m.jokers > 0 ? <button className="chip" onClick={(e) => { e.stopPropagation(); update((st) => claimCulture(st, x.code)); haptic(); toast(t('mr.claimed', { name: x.name[s.lang] })) }}><G e="🃏" /> {t('mr.claim')}</button> : undefined} />
           ))}
         </Section>
       )}
@@ -205,7 +206,8 @@ function ChainSheet({ chain, onClose }: { chain: Chain; onClose: () => void }) {
     <Sheet title={`${chain.emoji} ${t(`ch.${chain.id}` as TKey)}`} onClose={onClose}>
       <div className="chain-head"><b>{have}</b> {t(`chu.${chain.id}` as TKey)}</div>
       <Section>
-        {chain.steps.map((n, i) => (
+        {/* What lies far ahead stays a surprise: only the next few steps are named. */}
+        {chain.steps.slice(0, x.reached + 3).map((n, i) => (
           <Row key={n} icon={i < x.reached ? MEDALS[i] : '🔒'} title={`${t(`ch.${chain.id}` as TKey)} ${ROMAN[i]}`} dim={i >= x.reached}
             sub={`${n} ${t(`chu.${chain.id}` as TKey)}`} detail={i < x.reached ? '✓' : i === x.reached ? `${have}/${n}` : undefined} />
         ))}
@@ -223,12 +225,14 @@ export default function ProgressPage() {
   const [chain, setChain] = useState<Chain | null>(null)
   const [ach, setAch] = useState<string | null>(null)
   const tl = titleOf(r.p.level)
+  // A level achievement shows up when the previous one is taken: the top of the ladder is not given away.
+  const shownAch = ACHIEVEMENTS.filter((a) => { const ls = ACHIEVEMENTS.filter((x) => x.id.startsWith('level')); const i = ls.indexOf(a); return i < 1 || r.achieved.has(a.id) || r.achieved.has(ls[i - 1].id) })
   const xpPct = r.p.max ? 100 : ((r.p.xp - r.p.from) / Math.max(1, r.p.to - r.p.from)) * 100
   return (
     <Screen title={t('pg.title')} back accent="us"
       hero={<div className="pg-hero">
         <div className="pg-title">«{t(`title.${tl}` as TKey)}»</div>
-        <div className="pg-level">{t('pg.level', { n: r.p.level, max: LEVEL_MAX })}</div>
+        <div className="pg-level">{t('pg.level', { n: r.p.level })}</div>
         <div className="progress"><i style={{ width: pct(xpPct), '--c': 'var(--orange)' } as CSSProperties} /></div>
         <div className="pg-today">{r.p.dayRaw >= DAY_CAP ? t('pg.capped') : t('pg.today', { x: r.p.dayXp, cap: DAY_CAP })}</div>
       </div>}>
@@ -247,9 +251,9 @@ export default function ProgressPage() {
           )
         })}
       </Section>
-      <Section header={t('pg.ach')} footer={t('pg.achHint', { have: r.achieved.size, all: ACHIEVEMENTS.length })}>
+      <Section header={t('pg.ach')} footer={t('pg.achHint', { have: r.achieved.size, all: shownAch.length })}>
         <div className="ach-grid">
-          {ACHIEVEMENTS.map((a) => (
+          {shownAch.map((a) => (
             <button key={a.id} className={'ach' + (r.achieved.has(a.id) ? ' on' : '')} onClick={() => setAch(a.id)}>
               <span>{a.emoji}</span><small>{t(`ach.${a.id}` as TKey)}</small>
             </button>
@@ -258,7 +262,7 @@ export default function ProgressPage() {
       </Section>
       <Section header={t('pg.titles')}>
         <div className="titles">
-          {TITLES.map((n) => <span key={n} className={r.p.level >= n ? 'on' : ''}>{n} · {t(`title.${n}` as TKey)}</span>)}
+          {TITLES.filter((n) => n <= (TITLES[TITLES.indexOf(tl as never) + 3] ?? Infinity)).map((n) => <span key={n} className={r.p.level >= n ? 'on' : ''}>{n} · {t(`title.${n}` as TKey)}</span>)}
         </div>
       </Section>
       <Section><Row icon="🏆" title={t('lb.title')} chevron onClick={() => nav.settings('leaders')} /></Section>

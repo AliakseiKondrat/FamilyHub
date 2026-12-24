@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { ModIcon, G } from '../icons'
 import { getState, update, useApp, visible } from '../store'
 import { moduleLabel, useT, type TKey } from '../i18n'
 import { ALL_MODULES, ALL_STATS, defaultPrefs } from '../defaults'
@@ -82,7 +83,7 @@ export function TilePicker({ slot, kind, onClose }: { slot: number; kind: 'stat'
   const cur: string[] = kind === 'stat' ? s.prefs.todayStats : actions
   const items = kind === 'stat'
     ? statChoices(s).map((id) => { const x = stat(id); return { id: id as string, big: x.value, label: x.label } })
-    : actionChoices(s).map((m) => { const l = moduleLabel(s, m); return { id: m as string, big: l.emoji, label: l.title } })
+    : actionChoices(s).map((m) => { const l = moduleLabel(s, m); return { id: m as string, big: <ModIcon id={m} />, label: l.title } })
   const pick = (id: string) => {
     haptic('select')
     update((st) => {
@@ -243,7 +244,7 @@ export function BlockBoard({ editing, setEditing, render }: { editing: boolean; 
               if (e.target !== e.currentTarget) return
               if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); step(id, e.key === 'ArrowUp' ? -1 : 1) }
             }}>
-            {editing && <div className="tb-name"><span>{l.emoji} {name}</span>{!on ? <small>{t('setup.off')}</small> : !body && <small>{t('setup.nothing')}</small>}</div>}
+            {editing && <div className="tb-name"><span><G e={l.emoji} /> {name}</span>{!on ? <small>{t('setup.off')}</small> : !body && <small>{t('setup.nothing')}</small>}</div>}
             <div className="tb-body" {...(editing ? { inert: '' } : {})}>{on && body}</div>
             {editing && <button className={'tb-btn' + (on ? '' : ' plus')} data-nolift aria-label={`${t(on ? 'setup.hide' : 'setup.show')}: ${name}`} onClick={() => toggle(id)}>{on ? '−' : '+'}</button>}
           </div>

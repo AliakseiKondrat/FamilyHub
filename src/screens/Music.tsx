@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
+import { G } from '../icons'
 import { safeUrl } from '../lib/link'
 import { base, getState, other, update, useApp, visible } from '../store'
 import { moduleLabel, useT, type TKey } from '../i18n'
@@ -81,7 +82,7 @@ export function Cover({ track, size, radius }: { track: Track; size?: number; ra
   const hue = [...track.title].reduce((a, c) => a + c.charCodeAt(0), 0) % 360
   return art
     ? <img className="cover" src={art} alt="" style={style} loading="lazy" />
-    : <div className="cover" style={{ ...style, background: `linear-gradient(135deg, hsl(${hue} 80% 60%), hsl(${(hue + 60) % 360} 80% 45%))` }}>🎵</div>
+    : <div className="cover" style={{ ...style, background: `linear-gradient(135deg, hsl(${hue} 80% 60%), hsl(${(hue + 60) % 360} 80% 45%))` }}><G e="🎵" /></div>
 }
 
 function PlayButton({ track, big }: { track: Track; big?: boolean }) {
@@ -178,7 +179,7 @@ export function SendSheet({ replyTo, start, ask, onClose }: { replyTo?: Track; s
         <div className="section-header" style={{ padding: '0 30px 8px' }}>{t('mu.when')}</div>
         <div className="chips-wrap" style={{ margin: '0 0 14px' }}>{MOMENTS.map(([m, e]) => <button key={m} className={'chip' + (moment === m ? ' on' : '')} aria-pressed={moment === m} onClick={() => { haptic('select'); setMoment(m) }}>{e} {t(`mu.m.${m}` as TKey)}</button>)}</div>
         <Section><TextRow value={note} onChange={setNote} placeholder={t('mu.words')} multiline /></Section>
-        <div className="wide-btn"><button onClick={() => { send(); onClose() }}>🎧 {t('mu.send', { name: partner })}</button></div>
+        <div className="wide-btn"><button onClick={() => { send(); onClose() }}><G e="🎧" /> {t('mu.send', { name: partner })}</button></div>
       </> : <>
         <Section><TextRow value={q} onChange={look} placeholder={`🔎 ${t('music.search')}`} autoFocus /></Section>
         {ours.length > 0 && <Section header={t('mu.ours')}>{ours.map(pick)}</Section>}
@@ -273,13 +274,13 @@ export default function Music({ back }: { back?: boolean }) {
               ? <button className="step-btn go" onClick={() => player.toggle(featured)}>{playing.playing && playing.track?.id === featured.id ? `❚❚ ${t('mu.pause')}` : `▶︎ ${t('mu.listen')}`}</button>
               : <button className="step-btn go" onClick={() => setOpen(featured)}>▶︎ {t('mu.listen')}</button>}
             <button className={'step-btn round' + (featured.likes.includes(s.me) ? ' on' : '')} aria-label={t('favorites')} aria-pressed={featured.likes.includes(s.me)} onClick={() => toggleLike(featured)}>{featured.likes.includes(s.me) ? '❤️' : '🤍'}</button>
-            <button className="step-btn" onClick={() => setSend(mine ? {} : { replyTo: featured })}>🎧 {mine ? t('mu.sendMore') : t('mu.reply')}</button>
+            <button className="step-btn" onClick={() => setSend(mine ? {} : { replyTo: featured })}><G e="🎧" /> {mine ? t('mu.sendMore') : t('mu.reply')}</button>
           </div>
         </div>
       )}
       head={<>
         <div className="quick lg">
-          <span style={{ position: 'relative', zIndex: 2 }}>🔎</span>
+          <span style={{ position: 'relative', zIndex: 2 }}><G e="🔎" /></span>
           <input value={q} placeholder={t('music.search')} onChange={(e) => onQuery(e.target.value)} enterKeyHint="search"
             onKeyDown={(e) => { if (e.key === 'Enter') submit() }}
             onPaste={(e) => { const v = e.clipboardData.getData('text').trim(); if (isMusicLink(v)) { e.preventDefault(); submit(v) } }} />
@@ -288,7 +289,7 @@ export default function Music({ back }: { back?: boolean }) {
         {!results && (
           <div className="chips">
             <button className={'chip' + (filter === 'all' ? ' on' : '')} onClick={() => setFilter('all')}>{t('all')} · {all.length}</button>
-            <button className={'chip' + (filter === 'fav' ? ' on' : '')} onClick={() => setFilter('fav')}>❤️ {t('favorites')}</button>
+            <button className={'chip' + (filter === 'fav' ? ' on' : '')} onClick={() => setFilter('fav')}><G e="❤️" /> {t('favorites')}</button>
             {(['a', 'j'] as UserId[]).map((u) => (
               <button key={u} className={'chip' + (filter === u ? ' on' : '')} onClick={() => setFilter(u)}>{s.users[u].emoji} {s.users[u].name} · {counts[u]}</button>
             ))}
@@ -312,7 +313,7 @@ export default function Music({ back }: { back?: boolean }) {
         </Section>
       )}
 
-      {!results && !playlist.length && <><Empty emoji="🎧" text={t('mu.empty', { name: partner.name })} /><div className="wide-btn"><button onClick={() => setSend({})}>🎧 {t('mu.send', { name: partner.name })}</button></div></>}
+      {!results && !playlist.length && <><Empty emoji="🎧" text={t('mu.empty', { name: partner.name })} /><div className="wide-btn"><button onClick={() => setSend({})}><G e="🎧" /> {t('mu.send', { name: partner.name })}</button></div></>}
       {!results && playlist.length > 0 && !list.length && <Empty emoji="🎧" text={t('empty')} />}
       {!results && list.length > 0 && (
         <Section big header={`${t('mu.playlist')} · ${list.length}`} action={list.some((x) => x.preview) ? <button onClick={() => { haptic('tap'); player.all(list) }}>▶︎ {t('mu.playAll')}</button> : undefined} className="playlist">
@@ -321,7 +322,7 @@ export default function Music({ back }: { back?: boolean }) {
               <Row left={<div className="pl-cover"><Cover track={x} size={48} radius={10} />{x.preview && <button aria-label={`${t('mu.listen')}: ${x.title}`} onClick={(e) => { e.stopPropagation(); player.toggle(x) }}>{playing.playing && playing.track?.id === x.id ? '❚❚' : '▶︎'}</button>}</div>}
                 title={x.title} sub={<><Avatar who={x.createdBy} /><span>{x.artist}</span></>}
                 right={<button className="hearts" aria-label={`${t('favorites')}: ${x.title}`} aria-pressed={x.likes.includes(s.me)} onClick={(e) => { e.stopPropagation(); toggleLike(x) }}>
-                  {x.likes.includes(other(s.me)) && <span title={partner.name}>❤️</span>}<span>{x.likes.includes(s.me) ? '❤️' : '🤍'}</span>
+                  {x.likes.includes(other(s.me)) && <span title={partner.name}><G e="❤️" /></span>}<span>{x.likes.includes(s.me) ? '❤️' : '🤍'}</span>
                 </button>}
                 onClick={() => setOpen(x)} />
             </Swipe>
@@ -387,7 +388,7 @@ export function TrackSheet({ track, onClose, onSend }: { track: Track; onClose: 
           </a>
         </div>
       )}
-      <div className="wide-btn soft"><button onClick={() => onSend(live)}>🎧 {t('mu.send', { name: s.users[other(s.me)].name })}</button></div>
+      <div className="wide-btn soft"><button onClick={() => onSend(live)}><G e="🎧" /> {t('mu.send', { name: s.users[other(s.me)].name })}</button></div>
       <CoverPicker compact auto={false} id={live.id} url={live.url} cover={live.artwork} title={live.title}
         onChange={(p) => { if ('cover' in p) update((st) => { const m = st.music.find((x) => x.id === live.id); if (m) m.artwork = p.cover ?? '' }) }} />
       <Section header={t('listenOn')}>

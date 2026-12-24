@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { G, Icon } from '../icons'
 import { createPortal } from 'react-dom'
 import { base, other, update, useApp } from '../store'
 import { useT, type TKey } from '../i18n'
@@ -11,7 +12,7 @@ import {
 } from '../lib/game'
 import type { State } from '../types'
 import { ITEMS } from '../lib/catalog'
-import { activeHat, activeLook, activeMascot, activeScene, lookOf } from '../lib/unlocks'
+import { activeHat, activeMascot, activeScene } from '../lib/unlocks'
 import { FlameGlyph, SceneView, openCollection } from './Collection'
 import { Critter } from './Critter'
 import { FirstSteps, Tiles } from './UsHub'
@@ -149,14 +150,13 @@ export function RitualCard() {
   return (
     <div className="section">
       <div className="list ritual-card" role="button" onClick={() => nav.open('us')}>
-        {lookOf(activeLook(s)).decor && <span className="rc-decor">{lookOf(activeLook(s)).decor}</span>}
-        <div className="rc-visual">{g.mascot ? <MascotView onTap={() => nav.open('us')} /> : <span className="rc-flame">🔥</span>}</div>
+        <div className="rc-visual">{g.mascot ? <MascotView onTap={() => nav.open('us')} /> : <span className="rc-flame"><G e="🔥" /></span>}</div>
         <div className="rc-info">
           <div className="rc-line"><b>{g.mascot ? mascotName(s, t) : t('us.tab.ritual')}</b><Flame /></div>
           {said ? <span className="rc-say">«{said}»</span> : <span className="rc-sub">{p.todayFed ? t('us.fedToday') : t('us.notYet')}</span>}
           <XpBar compact />
-          {g.quests && <span className="rc-sub">✔︎ {t('us.quests')}: {done}/{quests.length}</span>}
-          {notesOf(s).unread.length > 0 && <span className="rc-sub rc-note">💌 {t('note.newFrom', { name: s.users[notesOf(s).unread[0].createdBy].name })}</span>}
+          {g.quests && <span className="rc-sub"><Icon name="check" className="pic" /> {t('us.quests')}: {done}/{quests.length}</span>}
+          {notesOf(s).unread.length > 0 && <span className="rc-sub rc-note"><G e="💌" /> {t('note.newFrom', { name: s.users[notesOf(s).unread[0].createdBy].name })}</span>}
         </div>
       </div>
     </div>
@@ -195,7 +195,7 @@ function Room() {
     <div className="section">
       <div className="list room">
         <SceneView id={scene} className={'mascot-scene' + (scene === 'scene:none' ? ' home' : '')}>
-          {scene === 'scene:none' && <><i className="room-window" aria-hidden /><i className="room-floor" aria-hidden /><i className="room-rug" aria-hidden /><span className="room-plant" aria-hidden>🪴</span><span className="room-lamp" aria-hidden>🛋️</span></>}
+          {scene === 'scene:none' && <><i className="room-window" aria-hidden /><i className="room-floor" aria-hidden /><i className="room-rug" aria-hidden /><span className="room-plant" aria-hidden><G e="🪴" /></span><span className="room-lamp" aria-hidden>🛋️</span></>}
           <MascotView big onTap={g.taps ? tap : undefined} />
         </SceneView>
         <div className="room-info">
@@ -203,7 +203,7 @@ function Room() {
           <span>{MASCOT_STAGES[stage].badge} {t(`mstage.${stage}` as TKey)} · {t(`mascot.${mood}` as TKey)}</span>
           <XpBar />
           {g.taps && <div className="step-btns">
-            <button className="step-btn go" onClick={pet}>💗 {t('us.pet')}</button>
+            <button className="step-btn go" onClick={pet}><G e="💗" /> {t('us.pet')}</button>
             <span className="room-taps">{mine >= TAP_GOAL && taps[partner] >= TAP_GOAL ? t('us.tapsDone') : t('us.tapsNow', { a: mine, b: taps[partner], n: TAP_GOAL, name: s.users[partner].name })}</span>
           </div>}
           {p.streak === 0 && !g.taps && <span>{t('us.notYet')}</span>}
@@ -241,7 +241,7 @@ export default function Us({ back }: { back?: boolean }) {
   const days = Array.from({ length: 14 }, (_, i) => addDays(d, i - 13))
   const done = quests.filter((q) => marks.has(q.id)).length
   const tile = (id: Shelf, emoji: string, title: string, sub: string) => (
-    <button className={'us-tile' + (shelf === id ? ' on' : '')} aria-pressed={shelf === id} onClick={() => pick(id)}><span>{emoji}</span><b>{title}</b><small>{sub}</small></button>
+    <button className={'us-tile' + (shelf === id ? ' on' : '')} aria-pressed={shelf === id} onClick={() => pick(id)}><span><G e={emoji} /></span><b>{title}</b><small>{sub}</small></button>
   )
 
   return (
@@ -252,7 +252,7 @@ export default function Us({ back }: { back?: boolean }) {
 
       <div className="us-tiles">
         {g.quests && tile('quests', '🎯', t('us.quests'), t('us.ofN', { n: done, all: quests.length }))}
-        <button className="us-tile" onClick={() => openCollection(nav, 'look')}><span>🎩</span><b>{t('us.wardrobe')}</b><small>{t('us.wardrobeSub')}</small></button>
+        <button className="us-tile" onClick={() => openCollection(nav, 'look')}><span><G e="🎩" /></span><b>{t('us.wardrobe')}</b><small>{t('us.wardrobeSub')}</small></button>
         {tile('rewards', '🏆', t('us.tab.rewards'), t('us.level', { n: p.level }))}
         {tile('flame', '🔥', t('us.flameTile'), t('us.days', { n: p.streak }))}
       </div>
@@ -364,7 +364,7 @@ export function Celebration({ n, onClose }: { n: number; onClose: () => void }) 
         ))}
       </div>
       <div className="celebrate-card" onClick={(e) => e.stopPropagation()}>
-        <div className="celebrate-flame">🔥<b>{n}</b></div>
+        <div className="celebrate-flame"><G e="🔥" /><b>{n}</b></div>
         <h2>{t('us.milestone', { n })}</h2>
         <p>{t(`us.milestone${n}` as TKey)}</p>
         <button className="glass-btn lg tint" onClick={onClose}>{t('us.hooray')}</button>

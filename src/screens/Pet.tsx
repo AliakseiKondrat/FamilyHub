@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { G } from '../icons'
 import { base, uid, update, useApp, visible } from '../store'
 import { useT } from '../i18n'
 import { DateRow, Empty, Row, Screen, Section, Segmented, SelectRow, Sheet, Swipe, TextRow, haptic, toast } from '../ui'
@@ -194,7 +195,7 @@ function HealthCard({ onWeight, onRecord, onAdd, onProfile }: { onWeight: () => 
           </button>
         ))}
         <button className="health ok" onClick={onWeight}>
-          <span className="h-emoji">⚖️</span><b>{t('weight')}</b>
+          <span className="h-emoji"><G e="⚖️" /></span><b>{t('weight')}</b>
           <span>{lastW ? `${lastW.kg} ${t('kg')}, ${fmtDate(lastW.date, s.lang)}` : t('pet.noRecord')}</span>
           <em>{diff == null ? t('addWeight') : diff === 0 ? t('pet.stable') : `${diff > 0 ? '+' : '−'}${Math.abs(diff)} ${t('kg')}`}</em>
         </button>
@@ -203,7 +204,7 @@ function HealthCard({ onWeight, onRecord, onAdd, onProfile }: { onWeight: () => 
         <div style={{ padding: '12px 16px 4px' }}><Sparkline points={weights.map((w) => w.kg)} /></div>
         <div className="chart-ends"><span>{fmtDate(weights[0].date, s.lang)} · {weights[0].kg}</span><span>{fmtDate(lastW.date, s.lang)} · {lastW.kg} {t('kg')}</span></div>
       </Section>}
-      <div className="wide-btn"><button onClick={() => { haptic('tap'); setVet(true) }}>🩺 {t('pet.showVet')}</button></div>
+      <div className="wide-btn"><button onClick={() => { haptic('tap'); setVet(true) }}><G e="🩺" /> {t('pet.showVet')}</button></div>
       {vet && (
         <Sheet title={t('pet.forVet')} onClose={() => setVet(false)}>
           <div className="vet-page">
@@ -213,13 +214,13 @@ function HealthCard({ onWeight, onRecord, onAdd, onProfile }: { onWeight: () => 
               const l = recs.filter((r) => r.kind === k).sort((a, b) => b.date.localeCompare(a.date))
               return l.length > 0 && <div key={k}><h3>{PET_EMOJI[k]} {t(`pk.${k}`)}</h3><ul>{l.slice(0, 8).map((r) => <li key={r.id}><b>{long(r.date)}</b> {r.title}{r.nextDue ? ` → ${long(r.nextDue)}` : ''}{r.notes ? <small>{r.notes}</small> : null}</li>)}</ul></div>
             })}
-            {weights.length > 0 && <div><h3>⚖️ {t('weight')}</h3><ul>{[...weights].reverse().slice(0, 6).map((w) => <li key={w.id}><b>{long(w.date)}</b> {w.kg} {t('kg')}</li>)}</ul></div>}
+            {weights.length > 0 && <div><h3><G e="⚖️" /> {t('weight')}</h3><ul>{[...weights].reverse().slice(0, 6).map((w) => <li key={w.id}><b>{long(w.date)}</b> {w.kg} {t('kg')}</li>)}</ul></div>}
             {!recs.length && !weights.length && <Empty emoji="🩺" text={t('pet.vetEmpty')} />}
           </div>
           <Section><button className="row tap accent" onClick={async () => {
             const text = document.querySelector<HTMLElement>('.vet-page')?.innerText ?? ''
             try { if (navigator.share) await navigator.share({ title: s.pet.name || t('pet'), text }); else { await navigator.clipboard.writeText(text); toast(t('copied')) } } catch { /* closed without sharing */ }
-          }}>📤 {t('pet.share')}</button></Section>
+          }}><G e="📤" /> {t('pet.share')}</button></Section>
         </Sheet>
       )}
     </>

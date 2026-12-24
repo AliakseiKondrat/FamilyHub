@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { G } from '../icons'
 import { safeUrl } from '../lib/link'
 import { base, other, update, useApp, visible } from '../store'
 import { moduleLabel, useT, type TKey } from '../i18n'
@@ -69,7 +70,7 @@ export default function Places({ back }: { back?: boolean }) {
           title={<>{n.cover && <Em x={n} />}{n.title} <Marks x={n} /></>}
           sub={<>
             {n.budget && <span>{budgetMark(n.budget)}</span>}
-            {r > 0 && <span>⭐ {r.toFixed(1)}</span>}
+            {r > 0 && <span><G e="⭐" /> {r.toFixed(1)}</span>}
             {v && <span>{fmtDate(v.date, s.lang)}{v.again ? ' · 🔁' : ''}</span>}
             {n.tags?.map((x) => <span key={x} className="tag">{x}</span>)}
             {!v && !n.tags?.length && (n.address || n.url) && <span>{n.address || n.site || hostOf(n.url)}</span>}
@@ -154,8 +155,8 @@ function Tonight({ places, onPlace }: { places: Note[]; onPlace: (n: Note) => vo
       <Section big header={t('dp.plan')} action={<label className="dp-start">{t('dp.start')} <input type="time" value={start} onChange={(e) => e.target.value && setStart(e.target.value)} /></label>}>
         {rows.map(({ x, time }, i) => <Row key={i} left={<div className="time-col">{time}</div>} title={<><span className="dp-e">{x.emoji}</span>{name(x)}</>} sub={t('minutesN', { n: x.min })} chevron={!!x.ref} onClick={x.ref ? () => go(x) : undefined} />)}
       </Section>
-      <div className="wide-btn"><button onClick={invite}>💌 {t('dp.invite', { name: partner })}</button></div>
-      <div className="wide-btn soft"><button onClick={() => { haptic('select'); setN(n + 1) }}>🎲 {t('dp.other')}</button></div>
+      <div className="wide-btn"><button onClick={invite}><G e="💌" /> {t('dp.invite', { name: partner })}</button></div>
+      <div className="wide-btn soft"><button onClick={() => { haptic('select'); setN(n + 1) }}><G e="🎲" /> {t('dp.other')}</button></div>
       {called && <div className="section-footer" style={{ textAlign: 'center' }}>✓ {t('dp.already', { h: called.time ?? '' })}</div>}
     </>
   )
@@ -196,13 +197,13 @@ export function PlaceEditor({ place, onClose }: { place: Note; onClose: () => vo
           options={[{ value: '0', label: '—' }, ...BUDGETS.map((b) => ({ value: String(b), label: budgetMark(b) }))]} />
       </div>
       <Section footer={v.budget ? t(`pl.budget${v.budget}`) : undefined}>
-        <label className="row"><span className="label" style={{ flex: 1 }}>💶 {t('pl.price')}</span>
+        <label className="row"><span className="label" style={{ flex: 1 }}><G e="💶" /> {t('pl.price')}</span>
           <input type="number" inputMode="decimal" min={0} value={v.price ?? ''} placeholder="—" style={{ width: 100, textAlign: 'right', border: 0, background: 'none' }}
             onChange={(e) => setV({ ...v, price: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value)) })} /></label>
       </Section>
       {(v.url || v.cover) && <CoverPicker id={v.id} url={v.url} cover={v.cover} title={v.title} emoji="💕" onChange={(p) => setV((x) => ({ ...x, ...p }))} />}
-      {(v.address || v.title) && <Section><a className="row tap accent" href={mapUrl(v)} target="_blank" rel="noreferrer">🗺️ {t('pl.onMap')}</a>
-        {v.url && <a className="row tap accent" href={safeUrl(v.url)} target="_blank" rel="noreferrer">🔗 {t('open_link')}</a>}</Section>}
+      {(v.address || v.title) && <Section><a className="row tap accent" href={mapUrl(v)} target="_blank" rel="noreferrer"><G e="🗺️" /> {t('pl.onMap')}</a>
+        {v.url && <a className="row tap accent" href={safeUrl(v.url)} target="_blank" rel="noreferrer"><G e="🔗" /> {t('open_link')}</a>}</Section>}
       {!isNew && (
         <Section header={`✓ ${t('pl.visits')}`} action={<button onClick={() => setVisit({ id: base(s.me).id, date: today(), by: s.me })}>+ {t('pl.markVisit')}</button>}>
           {visits.length === 0 && <Row title={<span style={{ color: 'var(--label2)', fontWeight: 400 }}>{t('pl.noVisits')}</span>} />}
@@ -293,8 +294,8 @@ function WheelSheet({ places, tags, onOpen, onClose }: { places: Note[]; tags: s
         </div>
       )}
       <Section>
-        <button className="row tap accent" disabled={!pool.length || spinning} style={!pool.length ? { opacity: 0.4 } : undefined} onClick={spin}>🎲 {shown ? t('pl.spinAgain') : t('pl.spin')}</button>
-        {shown && !spinning && <button className="row tap accent" onClick={() => onOpen(shown)}>💕 {t('pl.letsGo')}</button>}
+        <button className="row tap accent" disabled={!pool.length || spinning} style={!pool.length ? { opacity: 0.4 } : undefined} onClick={spin}><G e="🎲" /> {shown ? t('pl.spinAgain') : t('pl.spin')}</button>
+        {shown && !spinning && <button className="row tap accent" onClick={() => onOpen(shown)}><G e="💕" /> {t('pl.letsGo')}</button>}
       </Section>
     </Sheet>
   )

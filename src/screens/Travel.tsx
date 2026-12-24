@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react'
+import { G } from '../icons'
 import { safeUrl } from '../lib/link'
 import { base, uid, update, useApp, visible } from '../store'
 import { moduleLabel, useT, type TKey } from '../i18n'
@@ -52,7 +53,7 @@ export default function Travel({ back }: { back?: boolean }) {
       {upcoming.length > 1 && <Section big header={t('upcomingTrips')}>{upcoming.slice(1).map(row)}</Section>}
       {past.length > 0 && <Section big header={t('pastTrips')}>{past.map(row)}</Section>}
       <div className="section lands">
-        <div className="section-header"><span>🗺️ {t('tr.map')}{beenThere ? ` · ${t('tr.beenN', { n: beenThere })}` : ''}</span><button onClick={() => setDream({ ...base(s.me), module: 'dream', title: '' })}>+ {t('tr.dream')}</button></div>
+        <div className="section-header"><span><G e="🗺️" /> {t('tr.map')}{beenThere ? ` · ${t('tr.beenN', { n: beenThere })}` : ''}</span><button onClick={() => setDream({ ...base(s.me), module: 'dream', title: '' })}>+ {t('tr.dream')}</button></div>
         <div className="land-grid">
           {[...lands].sort((a, b) => b[1][0].start.localeCompare(a[1][0].start)).map(([c, l]) => {
             const been = l.some((x) => x.start <= d)
@@ -107,9 +108,9 @@ function Countdown({ trip }: { trip: Trip }) {
         <span className="cd-num"><b>{now ? day : left}</b><i>{now ? t('tr.dayOf', { n: all }) : t('tr.daysLeft', { n: left })}</i></span>
         <span className="progress"><i style={{ width: `${pct}%`, '--c': 'var(--a1)' } as CSSProperties} /></span>
         <span className="cd-checks">
-          <span>🧳 {t('packing')}<em>{trip.packing.length ? t('tr.ofN', { n: packed, all: trip.packing.length }) : t('tr.notYet')}</em></span>
-          <span>🎫 {t('tr.cat.tickets')}<em>{mark(tickets)}</em></span>
-          <span>🏨 {t('tr.cat.stay')}<em>{mark(stay)}</em></span>
+          <span><G e="🧳" /> {t('packing')}<em>{trip.packing.length ? t('tr.ofN', { n: packed, all: trip.packing.length }) : t('tr.notYet')}</em></span>
+          <span><G e="🎫" /> {t('tr.cat.tickets')}<em>{mark(tickets)}</em></span>
+          <span><G e="🏨" /> {t('tr.cat.stay')}<em>{mark(stay)}</em></span>
         </span>
       </button>
     </div>
@@ -129,7 +130,7 @@ function DreamSheet({ note, onClose, onPlan }: { note: Note; onClose: () => void
         <TextRow value={v.title} onChange={(title) => setV({ ...v, title })} placeholder={t('tr.dreamPh')} autoFocus={isNew} />
         <TextRow value={v.notes ?? ''} onChange={(notes) => setV({ ...v, notes })} placeholder={t('notes')} multiline />
       </Section>
-      {!isNew && <Section><button className="row tap accent" onClick={() => onPlan(v)}>✈️ {t('tr.plan')}</button></Section>}
+      {!isNew && <Section><button className="row tap accent" onClick={() => onPlan(v)}><G e="✈️" /> {t('tr.plan')}</button></Section>}
       <EmojiField value={v} onChange={setV} />
       <VisibilityFields value={v} onChange={setV} />
       {!isNew && <Section><button className="row tap destructive" onClick={() => { update((st) => { st.notes = st.notes.filter((n) => n.id !== v.id) }); onClose() }}>{t('delete')}</button></Section>}
@@ -229,9 +230,9 @@ export function TripDetail({ id }: { id: string }) {
                 {next.notes && <p>{next.notes}</p>}
               </button>
               <div className="step-btns">
-                {doc ? <a className="step-btn go" href={safeUrl(doc.url)} target="_blank" rel="noreferrer">🎫 {t('tr.openTicket')}</a>
-                  : trip.docs.length > 0 && <button className="step-btn go" onClick={() => setTab('docs')}>🎫 {t('docs')}</button>}
-                <a className="step-btn" href={mapUrl(trip, next)} target="_blank" rel="noreferrer">📍 {t('tr.where')}</a>
+                {doc ? <a className="step-btn go" href={safeUrl(doc.url)} target="_blank" rel="noreferrer"><G e="🎫" /> {t('tr.openTicket')}</a>
+                  : trip.docs.length > 0 && <button className="step-btn go" onClick={() => setTab('docs')}><G e="🎫" /> {t('docs')}</button>}
+                <a className="step-btn" href={mapUrl(trip, next)} target="_blank" rel="noreferrer"><G e="📍" /> {t('tr.where')}</a>
               </div>
             </div>
           </div>
@@ -245,14 +246,14 @@ export function TripDetail({ id }: { id: string }) {
         {tomorrow && <Section big header={t('tomorrow')} action={<button onClick={() => nav.push({ trip: id, day: addDays(day, 1) })}>{t('all')}</button>}><PlanRow trip={trip} item={tomorrow} onOpen={setItem} /></Section>}
         {past.length > 0 && <Section big header={t('tr.was')}>{past.map((p) => <PlanRow key={p.id} trip={trip} item={p} onOpen={setItem} dim />)}</Section>}
         {trip.notes && <Section header={t('notes')}><div className="row thought">{trip.notes}</div></Section>}
-        <div className="wide-btn"><button onClick={() => nav.push({ trip: id, day: 'all' })}>🗓️ {t('tr.allDays')} · {total}</button></div>
+        <div className="wide-btn"><button onClick={() => nav.push({ trip: id, day: 'all' })}><G e="🗓️" /> {t('tr.allDays')} · {total}</button></div>
       </>}
 
       {tab === 'packing' && <>
         <QuickAdd placeholder={t('add') + '…'} onAdd={(title) => mut((x) => { x.packing.push({ id: uid(), title, done: false }) })} />
         {trip.packing.length === 0 && (
           <div style={{ textAlign: 'center', marginBottom: 20 }}>
-            <button className="glass-btn" onClick={() => mut((x) => { x.packing = t('defaultPacking').split(',').map((title) => ({ id: uid(), title, done: false })) })}>✨ {t('addDefaults')}</button>
+            <button className="glass-btn" onClick={() => mut((x) => { x.packing = t('defaultPacking').split(',').map((title) => ({ id: uid(), title, done: false })) })}><G e="✨" /> {t('addDefaults')}</button>
           </div>
         )}
         {trip.packing.length > 0 && (
@@ -282,7 +283,7 @@ function PlanRow({ trip, item, onOpen, dim }: { trip: Trip; item: PlanItem; onOp
   return (
     <Swipe onDelete={() => change(trip.id)((x) => { x.plan = x.plan.filter((k) => k.id !== item.id) })}>
       <Row left={<div className="time-col">{item.time ?? '·'}</div>} title={<><Em x={item} />{item.title}</>} sub={item.address || undefined} dim={dim}
-        right={item.docId && trip.docs.some((k) => k.id === item.docId) ? <span aria-hidden>🎫</span> : undefined} chevron onClick={() => onOpen(item)} />
+        right={item.docId && trip.docs.some((k) => k.id === item.docId) ? <span aria-hidden><G e="🎫" /></span> : undefined} chevron onClick={() => onOpen(item)} />
     </Swipe>
   )
 }
@@ -332,7 +333,7 @@ export function TripDays({ id, day }: { id: string; day: string }) {
         : <Empty emoji="🌿" text={t('tr.freeDay')} />}
       <Section>
         <button className="row tap accent" onClick={() => setItem({ id: uid(), date: cur, title: '' })}>+ {t('tr.addStep')}</button>
-        {items.length > 0 && <a className="row tap accent" href={routeUrl(trip, items.map((p) => p.address || p.title))} target="_blank" rel="noreferrer">🗺️ {t('tr.route')}</a>}
+        {items.length > 0 && <a className="row tap accent" href={routeUrl(trip, items.map((p) => p.address || p.title))} target="_blank" rel="noreferrer"><G e="🗺️" /> {t('tr.route')}</a>}
       </Section>
       {item && <PlanSheet trip={trip} item={item} onClose={() => setItem(null)} />}
     </Screen>
@@ -379,7 +380,7 @@ function DocSheet({ doc, onClose, onSave }: { doc: DocLink; onClose: () => void;
         <TextRow value={v.title} onChange={(title) => setV({ ...v, title })} placeholder={t('caption')} autoFocus={!doc.title} />
         <TextRow value={v.url} onChange={(url) => setV({ ...v, url, ...relink(v, url) })} placeholder={`🔗 ${t('link')}`} />
       </Section>
-      {isUrl(v.url) && <Section><a className="row tap accent" href={safeUrl(v.url)} target="_blank" rel="noreferrer">🔗 {t('open_link')}</a></Section>}
+      {isUrl(v.url) && <Section><a className="row tap accent" href={safeUrl(v.url)} target="_blank" rel="noreferrer"><G e="🔗" /> {t('open_link')}</a></Section>}
     </Sheet>
   )
 }
@@ -407,8 +408,8 @@ export function PlanSheet({ trip, item, onClose }: { trip: Trip; item: PlanItem;
         {trip.docs.map((k) => <Row key={k.id} icon="🎫" title={k.title} right={<Check on={v.docId === k.id} onChange={() => setV({ ...v, docId: v.docId === k.id ? undefined : k.id })} />} onClick={() => { haptic('select'); setV({ ...v, docId: v.docId === k.id ? undefined : k.id }) }} />)}
       </Section>}
       {!isNew && <Section>
-        {doc && <a className="row tap accent" href={safeUrl(doc.url)} target="_blank" rel="noreferrer">🎫 {t('tr.openTicket')}</a>}
-        <a className="row tap accent" href={mapUrl(trip, v)} target="_blank" rel="noreferrer">🗺️ {t('pl.onMap')}</a>
+        {doc && <a className="row tap accent" href={safeUrl(doc.url)} target="_blank" rel="noreferrer"><G e="🎫" /> {t('tr.openTicket')}</a>}
+        <a className="row tap accent" href={mapUrl(trip, v)} target="_blank" rel="noreferrer"><G e="🗺️" /> {t('pl.onMap')}</a>
       </Section>}
       <EmojiField value={v} onChange={setV} />
       {!isNew && <Section><button className="row tap destructive" onClick={() => {
@@ -440,7 +441,7 @@ function MoneyTab({ trip, onChange }: { trip: Trip; onChange: (fn: (x: Trip) => 
   const left = (trip.budget ?? 0) - spent
   return <>
     <Section>
-      <label className="row"><span className="label" style={{ flex: 1 }}>🎯 {t('tr.budget')}</span>
+      <label className="row"><span className="label" style={{ flex: 1 }}><G e="🎯" /> {t('tr.budget')}</span>
         <input type="number" inputMode="decimal" min={0} value={trip.budget ?? ''} placeholder="—" style={{ width: 110, textAlign: 'right', border: 0, background: 'none' }}
           onChange={(e) => onChange((x) => { x.budget = e.target.value === '' ? undefined : Math.max(0, Number(e.target.value)) })} /></label>
       <Row icon="💸" title={t('tr.spent')} detail={<b>{money(spent)}</b>} />
@@ -484,7 +485,7 @@ function CostSheet({ trip, cost, onClose, onSave }: { trip: Trip; cost: TripCost
       </div>
       <Section>
         <TextRow value={v.title} onChange={(title) => setV((x) => ({ ...x, title }))} placeholder={t(`tr.cat.${v.category}` as TKey)} autoFocus={!cost.title} />
-        <label className="row"><span className="label" style={{ flex: 1 }}>💶 {t('amount')}</span>
+        <label className="row"><span className="label" style={{ flex: 1 }}><G e="💶" /> {t('amount')}</span>
           <input type="number" inputMode="decimal" min={0} value={v.amount || ''} placeholder="0" style={{ width: 110, textAlign: 'right', border: 0, background: 'none' }}
             onChange={(e) => setV((x) => ({ ...x, amount: Math.max(0, Number(e.target.value) || 0) }))} /></label>
         <TextRow value={v.url ?? ''} onChange={(url) => setV((x) => ({ ...x, url: url || undefined }))} placeholder={`🔗 ${t('tr.bookingLink')}`} />
@@ -493,7 +494,7 @@ function CostSheet({ trip, cost, onClose, onSave }: { trip: Trip; cost: TripCost
         <ToggleRow icon="✓" label={t('tr.booked')} on={!!v.booked} onChange={(booked) => setV((x) => ({ ...x, booked }))} />
         <ToggleRow icon="💰" label={t('tr.toBudget')} on={toBudget} onChange={(on) => !v.expenseId && setToBudget(on)} />
       </Section>
-      {v.url && <Section><a className="row tap accent" href={safeUrl(v.url)} target="_blank" rel="noreferrer">🔗 {t('open_link')}</a></Section>}
+      {v.url && <Section><a className="row tap accent" href={safeUrl(v.url)} target="_blank" rel="noreferrer"><G e="🔗" /> {t('open_link')}</a></Section>}
     </Sheet>
   )
 }

@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { G } from '../icons'
 import { safeUrl } from '../lib/link'
 import { createPortal } from 'react-dom'
 import { base, getState, update, useApp, visible } from '../store'
 import { moduleLabel, useT } from '../i18n'
-import { Check, DateRow, Empty, Icon, Marks, QuickAdd, Row, Screen, Section, Segmented, Sheet, Stars, Swipe, TextRow, ToggleRow, VisibilityFields, haptic, toast } from '../ui'
+import { Check, DateRow, Empty, Icon, Marks, Row, Screen, Section, Segmented, Sheet, Stars, Swipe, TextRow, ToggleRow, VisibilityFields, haptic, toast } from '../ui'
 import { addDays, fmtDate, fromISO, today } from '../lib/date'
 import type { TKey } from '../i18n'
-import { hasAt, needOf, weekNeeds, type Need } from '../lib/pantry'
+import { atHome, coreOf, hasAt, isIngredient, needOf, putHome, usedUp, weekNeeds, type Need } from '../lib/pantry'
+import { StockSheet, stockItem } from './Stock'
 import { useView } from '../lib/views'
 import { addItems } from './Groceries'
 import { supabase } from '../lib/supabase'
@@ -17,16 +19,45 @@ const MEALS = ['breakfast', 'lunch', 'dinner', 'dessert', 'snack'] as const
 const MEAL_EMOJI: Record<(typeof MEALS)[number], string> = { breakfast: '🥞', lunch: '🍲', dinner: '🍝', dessert: '🍰', snack: '🥪' }
 const rating = (r: Recipe) => { const x = (r.cooks ?? []).filter((c) => c.rating).map((c) => c.rating!); return x.length ? x.reduce((a, b) => a + b, 0) / x.length : 0 }
 const lastCook = (r: Recipe) => [...(r.cooks ?? [])].sort((a, b) => b.date.localeCompare(a.date))[0]
-import { CoverBox, CoverPicker, relink } from '../cover'
+import { CoverBox, CoverPicker, fetchPreview, isFleeting, ownCopy, relink, useAutoCovers, type LinkPreview } from '../cover'
+import { dishEmoji, dishHue, isPlaceholder } from '../lib/dish'
+import { isPost, readCaption } from '../../supabase/functions/api/caption'
 
 /** Title, photo, ingredients and steps from a recipe page (schema.org data, read on our server). */
-async function importRecipe(url: string): Promise<Partial<Recipe> | null> {
+async function importRecipe(url: string): Promise<(Partial<Recipe> & { sure?: boolean }) | null> {
+  if (/youtu\.?be/i.test(url)) return fetchPreview(url)
   const token = (await supabase?.auth.getSession())?.data.session?.access_token
   if (!token) return null
   const r = await fetch(`${API_BASE}/recipe?url=${encodeURIComponent(url)}`, { headers: { Authorization: `Bearer ${token}` } }).then((x) => x.json()).catch(() => null)
-  if (!r || r.error || (!r.title && !r.ingredients?.length)) return null
-  return { title: r.title, image: r.image, ingredients: r.ingredients ?? [], steps: r.steps ?? [], minutes: r.minutes, servings: r.servings }
+  // A post comes as one long name: the dish, what goes into it and the steps are inside.
+  if (r?.title && isPost(r.title)) { const c = readCaption(r.title); Object.assign(r, { title: c.title ?? '', sure: c.sure }, !r.ingredients?.length && { ingredients: c.ingredients }, !r.steps?.length && { steps: c.steps }) }
+  if (!r || r.error || (!r.title && !r.image && !r.ingredients?.length)) return null
+  return { title: r.title, image: r.image, ingredients: r.ingredients ?? [], steps: r.steps ?? [], minutes: r.minutes, servings: r.servings, sure: r.sure }
 }
+
+/** Pictures for recipes saved by a link; with them come a name in place of a whole post, and the ingredients nobody typed in. */
+function useRecipeLinks(all: Recipe[]) {
+  // A post that got into the name is put right at once, without the network.
+  useEffect(() => {
+    const bad = all.filter((r) => isPost(r.title))
+    if (!bad.length) return
+    update((st) => { for (const b of bad) { const r = st.recipes.find((x) => x.id === b.id); if (r) fill(r, { ...readCaption(r.title) }) } })
+  }, [all]) // eslint-disable-line react-hooks/exhaustive-deps
+  useAutoCovers(all.map((r) => ({ id: r.id, url: r.url, cover: r.image })), (id, p) => update((st) => {
+    const r = st.recipes.find((x) => x.id === id)
+    if (r) { fill(r, p); r.image = p.image ?? (p.title ? '' : r.image) }
+  }), importRecipe)
+}
+function fill(r: Recipe, p: LinkPreview & Partial<Recipe>) {
+  if (isPost(r.title)) r.title = p.title || readCaption(r.title).title || r.title.slice(0, 60)
+  else if (isPlaceholder(r.title) && p.title && (p.sure || /youtu/i.test(r.url ?? ''))) r.title = p.title.slice(0, 90)
+  if (!r.ingredients.length && (p.ingredients?.length ?? 0) > 1) r.ingredients = p.ingredients!
+  if (!r.steps?.length && (p.steps?.length ?? 0) > 1) r.steps = p.steps
+}
+/** The picture of a recipe, or the dish itself on a colour of its own. */
+const Dish = ({ r, className, children }: { r: Recipe; className: string; children?: ReactNode }) => (
+  <CoverBox className={className + ' dish'} src={r.image} style={{ '--h': dishHue(r.id) } as CSSProperties} fallback={<span>{dishEmoji(r)}</span>}>{children}</CoverBox>
+)
 
 export default function Recipes({ back }: { back?: boolean }) {
   const s = useApp()
@@ -37,6 +68,7 @@ export default function Recipes({ back }: { back?: boolean }) {
   const [roulette, setRoulette] = useState(false)
   const [view, setView] = useView('recipes', ['all', 'home', 'week'])
   const all = visible(s.recipes, s.me)
+  useRecipeLinks(all)
   const tags = [...new Set(all.flatMap((r) => r.tags))].sort()
   const meals = MEALS.filter((m) => all.some((r) => r.meal === m))
   const list = all.filter((r) => (tag === '__someday' ? r.someday : tag === '__fav' ? r.favorite : tag?.startsWith('__meal:') ? r.meal === tag.slice(7) : !tag || r.tags.includes(tag)))
@@ -45,10 +77,10 @@ export default function Recipes({ back }: { back?: boolean }) {
 
   const card = (r: Recipe) => (
     <button key={r.id} className="recipe-card" onClick={() => setEdit(r)}>
-      <CoverBox className="rc-img" src={r.image} fallback={<span>{r.someday ? '🕸️' : '🍳'}</span>}>
-        {r.cooked > 0 && <span className="rc-badge">👩‍🍳 {r.cooked}{rating(r) ? ` · ★ ${rating(r).toFixed(1)}` : ''}</span>}
-        {r.favorite && <span className="rc-fav">⭐</span>}
-      </CoverBox>
+      <Dish className="rc-img" r={r}>
+        {r.cooked > 0 && <span className="rc-badge"><G e="👩‍🍳" /> {r.cooked}{rating(r) ? ` · ★ ${rating(r).toFixed(1)}` : ''}</span>}
+        {r.favorite && <span className="rc-fav"><G e="⭐" /></span>}
+      </Dish>
       <div className="rc-title">{r.title} <Marks x={r} /></div>
       <div className="rc-sub">{[r.meal && MEAL_EMOJI[r.meal], r.minutes && t('minutesN', { n: r.minutes }), r.difficulty && '🔪'.repeat(r.difficulty), ...r.tags.slice(0, 2).map((x) => '#' + x)].filter(Boolean).join(' · ')}</div>
     </button>
@@ -61,9 +93,9 @@ export default function Recipes({ back }: { back?: boolean }) {
         <Segmented value={view} onChange={setView} options={[{ value: 'all', label: `📖 ${t('rc.v.all')}` }, { value: 'home', label: `🥕 ${t('rc.v.home')}` }, { value: 'week', label: `🗓️ ${t('rc.v.week')}` }]} />
         {view === 'all' && <div className="chips">
         <button className={'chip' + (!tag ? ' on' : '')} onClick={() => setTag(null)}>{t('all')}</button>
-        {all.some((r) => r.favorite) && <button className={'chip' + (tag === '__fav' ? ' on' : '')} onClick={() => setTag('__fav')}>⭐ {t('rc.fav')}</button>}
+        {all.some((r) => r.favorite) && <button className={'chip' + (tag === '__fav' ? ' on' : '')} onClick={() => setTag('__fav')}><G e="⭐" /> {t('rc.fav')}</button>}
         {meals.map((m) => <button key={m} className={'chip' + (tag === '__meal:' + m ? ' on' : '')} onClick={() => setTag('__meal:' + m)}>{MEAL_EMOJI[m]} {t(`rc.meal.${m}` as TKey)}</button>)}
-        <button className={'chip' + (tag === '__someday' ? ' on' : '')} onClick={() => setTag('__someday')}>🕸️ {t('someday')}</button>
+        <button className={'chip' + (tag === '__someday' ? ' on' : '')} onClick={() => setTag('__someday')}><G e="🕸️" /> {t('someday')}</button>
         {tags.map((x) => <button key={x} className={'chip' + (tag === x ? ' on' : '')} onClick={() => setTag(x)}>#{x}</button>)}
         </div>}
       </>}>
@@ -72,7 +104,7 @@ export default function Recipes({ back }: { back?: boolean }) {
       {view === 'all' && list.length === 0 && <Empty emoji="🍳" text={t('empty')} />}
       {view === 'all' && regular.length > 0 && <div className="recipe-grid">{regular.map(card)}</div>}
       {view === 'all' && someday.length > 0 && <>
-        <div className="section-header" style={{ padding: '6px 30px 8px' }}><span>🕸️ {t('someday')}</span></div>
+        <div className="section-header" style={{ padding: '6px 30px 8px' }}><span><G e="🕸️" /> {t('someday')}</span></div>
         <div className="recipe-grid">{someday.map(card)}</div>
       </>}
       {edit && <RecipeEditor recipe={edit} onClose={() => setEdit(null)} onCook={(r) => { setEdit(null); setCook(r) }} />}
@@ -98,8 +130,7 @@ function FromHome({ recipes, onOpen }: { recipes: Recipe[]; onOpen: (r: Recipe) 
   const [check, setCheck] = useState<Recipe | null>(null)
   const [stock, setStock] = useState(false)
   const groceries = visible(s.groceries, s.me)
-  const since = addDays(today(), -14)
-  const home = groceries.filter((g) => g.done && (g.doneAt ?? '') >= since)
+  const home = atHome(s, groceries)
   const needs = recipes.filter((r) => r.ingredients.length > 0).map((r) => needOf(s, groceries, r)).sort((a, b) => (a.missing.length + a.list.length) - (b.missing.length + b.list.length) || (b.recipe.favorite ? 1 : 0) - (a.recipe.favorite ? 1 : 0))
   const lack = (n: Need) => n.missing.length + n.list.length
   const groups = [
@@ -107,12 +138,6 @@ function FromHome({ recipes, onOpen }: { recipes: Recipe[]; onOpen: (r: Recipe) 
     { key: 'rc.h.few', items: needs.filter((n) => lack(n) > 1 && n.home.length > 0) },
   ] as const
   const bare = recipes.filter((r) => !r.ingredients.length).length
-  const addHome = (text: string) => update((st) => {
-    // Something we simply have: it goes straight among the bought things.
-    const before = new Set(st.groceries.filter((g) => !g.done).map((g) => g.id))
-    addItems(st, text)
-    for (const g of st.groceries) if (!g.done && !before.has(g.id)) { g.done = true; g.doneAt = today() }
-  })
   return (
     <>
       <Section>
@@ -122,10 +147,10 @@ function FromHome({ recipes, onOpen }: { recipes: Recipe[]; onOpen: (r: Recipe) 
       {groups.map((g) => g.items.length > 0 && (
         <Section key={g.key} big header={t(g.key)}>
           {g.items.slice(0, 12).map((n) => (
-            <Row key={n.recipe.id} left={<CoverBox className="rc-mini" src={n.recipe.image} fallback="🍳" />} title={<>{n.recipe.title} <Marks x={n.recipe} /></>}
+            <Row key={n.recipe.id} left={<Dish className="rc-mini" r={n.recipe} />} title={<>{n.recipe.title} <Marks x={n.recipe} /></>}
               sub={<>
                 {n.missing.length > 0 && <span>{t('rc.h.no', { x: n.missing.slice(0, 3).join(', ') + (n.missing.length > 3 ? '…' : '') })}</span>}
-                {n.list.length > 0 && <span>🛒 {n.list.slice(0, 2).join(', ')}</span>}
+                {n.list.length > 0 && <span><G e="🛒" /> {n.list.slice(0, 2).join(', ')}</span>}
                 {!lack(n) && n.recipe.minutes && <span>{t('minutesN', { n: n.recipe.minutes })}</span>}
               </>}
               right={n.missing.length > 0 ? <button className="chip" aria-label={`${t('rc.h.add')}: ${n.recipe.title}`} onClick={(e) => { e.stopPropagation(); buy(n.missing, t) }}>+ 🛒</button> : undefined}
@@ -134,15 +159,7 @@ function FromHome({ recipes, onOpen }: { recipes: Recipe[]; onOpen: (r: Recipe) 
         </Section>
       ))}
       {bare > 0 && <div className="section-footer" style={{ margin: '0 24px 16px' }}>{t('rc.h.bare', { n: bare })}</div>}
-      {stock && (
-        <Sheet title={`🧺 ${t('rc.h.stock')}`} onClose={() => setStock(false)}>
-          <QuickAdd placeholder={t('rc.h.stockAdd')} onAdd={addHome} />
-          <Section footer={t('rc.h.stockHint')}>
-            {home.map((g) => <Row key={g.id} left={<Check on onChange={() => update((st) => { const x = st.groceries.find((y) => y.id === g.id); if (x) { x.done = false; x.doneAt = undefined } })} color="var(--green)" />} title={g.title} />)}
-            {!home.length && <Row title={<span style={{ color: 'var(--label2)' }}>{t('rc.h.stockNone')}</span>} />}
-          </Section>
-        </Sheet>
-      )}
+      {stock && <StockSheet onClose={() => setStock(false)} />}
       {check && <IngredientsSheet recipe={check} onOpen={() => { const r = check; setCheck(null); onOpen(r) }} onClose={() => setCheck(null)} />}
     </>
   )
@@ -156,8 +173,8 @@ function IngredientsSheet({ recipe, onOpen, onClose }: { recipe: Recipe; onOpen:
   const rows = recipe.ingredients.map((x) => ({ x, has: hasAt(s, groceries, x) }))
   const missing = rows.filter((r) => r.has === 'no').map((r) => r.x)
   const flip = (x: string, home: boolean) => { haptic('select'); update((st) => {
-    addItems(st, x.replace(/[,;]/g, ' '))
-    if (!home) { const g = st.groceries.find((y) => !y.done && y.title.toLowerCase() === x.replace(/[,;]/g, ' ').trim().toLowerCase()); if (g) { g.done = true; g.doneAt = today() } }
+    if (!home) { putHome(st, stockItem(st, coreOf(st, x))); return }
+    for (const h of atHome(st, visible(st.groceries, st.me), visible(st.stock, st.me))) if (isIngredient(st.terms, x, h.title)) usedUp(st, h, stockItem(st, h.title))
   }) }
   return (
     <Sheet title={recipe.title} onClose={onClose}>
@@ -165,8 +182,8 @@ function IngredientsSheet({ recipe, onOpen, onClose }: { recipe: Recipe; onOpen:
         {rows.map((r, i) => <Row key={i} left={<Check on={r.has === 'home'} onChange={() => flip(r.x, r.has === 'home')} color="var(--green)" />} title={r.x} detail={r.has === 'list' ? t('rc.h.onList') : undefined} />)}
       </Section>
       <Section>
-        {missing.length > 0 && <button className="row tap accent" onClick={() => { buy(missing, t); onClose() }}>🛒 {t('rc.h.add')} · {missing.length}</button>}
-        <button className="row tap accent" onClick={onOpen}>📖 {t('rc.open')}</button>
+        {missing.length > 0 && <button className="row tap accent" onClick={() => { buy(missing, t); onClose() }}><G e="🛒" /> {t('rc.h.add')} · {missing.length}</button>}
+        <button className="row tap accent" onClick={onOpen}><G e="📖" /> {t('rc.open')}</button>
       </Section>
     </Sheet>
   )
@@ -212,7 +229,7 @@ function WeekMenu({ recipes, onOpen }: { recipes: Recipe[]; onOpen: (r: Recipe) 
                   const r = recipes.find((y) => y.id === m.recipeId)
                   return (
                     <Swipe key={m.id} onDelete={() => update((st) => { st.meals = st.meals.filter((y) => y.id !== m.id) })}>
-                      <Row left={r ? <CoverBox className="rc-mini" src={r.image} fallback="🍳" /> : undefined} icon={r ? undefined : '🍽️'} title={<>{r?.title ?? m.title} <Marks x={m} /></>} chevron onClick={() => (r ? onOpen(r) : setPick(x))} />
+                      <Row left={r ? <Dish className="rc-mini" r={r} /> : undefined} icon={r ? undefined : '🍽️'} title={<>{r?.title ?? m.title} <Marks x={m} /></>} chevron onClick={() => (r ? onOpen(r) : setPick(x))} />
                     </Swipe>
                   )
                 })}
@@ -224,9 +241,9 @@ function WeekMenu({ recipes, onOpen }: { recipes: Recipe[]; onOpen: (r: Recipe) 
       </div>
       <Section footer={t('rc.w.hint')}>
         {needs.length > 0
-          ? <button className="row tap accent" onClick={() => buy(needs, t)}>🛒 {t('rc.w.buy')} · {needs.length}</button>
+          ? <button className="row tap accent" onClick={() => buy(needs, t)}><G e="🛒" /> {t('rc.w.buy')} · {needs.length}</button>
           : meals.some((m) => m.recipeId) && <Row icon="✅" title={t('rc.w.ready')} />}
-        {free.length > 0 && recipes.length > 0 && <button className="row tap accent" onClick={suggest}>🎲 {t('rc.w.fill')}</button>}
+        {free.length > 0 && recipes.length > 0 && <button className="row tap accent" onClick={suggest}><G e="🎲" /> {t('rc.w.fill')}</button>}
       </Section>
       {pick && <MealSheet date={pick} recipes={recipes} onClose={() => setPick(null)} />}
     </>
@@ -248,7 +265,7 @@ function MealSheet({ date, recipes, onClose }: { date: string; recipes: Recipe[]
       </Section>
       {now.length > 0 && <Section header={t('rc.w.now')}>{now.map((m) => <Row key={m.id} title={m.title} right={<button className="chip" aria-label={`${t('delete')}: ${m.title}`} onClick={() => update((st) => { st.meals = st.meals.filter((x) => x.id !== m.id) })}>✕</button>} />)}</Section>}
       {list.length > 0 && <Section header={moduleLabel(s, 'recipes').title}>
-        {list.map((r) => <Row key={r.id} left={<CoverBox className="rc-mini" src={r.image} fallback="🍳" />} title={r.title} sub={[r.favorite && '⭐', r.minutes && t('minutesN', { n: r.minutes })].filter(Boolean).join(' ') || undefined} onClick={() => put(r.title, r.id)} />)}
+        {list.map((r) => <Row key={r.id} left={<Dish className="rc-mini" r={r} />} title={r.title} sub={[r.favorite && '⭐', r.minutes && t('minutesN', { n: r.minutes })].filter(Boolean).join(' ') || undefined} onClick={() => put(r.title, r.id)} />)}
       </Section>}
     </Sheet>
   )
@@ -283,9 +300,10 @@ export function RecipeEditor({ recipe, onClose, onCook }: { recipe: Recipe; onCl
     if (!v.url) return
     setBusy(true)
     const r = await importRecipe(v.url)
+    if (r && isFleeting(r.image)) r.image = await ownCopy(v.id, r.image!)
     setBusy(false)
     if (!r) { toast(t('importFail')); return }
-    setV({ ...v, title: v.title || r.title || '', image: r.image ?? v.image, minutes: r.minutes ?? v.minutes, servings: r.servings ?? v.servings })
+    setV({ ...v, title: v.title && !isPost(v.title) && !isPlaceholder(v.title) ? v.title : r.title || v.title, image: r.image ?? v.image, minutes: r.minutes ?? v.minutes, servings: r.servings ?? v.servings })
     if (r.ingredients?.length) setIngredients(r.ingredients.join('\n'))
     if (r.steps?.length) setSteps(r.steps.join('\n'))
     haptic()
@@ -294,7 +312,7 @@ export function RecipeEditor({ recipe, onClose, onCook }: { recipe: Recipe; onCl
   const hasSteps = steps.trim().length > 0
   return (
     <Sheet title={isNew ? t('add') : v.title} onClose={onClose} onDone={save} doneDisabled={!v.title.trim()}>
-      {(v.url || v.image) && <CoverPicker id={v.id} url={v.url} cover={v.image} title={v.title} emoji="🍳" tall
+      {(!isNew || v.url || v.image) && <CoverPicker id={v.id} url={v.url} cover={v.image} title={v.title} emoji={v.title.trim() ? dishEmoji(v) : '🍳'} tall
         onChange={(p) => setV((x) => ({ ...x, ...('cover' in p ? { image: p.cover } : {}), ...(p.title ? { title: p.title } : {}) }))} />}
       <Section>
         <TextRow value={v.url ?? ''} onChange={(url) => setV({ ...v, url: url || undefined, ...('cover' in relink({ url: v.url, cover: v.image }, url) ? { image: undefined } : {}) })} placeholder={`🔗 ${t('link')}`} autoFocus={isNew} />
@@ -305,19 +323,19 @@ export function RecipeEditor({ recipe, onClose, onCook }: { recipe: Recipe; onCl
       <Section>
         <TextRow value={v.title} onChange={(title) => setV({ ...v, title })} placeholder={v.url ? t('caption') : t('title')} />
         <TextRow value={tags} onChange={setTags} placeholder={`# ${t('tags')}`} />
-        <div className="row"><span className="label">⏱️ {t('minutesN', { n: '' }).trim()}</span>
+        <div className="row"><span className="label"><G e="⏱️" /> {t('minutesN', { n: '' }).trim()}</span>
           <input className="pill-input" inputMode="numeric" value={v.minutes ?? ''} style={{ maxWidth: 90 }}
             onChange={(e) => setV({ ...v, minutes: Number(e.target.value.replace(/\D/g, '')) || undefined })} />
         </div>
       </Section>
       {!isNew && (
         <Section>
-          {hasSteps && <button className="row tap accent" onClick={() => { save(); onCook(collect()) }}>👩‍🍳 {t('cookMode')}</button>}
-          <button className="row tap accent" disabled={!ingredients.trim()} onClick={toGroceries}>🛒 {t('toGroceries')}</button>
+          {hasSteps && <button className="row tap accent" onClick={() => { save(); onCook(collect()) }}><G e="👩‍🍳" /> {t('cookMode')}</button>}
+          <button className="row tap accent" disabled={!ingredients.trim()} onClick={toGroceries}><G e="🛒" /> {t('toGroceries')}</button>
           <button className="row tap accent" onClick={() => setCooked(true)}>
-            ✅ {t('rc.cooked')} {(live?.cooked ?? 0) > 0 && <span style={{ color: 'var(--label2)', marginLeft: 'auto' }}>{t('cooked', { n: live!.cooked })}</span>}
+            <G e="✅" /> {t('rc.cooked')} {(live?.cooked ?? 0) > 0 && <span style={{ color: 'var(--label2)', marginLeft: 'auto' }}>{t('cooked', { n: live!.cooked })}</span>}
           </button>
-          {v.url && <a className="row tap accent" href={safeUrl(v.url)} target="_blank" rel="noreferrer">🔗 {t('open_link')}</a>}
+          {v.url && <a className="row tap accent" href={safeUrl(v.url)} target="_blank" rel="noreferrer"><G e="🔗" /> {t('open_link')}</a>}
         </Section>
       )}
       {last?.note && <Section header={`📝 ${t('rc.lastTime')}`}><div className="row thought">{last.note}</div></Section>}
@@ -403,7 +421,7 @@ export function CookMode({ recipe, onClose }: { recipe: Recipe; onClose: () => v
       <div className="cook-nav">
         <button className="glass-btn lg on-accent" onClick={() => go(-1)} disabled={i === -1}>← {t('prev')}</button>
         {done
-          ? <button className="glass-btn lg tint" onClick={() => { update((st) => { const r = st.recipes.find((x) => x.id === recipe.id); if (r) { r.cooked += 1; r.someday = false; r.cooks = [...(r.cooks ?? []), { id: base(st.me).id, date: today(), by: st.me }] } }); onClose() }}>✅ {t('markCooked')}</button>
+          ? <button className="glass-btn lg tint" onClick={() => { update((st) => { const r = st.recipes.find((x) => x.id === recipe.id); if (r) { r.cooked += 1; r.someday = false; r.cooks = [...(r.cooks ?? []), { id: base(st.me).id, date: today(), by: st.me }] } }); onClose() }}><G e="✅" /> {t('markCooked')}</button>
           : <button className="glass-btn lg tint" onClick={() => go(1)}>{t('next')} →</button>}
       </div>
     </div>,
@@ -477,12 +495,12 @@ function RouletteSheet({ recipes, onOpen, onClose }: { recipes: Recipe[]; onOpen
         {MEALS.map((m) => <button key={m} className={'chip' + (meal === m ? ' on' : '')} onClick={() => setMeal(meal === m ? null : m)}>{MEAL_EMOJI[m]} {t(`rc.meal.${m}` as TKey)}</button>)}
       </div>
       <div className="chips pl-filters" style={{ margin: '0 16px 10px' }}>
-        {[0, 15, 30, 60].map((m) => <button key={m} className={'chip' + (max === m ? ' on' : '')} onClick={() => setMax(m)}>⏱️ {m ? `≤ ${m}` : t('rc.any')}</button>)}
+        {[0, 15, 30, 60].map((m) => <button key={m} className={'chip' + (max === m ? ' on' : '')} onClick={() => setMax(m)}><G e="⏱️" /> {m ? `≤ ${m}` : t('rc.any')}</button>)}
       </div>
       <Section footer={t('rc.poolN', { n: pool.length })}><ToggleRow icon="⭐" label={t('rc.onlyFav')} on={fav} onChange={setFav} /></Section>
       <Section>
-        <button className="row tap accent" disabled={!pool.length || spinning} style={!pool.length ? { opacity: 0.4 } : undefined} onClick={spin}>🎲 {shown ? t('rc.spinAgain') : t('rc.spin')}</button>
-        {shown && !spinning && <button className="row tap accent" onClick={() => onOpen(shown)}>🍳 {t('rc.open')}</button>}
+        <button className="row tap accent" disabled={!pool.length || spinning} style={!pool.length ? { opacity: 0.4 } : undefined} onClick={spin}><G e="🎲" /> {shown ? t('rc.spinAgain') : t('rc.spin')}</button>
+        {shown && !spinning && <button className="row tap accent" onClick={() => onOpen(shown)}><G e="🍳" /> {t('rc.open')}</button>}
       </Section>
     </Sheet>
   )

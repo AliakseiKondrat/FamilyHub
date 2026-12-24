@@ -38,3 +38,29 @@ describe('recurring payments', () => {
     expect(getState().expenses.map((e) => [e.id, e.date])).toEqual([['rec-r-2026-03', '2026-03-10']])
   })
 })
+
+describe('a monthly payment and its entries', () => {
+  beforeEach(() => { vi.useRealTimers() })
+  const month = new Date().toLocaleDateString('sv').slice(0, 7)
+  const rec = { id: 'r1', createdBy: 'a', createdAt: '', title: 'YouTube', amount: 60, category: 'subscriptions', paidBy: 'both', shared: true, day: 1, active: true } as State['recurring'][0]
+  it('an entry deleted by hand does not come back in the same month', () => {
+    replaceState(state([], { recurring: [rec] }))
+    bookRecurring()
+    expect(getState().expenses).toHaveLength(1)
+    replaceState({ ...getState(), expenses: [] })
+    bookRecurring()
+    expect(getState().expenses).toHaveLength(0)
+  })
+  it('an expense made monthly by hand is not written a second time', () => {
+    replaceState(state([exp({ date: month + '-01', recurringId: 'r1' })], { recurring: [rec] }))
+    bookRecurring()
+    expect(getState().expenses).toHaveLength(1)
+  })
+  it('day 31 falls on the last day of a short month', () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date(2027, 1, 28, 12))
+    replaceState(state([], { recurring: [{ ...rec, day: 31 }] }))
+    bookRecurring()
+    vi.useRealTimers()
+    expect(getState().expenses.map((e) => e.date)).toEqual(['2027-02-28'])
+  })
+})

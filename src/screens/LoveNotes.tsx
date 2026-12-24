@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { G } from '../icons'
 import { base, other, update, useApp, visible } from '../store'
 import { useT } from '../i18n'
 import { useNav } from '../nav'
@@ -74,7 +75,7 @@ export function NoteComposer({ onClose, photo, start }: { onClose: () => void; /
             return (
               <button key={c.id} className={'note-card-pick' + (card === c.id ? ' on' : '')} title={itemName(c, s.lang)}
                 onClick={() => (open ? setCard(c.id) : openCollection(nav, 'card'))}>
-                <Postcard id={c.id} text="" small />{!open && <span className="col-lock">🔒</span>}
+                <Postcard id={c.id} text="" small />{!open && <span className="col-lock"><G e="🔒" /></span>}
               </button>
             )
           })}
@@ -90,7 +91,7 @@ export function NoteComposer({ onClose, photo, start }: { onClose: () => void; /
       </div>
       <Section footer={t(hint, { name: partner })}>
         {mode === 'time' && (
-          <label className="row"><span className="label">🕰️ {t('time')}</span>
+          <label className="row"><span className="label"><G e="🕰️" /> {t('time')}</span>
             <input className="pill-input" type="datetime-local" value={at} min={localInput(new Date())} onChange={(e) => setAt(e.target.value)} /></label>
         )}
         <button className="row tap accent" disabled={!text.trim()} style={!text.trim() ? { opacity: 0.4 } : undefined}
@@ -155,7 +156,7 @@ export function LoveNotesSection() {
       {unread.map((n) => (
         <div key={n.id} className="section">
           <button className="list note-new" onClick={() => setOpen(n.id)}>
-            <span className="nn-emoji">💌</span>
+            <span className="nn-emoji"><G e="💌" /></span>
             <span><b>{t('note.newFrom', { name: s.users[n.createdBy].name })}</b><small>{t('note.open')}</small></span>
           </button>
         </div>

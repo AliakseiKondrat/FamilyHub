@@ -64,7 +64,7 @@ export function refresh() {
 }
 
 export const getState = () => state
-const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l) } }
+export const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l) } }
 export const useApp = () => useSyncExternalStore(subscribe, getState)
 
 export const uid = () =>

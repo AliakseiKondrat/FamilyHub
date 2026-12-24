@@ -33,6 +33,22 @@ function nameOf(line: string): string {
   return calm(x)
 }
 
+/** A post squeezed into one line: its headings and bullets are still there to split on. */
+function unfold(x: string): string {
+  let s = x.replace(/\s+((?:ингредиенты|приготовление|способ приготовления|ingredients|method|instructions|directions|zutaten|zubereitung|składniki|przygotowanie|ingredientes|preparación|ingredienti|preparazione)\s*:?)(?=\s)/giu, '\n$1\n')
+    .replace(/\s+(\p{Lu}[\p{Lu} ]{4,}:)/gu, '\n$1\n').replace(/([^\s:]*(?:понадобится|понадобятся|potrzebujesz|you.ll need)\s*:)/giu, '$1\n').replace(/\s+(#[\p{L}\p{N}_]+)/u, '\n$1')
+  // The mark repeated most often is the bullet of the list.
+  const marks = new Map<string, number>()
+  for (const [, m] of s.matchAll(/(?:^|\s)([•●▪◦]|[-–*]|\p{Extended_Pictographic}\ufe0f?)(?=\s)/gu)) marks.set(m, (marks.get(m) ?? 0) + 1)
+  const [mark, n] = [...marks].sort((a, b) => b[1] - a[1])[0] ?? ['', 0]
+  if (n < 2 && !/[•●▪◦]/.test(mark)) return s
+  const parts = s.split(mark)
+  // After the last thing on the list the story goes on: it starts with a new sentence.
+  const last = parts.length - 1
+  if (parts[last].split('\n')[0].length > 60) parts[last] = parts[last].replace(/([\p{L})])\s+(?=1[.)]\s*\p{Lu})/u, '$1\n').replace(/([\p{Ll}\d)])\s+(?=\p{Lu}\p{Ll}+\s)/u, '$1\n')
+  return parts.map((p, i) => (i ? `\n${mark} ${p.trim()}` : p)).join('')
+}
+
 export function readCaption(raw: string): Caption {
   let s = decodeEntities(raw).replace(/\r/g, '')
   // Facebook puts the counters first: «11 M views · 1 M reactions | …».
@@ -43,8 +59,7 @@ export function readCaption(raw: string): Caption {
   if (s !== counted) s = s.replace(/\s*\|\s*([^|\n]{2,40})$/, (_, who) => { author = trim(who); return '' })
   const ig = s.match(/^([\s\S]{0,160}?)\s+(?:в|on|na|en|su|auf|di)\s+Instagram\s*:\s*["“«]?([\s\S]*)$/i)
   if (ig) { author = trim(plain(ig[1])) || undefined; s = ig[2].replace(/["”»]\s*$/, '') }
-  // A post squeezed into one line: its bullets and big headings are still there to split on.
-  if (!s.includes('\n')) s = s.replace(/\s+([•●▪◦])\s*/g, '\n$1 ').replace(/\s+(\p{Lu}[\p{Lu} ]{4,}:)/gu, '\n$1\n').replace(/\s+(#[\p{L}\p{N}_]+)/u, '\n$1')
+  if (!s.includes('\n')) s = unfold(s)
   const lines = s.split(/\n|\u2028/).map((x) => x.trim())
   const ingredients: string[] = [], steps: string[] = []
   let mode: 'intro' | 'need' | 'how' | 'end' = 'intro', title: string | undefined, before: string | undefined, sure = false, gap = 0
@@ -65,7 +80,12 @@ export function readCaption(raw: string): Caption {
     }
     else if (mode === 'need') {
       const listed = BULLET.test(line)
-      if (/:\s*$/.test(line)) { gap = 0; continue }
+      if (/:\s*$/.test(line)) {
+        // «cucumber for the sauce:» in a squeezed post: the thing stays, the heading goes.
+        const thing = listed && text.match(/^(.+?)\s+(?:для|for|do|für|para|per)\s+(?:the\s+)?\S+$/i)?.[1]
+        if (thing) ingredients.push(thing)
+        gap = 0; continue
+      }
       if ((gap && !listed && ingredients.length && text.length > 45) || text.length > 110) { mode = ingredients.length ? 'how' : 'end'; if (mode === 'how') steps.push(text); continue }
       ingredients.push(text)
     } else if (mode === 'how') steps.push(text)

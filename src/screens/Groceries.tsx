@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { atHome, boughtAgain } from '../lib/pantry'
+import { StockSheet } from './Stock'
+import { G, CatIcon } from '../icons'
 import { base, getState, update, useApp, visible } from '../store'
 import { moduleLabel, useT } from '../i18n'
 import { EmojiField, Icon, QuickAdd, Row, Screen, Section, Sheet, Swipe, TextRow, VisibilityFields, haptic, toast } from '../ui'
@@ -31,8 +34,10 @@ export default function Groceries({ back }: { back?: boolean }) {
   const t = useT()
   const [edit, setEdit] = useState<Grocery | null>(null)
   const [words, setWords] = useState(false)
+  const [home, setHome] = useState(false)
   const [fold, setFold] = useView('groceries-add', ['closed', 'open'])
   const list = visible(s.groceries, s.me)
+  const homeCount = atHome(s, list, visible(s.stock, s.me)).length
   const todo = list.filter((g) => !g.done)
   const bought = list.filter((g) => g.done)
   const cats = s.groceryCats.filter((c) => !c.hidden)
@@ -49,6 +54,7 @@ export default function Groceries({ back }: { back?: boolean }) {
     const g = st.groceries.find((x) => x.id === id)!
     g.done = !g.done
     g.doneAt = g.done ? today() : undefined
+    if (g.done) boughtAgain(st, g.title)
   })
   const remove = (id: string) => update((st) => { st.groceries = st.groceries.filter((x) => x.id !== id) })
   const add = (text: string) => { haptic('select'); update((st) => addItems(st, text)) }
@@ -60,7 +66,7 @@ export default function Groceries({ back }: { back?: boolean }) {
       head={
         <div className={'fold' + (open ? ' open' : '')}>
           <button className="fold-head lg" aria-expanded={open} onClick={() => { haptic('select'); setFold(open ? 'closed' : 'open') }}>
-            <span>✍️</span><b>{t('gro.quick')}</b><Icon name="fwd" />
+            <span><G e="✍️" /></span><b>{t('gro.quick')}</b><Icon name="fwd" />
           </button>
           <div className="fold-body" {...(open ? {} : { inert: '' })}>
             <div>
@@ -71,7 +77,8 @@ export default function Groceries({ back }: { back?: boolean }) {
                 </div>
               )}
               <div className="chips">
-                <button className="chip" onClick={() => setWords(true)}>📖 {t('term.title')}{s.terms.length ? ` · ${s.terms.length}` : ''}</button>
+                <button className="chip" onClick={() => setHome(true)}><G e="🧺" /> {t('rc.h.stock')}{homeCount ? ` · ${homeCount}` : ''}</button>
+                <button className="chip" onClick={() => setWords(true)}><G e="📖" /> {t('term.title')}{s.terms.length ? ` · ${s.terms.length}` : ''}</button>
               </div>
             </div>
           </div>
@@ -81,6 +88,7 @@ export default function Groceries({ back }: { back?: boolean }) {
       <ShopView todo={todo} bought={bought} catOf={catOf} toggle={toggle} remove={remove} onEdit={setEdit} />
 
       {edit && <GroceryEditor item={edit} onClose={() => setEdit(null)} />}
+      {home && <StockSheet onClose={() => setHome(false)} />}
       {words && <TermsSheet onClose={() => setWords(false)} />}
     </Screen>
   )
@@ -139,7 +147,7 @@ function ShelfPicker({ value, onChange }: { value: string; onChange: (id: string
     <div className="cat-grid">
       {s.groceryCats.filter((c) => !c.hidden).map((c) => (
         <button key={c.id} className={'cat-btn' + (value === c.id ? ' on' : '')} aria-pressed={value === c.id} onClick={() => { haptic('select'); onChange(c.id) }}>
-          <span className="ce">{c.emoji}</span>{catTitle(s, 'grocery', c.id)}
+          <span className="ce"><CatIcon kind="grocery" id={c.id} /></span>{catTitle(s, 'grocery', c.id)}
         </button>
       ))}
     </div>

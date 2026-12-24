@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { G } from '../icons'
 import { update, useApp } from '../store'
 import { useT, type TKey } from '../i18n'
 import { Critter } from './Critter'
@@ -51,7 +52,7 @@ export function SceneView({ id, scale = 1, className, children }: { id: string; 
   const sc = SCENES[ITEMS[id]?.key ?? 'none'] ?? {}
   return (
     <div className={className} style={sc.bg ? { background: sc.bg } : undefined}>
-      {sc.deco?.map(([g, x, y, size], i) => <span key={i} className="deco" style={{ left: `${x}%`, top: `${y}%`, fontSize: size * scale }}>{g}</span>)}
+      {sc.deco?.map(([g, x, y, size], i) => <span key={i} className={'deco' + (x + (size / 3) > 38 && y < 46 ? ' hi' : '')} style={{ left: `${x}%`, top: `${y}%`, fontSize: size * scale }}>{g}</span>)}
       {children}
     </div>
   )
@@ -180,11 +181,11 @@ export default function Collection() {
     <Screen title={t('col.title')} back accent="us" subtitle={sub}>
       {tier === 'close' && (
         <div className="col-stats">
-          <span>⭐ <b>{stats.level}</b> {t('col.s.level')}</span>
-          <span>🔥 <b>{stats.flame}</b> {t('col.s.flame')}</span>
-          <span>🤝 <b>{stats.acts}</b> {t('col.s.acts')}</span>
-          <span>📅 <b>{stats.days}</b> {t('col.s.days')}</span>
-          <span>💌 <b>{stats.refs}</b> {t('col.s.refs')}</span>
+          <span><G e="⭐" /> <b>{stats.level}</b> {t('col.s.level')}</span>
+          <span><G e="🔥" /> <b>{stats.flame}</b> {t('col.s.flame')}</span>
+          <span><G e="🤝" /> <b>{stats.acts}</b> {t('col.s.acts')}</span>
+          <span><G e="📅" /> <b>{stats.days}</b> {t('col.s.days')}</span>
+          <span><G e="💌" /> <b>{stats.refs}</b> {t('col.s.refs')}</span>
         </div>
       )}
       <div className="col-tabs">
@@ -203,8 +204,8 @@ export default function Collection() {
             <button key={item.id} className={'col-item' + (on ? ' on' : '')} onClick={() => setOpen(item)}>
               <div style={{ position: 'relative' }}>
                 <ItemPreview item={item} />
-                {!st.open && <span className="col-lock">🔒</span>}
-                {item.kind === 'atmo' && kind === 'look' && <span className="col-live">✨</span>}
+                {!st.open && <span className="col-lock"><G e="🔒" /></span>}
+                {item.kind === 'atmo' && kind === 'look' && <span className="col-live"><G e="✨" /></span>}
               </div>
               <div className="col-name">{itemName(item, s.lang)}</div>
               <div className={'col-st' + (on ? ' ok' : '')}>{on ? t('col.active') : l.text}</div>
@@ -246,10 +247,10 @@ export function ItemSheet({ item, onClose }: { item: Item; onClose: () => void }
               ))
             : <Row icon="🔒" title={l.text} />}
         {st.open && !on && <button className="row tap accent" onClick={() => { choose(item); onClose() }}>{t('col.choose')}</button>}
-        {look && !on && <button className="row tap accent" onClick={() => { startTryOn(item.id); onClose() }}>👀 {t('col.tryOn')}</button>}
+        {look && !on && <button className="row tap accent" onClick={() => { startTryOn(item.id); onClose() }}><G e="👀" /> {t('col.tryOn')}</button>}
         {!st.open && st.tier === 'public' && <>
-          <button className="row tap accent" onClick={() => setPay(true)}>⭐ {t('col.buy', { n: st.rule.price })}</button>
-          <button className="row tap accent" onClick={() => setPay(true)}>🎁 {t('col.gift', { name: partner })}</button>
+          <button className="row tap accent" onClick={() => setPay(true)}><G e="⭐" /> {t('col.buy', { n: st.rule.price })}</button>
+          <button className="row tap accent" onClick={() => setPay(true)}><G e="🎁" /> {t('col.gift', { name: partner })}</button>
         </>}
       </Section>
       <div className="col-hint" style={{ margin: '0 30px 16px' }}>{t(`col.hint.${item.kind}`)}</div>
@@ -267,7 +268,7 @@ export function Ambient() {
   const rnd = (i: number, k: number) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x) }
   const durs = { fall: [9, 9], rise: [10, 8], float: [3, 4], streak: [7, 9] }[a.motion]
   return (
-    <div className="ambient" aria-hidden>
+    <div className="ambient" aria-hidden><div>
       {Array.from({ length: n }, (_, i) => {
         const dur = durs[0] + rnd(i, 4) * durs[1]
         const style = {
@@ -281,7 +282,7 @@ export function Ambient() {
         } as CSSProperties
         return <i key={i} className={a.glow ? 'glow' : undefined} style={style}>{a.glyphs[i % a.glyphs.length]}</i>
       })}
-    </div>
+    </div></div>
   )
 }
 
@@ -300,7 +301,7 @@ export function TryOnBar() {
   const left = Math.max(0, Math.ceil((tr.until - Date.now()) / 1000))
   return (
     <div className="tryon-bar lg">
-      👀 {t('col.trying', { name: itemName(ITEMS[tr.id], s.lang) })} · 0:{String(left).padStart(2, '0')}
+      <G e="👀" /> {t('col.trying', { name: itemName(ITEMS[tr.id], s.lang) })} · 0:{String(left).padStart(2, '0')}
       <button onClick={stopTryOn}>{t('col.tryEnd')}</button>
     </div>
   )
@@ -488,11 +489,11 @@ function BotHealth() {
           <div className="row"><span className="label">{ok(!d.pending)} {t('tgd.pending')}</span><span className="value">{d.pending ?? 0}</span></div>
           {d.lastError && <Row icon="⚠️" title={t('tgd.lastError')} sub={`${d.lastError}${d.lastErrorAt ? ' · ' + fmtDate(d.lastErrorAt.slice(0, 10), s.lang) + ' ' + d.lastErrorAt.slice(11, 16) : ''}`} />}
           <div className="row"><span className="label">{ok(d.meLinked)} {t('tgd.me')}</span><span className="value">{d.meLinked ? '✓' : '—'}</span></div>
-          <div className="row"><span className="label">👥 {t('tgd.linked')}</span><span className="value">{d.linked ?? 0}</span></div>
+          <div className="row"><span className="label"><G e="👥" /> {t('tgd.linked')}</span><span className="value">{d.linked ?? 0}</span></div>
         </>
       )}
-      <button className="row tap accent" disabled={busy} onClick={setup}>✈️ {busy ? '…' : t('tg.setup')}</button>
-      {d?.bot && <a className="row tap accent" href={`https://t.me/${d.bot}`} target="_blank" rel="noreferrer">💬 {t('tgd.open')}</a>}
+      <button className="row tap accent" disabled={busy} onClick={setup}><G e="✈️" /> {busy ? '…' : t('tg.setup')}</button>
+      {d?.bot && <a className="row tap accent" href={`https://t.me/${d.bot}`} target="_blank" rel="noreferrer"><G e="💬" /> {t('tgd.open')}</a>}
     </Section>
   )
 }

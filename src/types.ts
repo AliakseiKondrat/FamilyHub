@@ -28,6 +28,9 @@ export interface Grocery extends Base {
   title: string; category: string; done: boolean; doneAt?: string
 }
 
+/** What is in the kitchen, kept apart from the shopping list. `out` = a purchase that is used up: the day it was bought. */
+export interface StockItem extends Base { title: string; category: string; out?: string }
+
 export type Repeat = 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly'
 export interface Task extends Base {
   title: string; notes?: string; due?: string; time?: string
@@ -72,6 +75,8 @@ export interface Expense extends Base {
 /** A monthly payment (rent, subscriptions) that adds itself to the budget on its day. */
 export interface Recurring extends Base {
   title: string; amount: number; category: string; paidBy: Who; shared: boolean; day: number; active: boolean
+  /** The last month (YYYY-MM) written into the expenses: an entry deleted by hand does not come back. */
+  booked?: string
 }
 
 /** Savings goal ("piggy bank"). */
@@ -292,6 +297,8 @@ export interface Design {
   skin?: Skin
   /** The character: pace, movement, vibration, reactions. */
   mood?: Character
+  /** Signs of sections, categories and settings: drawn in one line, or emoji. */
+  icons?: 'line' | 'emoji'
 }
 export type Skin = 'glass' | 'paper' | 'magazine' | 'midnight' | 'clay' | 'nordic'
 export type Character = 'now' | 'calm' | 'lively' | 'cozy'
@@ -388,6 +395,9 @@ export interface State {
   recipes: Recipe[]
   meals: Meal[]
   terms: Term[]
+  stock: StockItem[]
+  /** Do bought things get into the kitchen by themselves, and for how many days (yes, 14 when not set). */
+  pantry?: { auto: boolean; days: number }
   petRecords: PetRecord[]
   weights: Weight[]
   notes: Note[]

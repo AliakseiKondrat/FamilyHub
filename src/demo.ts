@@ -15,7 +15,7 @@ export function blankState(): State {
     users: { a: { name: '', emoji: '🙂' }, j: { name: '', emoji: '😊' } },
     pet: { name: '', emoji: '🐶' },
     budgets: {},
-    groceries: [], tasks: [], events: [], expenses: [], watch: [], recipes: [], meals: [], terms: [], music: [], recurring: [], goals: [], statuses: [], wishes: [], wishClaims: [], acts: [], moods: [], loveNotes: [], checkins: [], blindDates: [], blindSecrets: [],
+    groceries: [], tasks: [], events: [], expenses: [], watch: [], recipes: [], meals: [], terms: [], stock: [], music: [], recurring: [], goals: [], statuses: [], wishes: [], wishClaims: [], acts: [], moods: [], loveNotes: [], checkins: [], blindDates: [], blindSecrets: [],
     petRecords: [], weights: [], notes: [], trips: [], photos: [], periods: [],
   }
 }
@@ -96,6 +96,7 @@ export function demoState(): State {
       { ...b('j'), title: 'Рамен с нуля', tags: ['ужин', 'долго'], ingredients: ['Свиные кости', 'Лапша', 'Яйца', 'Мисо'], someday: true, cooked: 0 },
     ],
     meals: [{ ...b('j'), date: d(0), title: 'Сырники' }, { ...b('a'), date: d(2), title: 'Пицца' }],
+    stock: [{ ...b('j'), title: 'Рис', category: 'pantry' }, { ...b('a'), title: 'Оливковое масло', category: 'pantry' }, { ...b('j'), title: 'Яйца', category: 'dairy' }],
     terms: [{ ...b('j'), word: 'фрытки', meaning: 'замороженная картошка фри', category: 'frozen' }],
     petRecords: [
       { ...b('j'), kind: 'vaccine', title: 'Бешенство', date: addDays(t, -330), nextDue: d(35) },

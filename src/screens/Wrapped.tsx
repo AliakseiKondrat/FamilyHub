@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { G } from '../icons'
 import { other, useApp, visible } from '../store'
 import { useT } from '../i18n'
 import { Row, Section, Segmented, Sheet, toast } from '../ui'
@@ -82,13 +83,13 @@ export function WrappedSheet({ onClose }: { onClose: () => void }) {
         </div>
         {(st.placeOfYear || st.recipeOfYear) && (
           <div className="wr-best">
-            {st.placeOfYear && <div>📍 <small>{t('wr.placeOfYear')}</small><b>{st.placeOfYear}</b></div>}
-            {st.recipeOfYear && <div>🍳 <small>{t('wr.recipeOfYear')}</small><b>{st.recipeOfYear}</b></div>}
+            {st.placeOfYear && <div><G e="📍" /> <small>{t('wr.placeOfYear')}</small><b>{st.placeOfYear}</b></div>}
+            {st.recipeOfYear && <div><G e="🍳" /> <small>{t('wr.recipeOfYear')}</small><b>{st.recipeOfYear}</b></div>}
           </div>
         )}
       </div>
       <div className="col-hint" style={{ margin: '0 30px 12px', textAlign: 'center' }}>{t('wr.screenshot')}</div>
-      <Section><button className="row tap accent" onClick={share}>📤 {t('share')}</button></Section>
+      <Section><button className="row tap accent" onClick={share}><G e="📤" /> {t('share')}</button></Section>
     </Sheet>
   )
 }

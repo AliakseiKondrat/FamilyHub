@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { G, ModIcon } from '../icons'
 import { safeUrl } from '../lib/link'
 import { base, getState, update, useApp, visible } from '../store'
 import { moduleLabel, useT } from '../i18n'
@@ -112,12 +113,12 @@ export function LaterEditor({ note, onClose }: { note: Note; onClose: () => void
         <TextRow value={v.notes ?? ''} onChange={(notes) => setV({ ...v, notes })} placeholder={t('notes')} multiline />
       </Section>
       {(v.url || v.cover) && <CoverPicker id={v.id} url={v.url} cover={v.cover} title={v.title} emoji="💡" onChange={(p) => setV((x) => ({ ...x, ...p }))} />}
-      {v.url && <Section><a className="row tap accent" href={safeUrl(v.url)} target="_blank" rel="noreferrer">🔗 {t('open_link')}</a></Section>}
+      {v.url && <Section><a className="row tap accent" href={safeUrl(v.url)} target="_blank" rel="noreferrer"><G e="🔗" /> {t('open_link')}</a></Section>}
       {!isNew && (
         <Section header={t('moveTo')}>
           {TARGETS.map((m) => {
             const l = moduleLabel(s, m)
-            return <Row key={m} icon={l.emoji} title={l.title} chevron onClick={() => {
+            return <Row key={m} icon={<ModIcon id={m} />} title={l.title} chevron onClick={() => {
               const undo = moveNote(v, m)
               toast(`${l.emoji} ${l.title} ✓`, { label: t('undo'), onClick: undo }, 4500)
               onClose()

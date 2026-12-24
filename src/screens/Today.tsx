@@ -1,4 +1,6 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { boughtAgain } from '../lib/pantry'
+import { G, ModIcon, lead } from '../icons'
 import { update, useApp, visible } from '../store'
 import { moduleLabel, useT, type TKey } from '../i18n'
 import { useNav } from '../nav'
@@ -86,7 +88,7 @@ export default function Today({ back }: { back?: boolean }) {
       : m === 'tasks' ? () => setEditTask(newTask(s.me, { due: d }))
       : m === 'calendar' ? () => setEditEvent(newEvent(s.me, d))
       : () => nav.open(m)
-    return { icon: l.emoji, label: l.title, onClick, slot }
+    return { icon: <ModIcon id={m} />, label: l.title, onClick, slot }
   }
   const actions = s.prefs.todayActions.filter((m) => actionChoices(s).includes(m)).slice(0, 4).map(shortcut)
   // In the setup mode an unused place waits for a shortcut.
@@ -109,7 +111,7 @@ export default function Today({ back }: { back?: boolean }) {
       const n = Math.floor(Date.parse(d + 'T12:00:00Z') / 86400000) % 12 + 1
       return (
         <div key="thought" className="banner thought-card">
-          <span className="big-emoji">💗</span>
+          <span className="big-emoji"><G e="💗" /></span>
           <div>
             <b>{note ? note.text : t(`thought.${n}` as TKey)}</b>
             <span>{note ? t('thought.from', { name: s.users[note.createdBy].name }) : t('thought.title')}</span>
@@ -119,11 +121,11 @@ export default function Today({ back }: { back?: boolean }) {
     },
     trip: () => trip && (
       <button key="trip" className="banner" onClick={() => nav.push({ trip: trip.id })}>
-        <span className="big-emoji">✈️</span>
+        <span className="big-emoji"><G e="✈️" /></span>
         <div>
           <b>{trip.start <= d ? t('tripNow', { place: trip.title }) : t('tripIn', { place: trip.title, n: diffDays(trip.start, d) })}</b>
           <span>{fmtDate(trip.start, s.lang)} – {fmtDate(trip.end, s.lang)}</span>
-          {tripMoney && <span className="trip-money">💰 {fmtMoney(tripMoney.saved, currencyOf(s), s.lang)}{tripMoney.target ? ` / ${fmtMoney(tripMoney.target, currencyOf(s), s.lang)}` : ''}
+          {tripMoney && <span className="trip-money"><G e="💰" /> {fmtMoney(tripMoney.saved, currencyOf(s), s.lang)}{tripMoney.target ? ` / ${fmtMoney(tripMoney.target, currencyOf(s), s.lang)}` : ''}
             {tripMoney.target ? <i className="trip-bar"><i style={{ width: `${Math.min(100, (tripMoney.saved / tripMoney.target) * 100)}%` }} /></i> : null}</span>}
         </div>
       </button>
@@ -147,7 +149,7 @@ export default function Today({ back }: { back?: boolean }) {
     ),
     budget: () => (
       <button key="budget" className="banner" onClick={() => nav.open('budget')}>
-        <span className="big-emoji">💰</span>
+        <span className="big-emoji"><G e="💰" /></span>
         <div style={{ flex: 1, minWidth: 0 }}>
           <b className="money">{fmtMoney(spend.spent, currencyOf(s), s.lang)}{spend.limit ? <span> / {fmtMoney(spend.limit, currencyOf(s), s.lang)}</span> : null}</b>
           {spend.limit > 0 && <div className="progress"><i style={{ width: Math.min(100, (spend.spent / spend.limit) * 100) + '%', '--c': spend.spent > spend.limit ? 'var(--red)' : 'var(--green)' } as CSSProperties} /></div>}
@@ -179,7 +181,7 @@ export default function Today({ back }: { back?: boolean }) {
     groceries: () => toBuy.length > 0 && (
       <Section big header={moduleLabel(s, 'groceries').title} action={<button onClick={() => nav.open('groceries')}>{t('all')}</button>}>
         {toBuy.slice(0, 5).map((g) => (
-          <Row key={g.id} left={<Check on={false} color="var(--green)" onChange={() => update((st) => { const x = st.groceries.find((y) => y.id === g.id); if (x) { x.done = true; x.doneAt = d } })} />}
+          <Row key={g.id} left={<Check on={false} color="var(--green)" onChange={() => update((st) => { const x = st.groceries.find((y) => y.id === g.id); if (x) { x.done = true; x.doneAt = d; boughtAgain(st, x.title) } })} />}
             title={<><Em x={g} />{g.title} <Marks x={g} /></>} onClick={() => nav.open('groceries')} />
         ))}
         {toBuy.length > 5 && <Row title={<span style={{ color: 'var(--label2)' }}>{t('andMore', { n: toBuy.length - 5 })}</span>} chevron onClick={() => nav.open('groceries')} />}
@@ -196,7 +198,7 @@ export default function Today({ back }: { back?: boolean }) {
       </Section>
     ),
     inbox: () => later.length > 0 && (
-      <Section><Row icon={moduleLabel(s, 'inbox').emoji} title={moduleLabel(s, 'inbox').title} sub={later.slice(0, 3).map((n) => n.title).join(' · ')} detail={String(later.length)} chevron onClick={() => nav.open('inbox')} /></Section>
+      <Section><Row icon={<ModIcon id="inbox" />} title={moduleLabel(s, 'inbox').title} sub={later.slice(0, 3).map((n) => n.title).join(' · ')} detail={String(later.length)} chevron onClick={() => nav.open('inbox')} /></Section>
     ),
     focus: () => <FocusCard {...dayProps} />,
     line: () => line.length > 0 && <DayLine {...dayProps} />,
@@ -227,7 +229,7 @@ export default function Today({ back }: { back?: boolean }) {
           <button className="hero-sub cycle-line" style={{ marginTop: 12 }} aria-pressed={!s.prefs.hideCycle}
             aria-label={t(s.prefs.hideCycle ? 'cycle.show' : 'cycle.hide')}
             onClick={() => { haptic(); update((st) => { st.prefs = { ...st.prefs, hideCycle: !st.prefs.hideCycle } }) }}>
-            <span>{s.prefs.hideCycle ? `🌸 ${t('cycle.hidden')}` : cycleLine}</span>
+            <span>{lead(s.prefs.hideCycle ? `🌸 ${t('cycle.hidden')}` : cycleLine)}</span>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />
               {!s.prefs.hideCycle && <path d="M3 3l18 18" />}

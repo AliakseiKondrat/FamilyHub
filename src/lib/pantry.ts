@@ -1,10 +1,10 @@
-import type { Grocery, Meal, Recipe, State, Term } from '../types'
+import type { Grocery, Meal, Recipe, State, StockItem, Term } from '../types'
 import { addDays, today } from './date'
-import { plain } from './terms'
+import { plain, sameThing } from './terms'
 
 /*
- * What is at home, without keeping a separate list: whatever was bought in the last weeks and not put back on the
- * shopping list. Ingredients are matched by word stems, so «200 г муки» is the «Мука» we bought.
+ * What is at home: our own kitchen list, kept apart from the shopping, plus (if we want it) whatever was bought in the
+ * last weeks and is not used up yet. Ingredients are matched by word stems, so «200 г муки» is the «Мука» we have.
  */
 
 /** Things that are always there and never worth a trip to the shop. */
@@ -34,26 +34,64 @@ export function isIngredient(terms: Term[], ingredient: string, title: string) {
   return b.every((w) => a.some((x) => alike(w, x))) || a.every((w) => b.some((x) => alike(w, x)))
 }
 
+export interface AtHome { id: string; title: string; category: string; /** Put there by hand, or came with a purchase on this day. */ bought?: string }
+type Kitchen = Pick<State, 'terms'> & Partial<Pick<State, 'stock' | 'pantry'>>
+export const pantryOf = (s: Partial<Pick<State, 'pantry'>>) => ({ auto: true, days: 14, ...s.pantry })
+
+/** Everything in the kitchen, each thing once. */
+export function atHome(s: Kitchen, groceries: Grocery[], stock: StockItem[] = s.stock ?? []): AtHome[] {
+  const own: AtHome[] = stock.filter((x) => !x.out).map((x) => ({ id: x.id, title: x.title, category: x.category }))
+  const { auto, days } = pantryOf(s)
+  if (!auto) return own
+  const since = addDays(today(), -days)
+  for (const g of groceries) {
+    if (!g.done || (g.doneAt ?? '') < since || own.some((x) => sameThing(s.terms, x.title, g.title))) continue
+    if (stock.some((x) => x.out && x.out >= g.doneAt! && sameThing(s.terms, x.title, g.title))) continue
+    own.push({ id: g.id, title: g.title, category: g.category, bought: g.doneAt })
+  }
+  return own
+}
+
+/** We have it: into the kitchen by hand. */
+export function putHome(st: State, item: StockItem) {
+  st.stock = [...st.stock.filter((x) => !(sameThing(st.terms, x.title, item.title) && (x.createdBy === st.me || !x.privateTo))), item]
+}
+/** Used up: our own entry goes; for a purchase it is remembered that this one is gone. */
+export function usedUp(st: State, x: AtHome, mark: StockItem) {
+  st.stock = st.stock.filter((y) => y.id !== x.id && !(y.out && sameThing(st.terms, y.title, x.title)))
+  if (x.bought) st.stock.push({ ...mark, out: x.bought })
+}
+/** Bought again: whatever was marked as used up counts from the start. */
+export function boughtAgain(st: State, title: string) {
+  if (st.stock.some((x) => x.out && sameThing(st.terms, x.title, title))) st.stock = st.stock.filter((x) => !(x.out && sameThing(st.terms, x.title, title)))
+}
+
+/** The thing itself from a line of a recipe: «200 г муки, просеять» → our own name for it, or just «Муки». */
+export function coreOf(st: State, ingredient: string): string {
+  const known = [...st.stock, ...st.groceries].find((x) => (!x.privateTo || x.privateTo === st.me) && x.surpriseFor !== st.me && isIngredient(st.terms, ingredient, x.title))
+  return known?.title ?? (words(ingredient).join(' ') || ingredient.trim())
+}
+
 export type Has = 'home' | 'list' | 'no'
 /** At home, already on the shopping list, or missing. */
-export function hasAt(s: Pick<State, 'terms'>, groceries: Grocery[], ingredient: string, days = 14): Has {
+export function hasAt(s: Kitchen, groceries: Grocery[], ingredient: string): Has {
   const w = words(ingredient).join(' ')
   if (ALWAYS.some((x) => w === norm(x))) return 'home'
-  const same = groceries.filter((g) => isIngredient(s.terms, ingredient, g.title))
-  if (same.some((g) => !g.done)) return 'list'
-  const since = addDays(today(), -days)
-  return same.some((g) => g.done && (g.doneAt ?? '') >= since) ? 'home' : 'no'
+  const home = atHome(s, groceries).filter((x) => isIngredient(s.terms, ingredient, x.title))
+  if (home.some((x) => !x.bought)) return 'home'
+  if (groceries.some((g) => !g.done && isIngredient(s.terms, ingredient, g.title))) return 'list'
+  return home.length ? 'home' : 'no'
 }
 
 export interface Need { recipe: Recipe; missing: string[]; list: string[]; home: string[] }
-export function needOf(s: Pick<State, 'terms'>, groceries: Grocery[], recipe: Recipe): Need {
+export function needOf(s: Kitchen, groceries: Grocery[], recipe: Recipe): Need {
   const n: Need = { recipe, missing: [], list: [], home: [] }
   for (const x of recipe.ingredients) { const h = hasAt(s, groceries, x); (h === 'home' ? n.home : h === 'list' ? n.list : n.missing).push(x) }
   return n
 }
 
 /** What the week still needs: every ingredient of its recipes that is neither at home nor on the list, once. */
-export function weekNeeds(s: Pick<State, 'terms'>, groceries: Grocery[], recipes: Recipe[], meals: Meal[]): string[] {
+export function weekNeeds(s: Kitchen, groceries: Grocery[], recipes: Recipe[], meals: Meal[]): string[] {
   const out: string[] = []
   for (const m of meals) {
     const r = m.recipeId ? recipes.find((x) => x.id === m.recipeId) : undefined

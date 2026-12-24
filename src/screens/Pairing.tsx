@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { G } from '../icons'
 import { useT, type TKey } from '../i18n'
 import { Empty, Icon, Row, Screen, Section, Segmented, Sheet, TextRow, toast } from '../ui'
 import { supabase } from '../lib/supabase'
@@ -57,19 +58,19 @@ export function PairingScreen() {
   }
   return (
     <div className="login">
-      <div className="login-logo lg on-accent">💞</div>
+      <div className="login-logo lg on-accent"><G e="💞" /></div>
       <h1>{t('pair.welcome')}</h1>
       <p className="login-tag">{viaTelegram ? t('pair.signedTg') : t('pair.signedAs', { email: sync.email ?? '' })}</p>
       {viaTelegram && (
         <div className="pair-tg">
           <p>{t('pair.tgHint')}</p>
-          <button className="glass-btn lg login-btn" onClick={() => signOut()}>📧 {t('pair.useEmail')}</button>
+          <button className="glass-btn lg login-btn" onClick={() => signOut()}><G e="📧" /> {t('pair.useEmail')}</button>
         </div>
       )}
       {mode === 'choose' ? <>
         <button className="glass-btn lg login-btn" disabled={busy} onClick={create}>{busy ? '…' : `💞 ${t('pair.create')}`}</button>
         <p className="login-msg" style={{ marginTop: 6 }}>{t('pair.createHint')}</p>
-        <button className="glass-btn lg login-btn" onClick={() => setMode('join')}>🔑 {t('pair.haveCode')}</button>
+        <button className="glass-btn lg login-btn" onClick={() => setMode('join')}><G e="🔑" /> {t('pair.haveCode')}</button>
       </> : <>
         <div className="login-form lg on-accent">
           <div className="row"><input placeholder={t('pair.codePlaceholder')} value={code} autoCapitalize="characters" maxLength={12}
@@ -106,9 +107,9 @@ export function InviteSection() {
     <Section header={t('pair.invites')} footer={code ? t('pair.partnerHint') : t('pair.friendsHint')}>
       {code && <>
         <Row icon="🔑" title={t('pair.yourCode')} detail={<b className="pair-code">{code}</b>} />
-        <button className="row tap accent" onClick={() => share(t('pair.shareText', { name: s.users[s.me].name }), joinUrl, t)}>💞 {t('pair.invitePartner')}</button>
+        <button className="row tap accent" onClick={() => share(t('pair.shareText', { name: s.users[s.me].name }), joinUrl, t)}><G e="💞" /> {t('pair.invitePartner')}</button>
       </>}
-      <button className="row tap accent" onClick={() => share(t('pair.shareFriends'), refUrl, t)}>🫶 {t('pair.inviteFriends')}</button>
+      <button className="row tap accent" onClick={() => share(t('pair.shareFriends'), refUrl, t)}><G e="🫶" /> {t('pair.inviteFriends')}</button>
     </Section>
   )
 }
@@ -147,7 +148,7 @@ export function FaqPage() {
         {!needle && (
           <div className="chips" style={{ paddingTop: 12 }}>
             {[{ id: 'all', emoji: '✨' }, ...FAQ].map((c) => (
-              <button key={c.id} className={'chip' + (cat === c.id ? ' on' : '')} onClick={() => setCat(c.id)}>{c.emoji} {t(`faq.c.${c.id}` as TKey)}</button>
+              <button key={c.id} className={'chip' + (cat === c.id ? ' on' : '')} onClick={() => setCat(c.id)}><G e={c.emoji} /> {t(`faq.c.${c.id}` as TKey)}</button>
             ))}
           </div>
         )}
@@ -205,7 +206,7 @@ export function DeleteDataSection() {
     await signOut()
   }
   return <>
-    <Section footer={t('del.hint')}><button className="row tap destructive" onClick={() => setAsk(true)}>🗑️ {t('del.title')}</button></Section>
+    <Section footer={t('del.hint')}><button className="row tap destructive" onClick={() => setAsk(true)}><G e="🗑️" /> {t('del.title')}</button></Section>
     {ask && (
       <Sheet title={t('del.title')} onClose={() => { setAsk(false); setWord('') }}>
         <div className="col-hint" style={{ margin: '0 30px 12px' }}>{t('del.explain', { word: really })}</div>

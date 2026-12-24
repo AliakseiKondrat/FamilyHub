@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { G, ModIcon } from '../icons'
 import { base, getState, other, uid, update, useApp, visible } from '../store'
 import { moduleLabel, useT, type TKey } from '../i18n'
 import { Icon, Row, Section, Sheet, haptic, toast, useShutSheet } from '../ui'
@@ -100,6 +101,8 @@ const kindName = (s: State, kind: AddKind, t: ReturnType<typeof useT>) =>
   kind === 'step' ? { emoji: '🗺️', title: t('addm.step') } : kind === 'note' ? { emoji: '💌', title: t('addm.note') } : kind === 'send' ? { emoji: '🎧', title: t('mu.send', { name: s.users[other(s.me)].name }) }
     : { emoji: moduleLabel(s, kind).emoji, title: moduleLabel(s, kind).title }
 
+const KindIcon = ({ kind }: { kind: AddKind }) => (kind === 'step' ? <G e="🗺️" /> : kind === 'note' ? <G e="💌" /> : kind === 'send' ? <G e="🎧" /> : <ModIcon id={kind} />)
+
 /** Lives over every screen: the + sheet, the form it leads to, and any record opened from the search or a toast. */
 export default function AddHost() {
   const over = useOver()
@@ -168,17 +171,17 @@ function AddBody({ here, onForm }: { here: AddHere; onForm: (f: Form) => void })
   const name = (k: AddKind) => t(`addm.${k}` as TKey)
   const chip = (k: AddKind) => (
     <button key={k} className={'chip' + (kind === k ? ' on' : '')} aria-pressed={kind === k}
-      onClick={() => { haptic('select'); setKind(k); setInto(''); input.current?.focus({ preventScroll: true }) }}>{kindName(s, k, t).emoji} {name(k)}</button>
+      onClick={() => { haptic('select'); setKind(k); setInto(''); input.current?.focus({ preventScroll: true }) }}><KindIcon kind={k} /> {name(k)}</button>
   )
   const primary = quick ? t('add') : t('addm.next')
   return (
     <>
       <form className="quick lg add-field" onSubmit={(e) => { e.preventDefault(); add() }}>
-        <span aria-hidden>{kindName(s, kind, t).emoji}</span>
+        <span aria-hidden><KindIcon kind={kind} /></span>
         <input ref={input} data-autofocus value={text} onChange={(e) => setText(e.target.value)} placeholder={kind === 'lists' && target ? t('ls.addItems') : t(`addm.ph.${kind}` as TKey)} aria-label={name(kind)} enterKeyHint="done" />
         <button type="submit" className="plus" disabled={!typed} aria-label={primary}><Icon name={quick ? 'check' : 'fwd'} /></button>
       </form>
-      {when && <div className="add-when">📅 {fmtDate(when.d, s.lang, { weekday: 'long', day: 'numeric', month: 'long' })}{when.time ? ` · ${when.time}` : ''}</div>}
+      {when && <div className="add-when"><G e="📅" /> {fmtDate(when.d, s.lang, { weekday: 'long', day: 'numeric', month: 'long' })}{when.time ? ` · ${when.time}` : ''}</div>}
       <div className="chips-wrap add-kinds" role="group" aria-label={t('addm.where')}>
         {here.extra && <button className="chip" onClick={() => { here.extra!.run(); shut() }}>{here.extra.emoji} {here.extra.label}</button>}
         {own && chip(own)}

@@ -82,7 +82,7 @@
   .row, .row.with-icon, .row.with-check { --inset: 0px; }
   .row::after { height: 1px; }
   .row-title { font-weight: 600; }
-  .row-icon, .card-emoji, .banner .big-emoji { border-radius: 0; background: none !important; width: 30px; }
+  .row-icon, .card-emoji, .banner .big-emoji { border-radius: 0; background: none !important; width: 30px; color: var(--label) !important; }
   .section.compact .row-icon { border-radius: 0; background: none !important; }
   .card-head { padding: 10px 0 6px; font-size: 24px; font-weight: 900; letter-spacing: -0.9px; }
   .section-header { padding: 0 0 8px; color: var(--label); font-weight: 900; font-size: 14px; letter-spacing: 0.2px; }
@@ -190,7 +190,8 @@
   .aura { background: radial-gradient(48px 48px at 88% 22%, color-mix(in srgb, var(--a2) 50%, var(--bg)) 98%, transparent), radial-gradient(92px 92px at 104% 56%, color-mix(in srgb, var(--a1) 36%, var(--bg)) 98%, transparent), color-mix(in srgb, var(--a2) 22%, var(--bg)); }
   .large-title { font-weight: 900; }
   .section, .banner, .cal, .more-group { margin-bottom: 20px; }
-  .list { padding: 5px 0; }
+  /* Only plain lists: a card with its own class brings its own padding. */
+  .list[class='list'] { padding: 5px 0; }
   .list > .row, .list .row { background: transparent; }
   .swipe-content .row { background: var(--cell); }
   .row.tap:active { background: var(--cell-hi); }

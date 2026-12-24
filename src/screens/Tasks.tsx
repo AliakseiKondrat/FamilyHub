@@ -1,4 +1,5 @@
 import { useRef, useState, type CSSProperties } from 'react'
+import { G } from '../icons'
 import { base, getState, other, update, useApp, visible } from '../store'
 import { moduleLabel, translate, useT, type TKey } from '../i18n'
 import {
@@ -53,10 +54,10 @@ export function TaskRow({ task, onOpen }: { task: Task; onOpen: (t: Task) => voi
         sub={(dueLabel || task.repeat !== 'none' || task.notes) && (
           <>
             {dueLabel && <span className={!task.done && due! < d ? 'red' : ''}>{dueLabel}{task.time ? `, ${task.time}` : ''}</span>}
-            {task.repeat !== 'none' && <span>🔁{(task.every ?? 1) > 1 ? ` ×${task.every}` : ''}</span>}
+            {task.repeat !== 'none' && <span><G e="🔁" />{(task.every ?? 1) > 1 ? ` ×${task.every}` : ''}</span>}
             {task.room && <span className="tag">{task.room}</span>}
-            {!!task.remindBefore && <span>⏰ −{task.remindBefore}</span>}
-            {task.notes && <span>📝</span>}
+            {!!task.remindBefore && <span><G e="⏰" /> −{task.remindBefore}</span>}
+            {task.notes && <span><G e="📝" /></span>}
           </>
         )}
         right={<Avatar who={task.assignee} />}
@@ -101,7 +102,7 @@ export default function Tasks({ back }: { back?: boolean }) {
 
       {view === 'who' && <>
         <Board tasks={open} onOpen={setEdit} />
-        {open.some((k) => k.assignee !== other(s.me)) && <div className="wide-btn"><button onClick={() => setOffer(true)}>💌 {t('tk.offer', { name: partner.name })}</button></div>}
+        {open.some((k) => k.assignee !== other(s.me)) && <div className="wide-btn"><button onClick={() => setOffer(true)}><G e="💌" /> {t('tk.offer', { name: partner.name })}</button></div>}
         {done.length > 0 && (
           <Section big header={`${t('completed')} · ${done.length}`}
             action={<button onClick={() => setShowDone(!showDone)}>{showDone ? t('hideCompleted') : t('showCompleted')}</button>}>
@@ -159,7 +160,7 @@ function Board({ tasks, onOpen }: { tasks: Task[]; onOpen: (k: Task) => void }) 
               <div className="duo-title"><span>{c.emoji}</span><b>{c.title}</b><i>{items.length || ''}</i></div>
               {items.map((k) => (
                 <div key={k.id} data-id={k.id} className="duo-item task board-card">
-                  <div className="duo-task"><Check on={false} onChange={() => toggleTask(k.id)} /><Em x={k} /><Prio n={k.priority} />{k.repeat !== 'none' && <small>🔁</small>}</div>
+                  <div className="duo-task"><Check on={false} onChange={() => toggleTask(k.id)} /><Em x={k} /><Prio n={k.priority} />{k.repeat !== 'none' && <small><G e="🔁" /></small>}</div>
                   <button onClick={() => onOpen(k)}>{k.title} <Marks x={k} />{k.due && <small className={k.due < d ? 'red' : ''}>{label(k.due)}{k.time ? `, ${k.time}` : ''}</small>}{k.room && <small>{k.room}</small>}</button>
                 </div>
               ))}
