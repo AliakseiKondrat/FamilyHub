@@ -6,6 +6,7 @@
 //  GET      /api/summary                                                       → JSON for the widget
 //  GET      /api/meta     ?url=  (no key)                                      → link preview for Spotify/YouTube/Netflix/Apple TV
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { decodeEntities, readCaption } from './caption.ts'
 
 type Role = 'a' | 'j'
 const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
@@ -57,9 +58,17 @@ function parseQuick(input: string, today: string) {
 }
 
 /* ---------- link previews (Spotify, YouTube, Netflix, Apple TV) ---------- */
-const decode = (s?: string) => s?.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+const decode = (s?: string) => (s == null ? s : decodeEntities(s))
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
-const fetchHtml = async (url: string, lang = 'en') => (await fetch(url, { headers: { 'User-Agent': UA, 'Accept-Language': lang } })).text()
+// Facebook shows a page's title and picture only to link-preview readers.
+const PREVIEW_UA = 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)'
+const isSocial = (url: string) => /^https?:\/\/([\w-]+\.)*(instagram\.com|facebook\.com|fb\.watch)\//i.test(url)
+/** Only real sites: never this server's own network. */
+const outside = (url: string) => { try { const u = new URL(url), h = u.hostname; return /^https?:$/.test(u.protocol) && h.includes('.') && !/^[\d.]+$|^\[|\.(local|internal)$/.test(h) } catch { return false } }
+const fetchHtml = async (url: string, lang = 'en') => {
+  if (!outside(url)) throw new Error('bad url')
+  return (await fetch(url, { headers: { 'User-Agent': isSocial(url) ? PREVIEW_UA : UA, 'Accept-Language': lang } })).text()
+}
 async function ogTags(url: string) {
   return ogFromHtml(await fetchHtml(url))
 }
@@ -83,6 +92,11 @@ async function recipeMeta(url: string) {
     .flatMap((m) => { try { return flat(JSON.parse(m[1].trim())) } catch { return [] } })
   const r = blocks.find((o) => [].concat(o?.['@type'] ?? []).includes('Recipe' as never))
   const og = ogFromHtml(html)
+  // A video post: its name, ingredients and steps are in the caption.
+  if (isSocial(url)) {
+    const c = readCaption(og['og:title'] ?? og['og:description'] ?? '')
+    return { title: c.title ?? '', sure: c.sure, image: og['og:image'], ingredients: c.ingredients, steps: c.steps, author: c.author, found: c.ingredients.length > 0 }
+  }
   const img = (i: any): string | undefined => (typeof i === 'string' ? i : Array.isArray(i) ? img(i[0]) : i?.url)
   const steps = (ins: any): string[] => !ins ? [] : typeof ins === 'string' ? ins.split(/\n+/).map((s) => s.trim()).filter(Boolean)
     : Array.isArray(ins) ? ins.flatMap(steps) : ins.itemListElement ? steps(ins.itemListElement) : ins.text ? [String(ins.text).trim()] : []
@@ -107,7 +121,23 @@ async function previewMeta(url: string) {
   let image = og['og:image'] ?? og['og:image:url'] ?? og['twitter:image'] ?? og['twitter:image:src']
   try { if (image) image = new URL(image, url).href } catch { image = undefined }
   const site = og['og:site_name'] ?? new URL(url).hostname.replace(/^www\./, '')
+  if (isSocial(url)) { const c = readCaption(title ?? ''); return { title: c.title ?? c.author, sure: c.sure, image, site } }
   return { title: title?.replace(/\s+/g, ' ').trim(), image, site, description: og['og:description'] }
+}
+
+/** The picture of a page (or the picture itself) as bytes: links to pictures on Instagram stop working after some days, so the app keeps its own copy. */
+async function pictureOf(target: string) {
+  const get = (u: string) => { if (!outside(u)) throw new Error('bad url'); return fetch(u, { headers: { 'User-Agent': UA, Accept: 'image/*,text/html;q=0.8' } }) }
+  const isPicture = (r: Response) => r.ok && /^image\/(jpeg|png|webp|gif|avif)/.test(r.headers.get('content-type') ?? '')
+  let r = isSocial(target) ? null : await get(target)
+  if (!r || !isPicture(r)) {
+    await r?.body?.cancel()
+    const image = (await previewMeta(target)).image
+    if (!image) return text('no picture', 404)
+    r = await get(image)
+  }
+  if (!isPicture(r) || Number(r.headers.get('content-length') ?? 0) > 9e6) return text('no picture', 404)
+  return new Response(await r.arrayBuffer(), { headers: { ...cors, 'Content-Type': r.headers.get('content-type')!, 'Cache-Control': 'private, max-age=86400' } })
 }
 
 /** "Artist - Song (Official Video)" → { artist, title } */
@@ -349,15 +379,16 @@ Deno.serve(async (req) => {
   // Link preview for the app itself (no key; only for the supported services).
   if (route === 'meta') {
     const target = url.searchParams.get('url') ?? ''
-    if (!/^https:\/\/([\w-]+\.)*(spotify\.com|youtube\.com|youtu\.be|netflix\.com|tv\.apple\.com)\//.test(target)) return json({ error: 'unsupported' })
-    return json((await linkMeta(target).catch(() => null)) ?? { error: 'failed' })
+    if (!/^https:\/\/([\w-]+\.)*(spotify\.com|youtube\.com|youtu\.be|netflix\.com|tv\.apple\.com|instagram\.com|facebook\.com)\//.test(target)) return json({ error: 'unsupported' })
+    return json((await (isSocial(target) ? previewMeta(target) : linkMeta(target)).catch(() => null)) ?? { error: 'failed' })
   }
   // Recipe import and link previews for the app (signed-in members only).
-  if (route === 'recipe' || route === 'preview') {
+  if (route === 'recipe' || route === 'preview' || route === 'image') {
     const { data: u } = await sb.auth.getUser(req.headers.get('Authorization')?.replace('Bearer ', '') ?? '')
     if (!u.user) return text('forbidden', 403)
     const target = url.searchParams.get('url') ?? ''
-    if (!/^https?:\/\//.test(target)) return json({ error: 'bad url' })
+    if (!outside(target)) return json({ error: 'bad url' })
+    if (route === 'image') return pictureOf(target).catch(() => text('no picture', 404))
     return json(await (route === 'recipe' ? recipeMeta(target) : previewMeta(target)).catch((e) => ({ error: String(e) })))
   }
   const key = body.key ?? url.searchParams.get('key') ?? req.headers.get('Authorization')?.replace('Bearer ', '')
