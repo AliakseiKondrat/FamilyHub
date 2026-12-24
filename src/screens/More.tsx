@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties } from 'react'
+import { useMemo, useRef, useState, type CSSProperties } from 'react'
 import { update, useApp, visible } from '../store'
 import { moduleLabel, useT, type TKey } from '../i18n'
 import { useNav } from '../nav'
@@ -9,11 +9,14 @@ import { moduleOrder } from '../defaults'
 import { accentColors } from '../theme'
 import type { ModuleId, State } from '../types'
 import { findDeviceUrl, usePlatform } from '../lib/platform'
+import { often } from '../lib/often'
+import { laterNotes } from './Later'
+import { useTogether } from './UsHub'
+import { AddButton } from './AddMenu'
 
 function count(s: State, id: ModuleId): number | string {
   const me = s.me
   switch (id) {
-    case 'photos': return visible(s.photos, me).length
     case 'music': return visible(s.music, me).length
     case 'watch': return visible(s.watch, me).filter((w) => w.status !== 'done').length
     case 'recipes': return visible(s.recipes, me).length
@@ -28,8 +31,8 @@ function count(s: State, id: ModuleId): number | string {
       const { spent } = monthSpending(s, today().slice(0, 7))
       return new Intl.NumberFormat(LOCALES[s.lang], { style: 'currency', currency: currencyOf(s), notation: spent >= 10000 ? 'compact' : 'standard', maximumFractionDigits: spent >= 10000 ? 1 : 0 }).format(spent)
     }
-    case 'home': case 'dates': case 'inbox': case 'archive':
-      return visible(s.notes, me).filter((n) => n.module === id && !n.done).length
+    case 'inbox': return laterNotes(s).length
+    case 'dates': return visible(s.notes, me).filter((n) => n.module === id && !n.done).length
     case 'lists': return visible(s.notes, me).filter((n) => n.module === 'lists').length
     default: return ''
   }
@@ -65,16 +68,7 @@ function useTilePress(id: ModuleId, editing: boolean, open: () => void, onStar: 
   }
 }
 
-/** «More» by meaning: what each section is for, not one wall of tiles. Sections outside these groups go to «Other». */
-const GROUPS: { id: string; emoji: string; mods: ModuleId[] }[] = [
-  { id: 'together', emoji: '💞', mods: ['us', 'dates', 'wishlist', 'photos'] },
-  { id: 'home', emoji: '🏠', mods: ['tasks', 'groceries', 'calendar', 'home', 'lists', 'inbox', 'archive'] },
-  { id: 'money', emoji: '💰', mods: ['budget', 'travel'] },
-  { id: 'fun', emoji: '🍿', mods: ['watch', 'music', 'recipes'] },
-  { id: 'care', emoji: '🐶', mods: ['pet', 'cycle', 'today'] },
-]
-
-/** A small tile inside a group: icon, name and what the number means («3 · in the queue»). */
+/** A small tile: icon, name and what the number means («3 · in the queue»). */
 function MiniTile({ id, editing }: { id: ModuleId; editing: boolean }) {
   const s = useApp()
   const t = useT()
@@ -83,7 +77,8 @@ function MiniTile({ id, editing }: { id: ModuleId; editing: boolean }) {
   const [c1, c2] = accentColors(id, s)
   const fav = s.prefs.favorites?.includes(id)
   const press = useTilePress(id, editing, () => nav.push({ mod: id }), (added) => toast(added ? t('favAdded') : t('favRemoved')))
-  const n = count(s, id)
+  const together = useTogether(s)
+  const n = id === 'couple' ? together ?? '' : count(s, id)
   const unit = t(`more.u.${id}` as TKey)
   const caption = n === '' ? unit : typeof n === 'string' && !/\d/.test(n) ? `${n} ${unit}` : `${n} · ${unit}`
   return (
@@ -126,35 +121,22 @@ export default function More() {
   const [editing, setEditing] = useState(false)
   // Everything not already in the tab bar; the cycle tracker only exists for Julia.
   const mods = moduleOrder(s).filter((m) => !s.prefs.tabs.includes(m) && !s.modules[m]?.hidden && (m !== 'cycle' || s.me === 'j'))
+  // On top: what the person starred, then what they open most; the full list below never moves.
   const favs = (s.prefs.favorites ?? []).filter((m) => mods.includes(m))
-  const rest = mods.filter((m) => !favs.includes(m))
+  const used = useMemo(() => often(moduleOrder(s), 99), [])  // eslint-disable-line react-hooks/exhaustive-deps
+  const top = [...favs, ...used.filter((m) => mods.includes(m) && !favs.includes(m))].slice(0, Math.max(4, favs.length + (favs.length % 2)))
   return (
-    <Screen title={t('more')} accent="more" searchable={false}
+    <Screen title={t('more')} accent="more"
       right={<>
         <GlassButton icon={editing ? 'check' : 'pencil'} label={editing ? t('done') : t('edit')} tint={editing} onClick={() => { haptic(); setEditing(!editing) }} />
+        <AddButton />
         <GlassButton icon="gear" label={t('settings')} onClick={() => nav.settings()} />
-      </>}
-      head={<button className="quick lg" style={{ border: 0, width: 'calc(100% - 28px)', textAlign: 'left', color: 'var(--quick-ink, rgba(255,255,255,.75))' }} onClick={nav.search}>
-        <span style={{ position: 'relative', zIndex: 2 }}><Icon name="search" style={{ width: 18, height: 18 }} /></span>
-        <span style={{ position: 'relative', zIndex: 2, fontWeight: 500 }}>{t('searchAll')}</span>
-      </button>}>
-      {favs.length > 0 && <>
-        <div className="section-header" style={{ padding: '2px 30px 8px' }}><span>⭐️ {t('favSections')}</span></div>
-        <div className="cards fav-cards">{favs.map((id) => <Tile key={id} id={id} big editing={editing} />)}</div>      </>}
-      {[...GROUPS, { id: 'other', emoji: '✨', mods: rest.filter((m) => !GROUPS.some((g) => g.mods.includes(m))) }].map((g) => {
-        const items = rest.filter((m) => g.mods.includes(m))
-        if (!items.length) return null
-        return (
-          <div key={g.id} className="more-group">
-            <div className="more-head">
-              <span className="more-head-emoji">{g.emoji}</span>
-              <div><b>{t(`more.g.${g.id}` as TKey)}</b><small>{t(`more.g.${g.id}Sub` as TKey)}</small></div>
-            </div>
-            <div className="more-grid">{items.map((id) => <MiniTile key={id} id={id} editing={editing} />)}</div>
-          </div>
-        )
-      })}
-      {(editing || favs.length === 0) && <div className="section-footer" style={{ margin: '-6px 14px 16px' }}>{t('favHint')}</div>}
+      </>}>
+      <div className="section-header more-h"><span>{t('more.often')}</span></div>
+      <div className="cards fav-cards">{top.map((id) => <Tile key={id} id={id} big editing={editing} />)}</div>
+      <div className="section-header more-h"><span>{t('more.all')}</span></div>
+      <div className="more-grid all">{mods.map((id) => <MiniTile key={id} id={id} editing={editing} />)}</div>
+      <div className="section-footer more-f">{t('more.oftenHint')}</div>
       <div className="section">
         <div className="list">
           <button className="row tap with-icon" onClick={() => nav.settings()}>

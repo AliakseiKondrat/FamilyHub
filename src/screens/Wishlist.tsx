@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { base, other, update, useApp, visible } from '../store'
 import { moduleLabel, useT, type TKey } from '../i18n'
+import { useAdd } from '../nav'
 import {
   Empty, EmojiField, GlassButton, Marks, Row, Screen, Section, Segmented, Sheet, TextRow, ToggleRow, VisibilityFields, haptic, toast,
 } from '../ui'
@@ -31,6 +32,7 @@ export default function Wishlist({ back }: { back?: boolean }) {
   const [tab, setTab] = useState<'gift' | 'dream'>('gift')
   const [whose, setWhose] = useState<UserId>(s.me)
   const [edit, setEdit] = useState<Wish | null>(null)
+  useAdd('wishlist', () => setEdit(newWish()))
   const all = visible(s.wishes, s.me)
   useAutoCovers(all, (id, p) => update((st) => { const x = st.wishes.find((k) => k.id === id); if (x) Object.assign(x, fromPreview(x, p)) }))
 

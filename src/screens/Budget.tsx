@@ -1,7 +1,9 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { base, getState, other, update, useApp, visible } from '../store'
 import { moduleLabel, useT } from '../i18n'
-import { DateRow, GlassButton, Icon, Marks, Row, Screen, Section, Segmented, Sheet, Swipe, Switch, TextRow, VisibilityFields, emojiList, toast } from '../ui'
+import { DateRow, GlassButton, Icon, Marks, Row, Screen, Section, Segmented, Sheet, Swipe, Switch, TextRow, VisibilityFields, emojiList, haptic, toast } from '../ui'
+import { useAdd } from '../nav'
+import { monthStory } from '../lib/spending'
 import { award } from '../lib/game'
 import { diffDays, fmtDate, fmtMoney, fromISO, LOCALES, toISO, today } from '../lib/date'
 import { budgetColor, catEmoji, catTitle } from '../lib/cats'
@@ -92,6 +94,7 @@ export default function Budget({ back }: { back?: boolean }) {
   const money = (n: number) => fmtMoney(n, cur, s.lang)
   const filter = s.prefs.budgetFilter
   useEffect(() => { bookRecurring() }, [])
+  useAdd('budget', () => setEdit(newExpense(s)))
 
   const { spent, income, limit, list } = monthSpending(s, month, filter)
   const expenses = list.filter((e) => !e.income)
@@ -107,7 +110,9 @@ export default function Budget({ back }: { back?: boolean }) {
   const perDay = spent / Math.max(1, daysGone)
   const forecast = isCurrent ? perDay * daysInMonth : spent
   const lastMonth = toISO(new Date(first.getFullYear(), first.getMonth() - 1, 1)).slice(0, 7)
-  const prevSpent = monthSpending(s, lastMonth, filter).spent
+  const before = monthSpending(s, lastMonth, filter)
+  const prevSpent = before.spent
+  const story = monthStory(list, before.list, month, today())
   const delta = prevSpent ? Math.round(((isCurrent ? forecast : spent) / prevSpent - 1) * 100) : null
 
   const sharedSpent = { a: 0, j: 0 }
@@ -159,6 +164,8 @@ export default function Budget({ back }: { back?: boolean }) {
         <div className="stat"><span>{t('vsLast')}</span><b style={{ color: delta == null ? undefined : delta > 0 ? 'var(--red)' : 'var(--green)' }}>{delta == null ? '—' : `${delta > 0 ? '+' : ''}${delta}%`}</b></div>
       </div>
 
+      {spent > 0 && <MonthStoryCard story={story} month={month} last={new Intl.DateTimeFormat(LOCALES[s.lang], { month: 'long' }).format(fromISO(lastMonth + '-01'))} money={money} />}
+
       <Section>
         <Row icon={bal === 0 ? '🤝' : '⚖️'}
           title={bal === 0 ? t('settled') : bal > 0
@@ -207,7 +214,7 @@ export default function Budget({ back }: { back?: boolean }) {
       </Section>
 
       {goals.length > 0 && (
-        <>
+        <div className="whole">
           <div className="section-header" style={{ padding: '6px 30px 8px' }}><span>🐷 {t('goals')}</span></div>
           <div className="goal-grid">
             {goals.map((g) => (
@@ -219,7 +226,7 @@ export default function Budget({ back }: { back?: boolean }) {
               </button>
             ))}
           </div>
-        </>
+        </div>
       )}
 
       <Section big header={`🔁 ${t('recurringT')}`} action={<button onClick={() => setRec({ ...base(s.me), title: '', amount: 0, category: 'subscriptions', paidBy: s.me, shared: true, day: 1, active: true })}>+ {t('add')}</button>}>
@@ -250,6 +257,40 @@ export default function Budget({ back }: { back?: boolean }) {
       {goal && <GoalSheet goal={goal} onClose={() => setGoal(null)} />}
       {rec && <RecurringSheet rec={rec} onClose={() => setRec(null)} />}
     </Screen>
+  )
+}
+
+/** The month week by week, and what it says in words. A tap on a week shows its sum. */
+function MonthStoryCard({ story, month, last, money }: { story: ReturnType<typeof monthStory>; month: string; last: string; money: (n: number) => string }) {
+  const s = useApp()
+  const t = useT()
+  const now = story.weeks.findIndex((w) => w.now)
+  const [pick, setPick] = useState<number | null>(null)
+  useEffect(() => setPick(null), [month])
+  const max = Math.max(...story.weeks.map((w) => w.sum), 1)
+  const sel = pick ?? (now >= 0 ? now : story.week?.index ?? 0)
+  const w = story.weeks[sel]
+  const cat = (c: string) => catTitle(s, 'budget', c).toLowerCase()
+  const lines = [
+    story.week && (now >= 0
+      ? story.week.verdict === 'more' ? t('bs.weekMore', { x: cat(story.week.cat ?? story.top!.cat) }) : story.week.verdict === 'less' ? t('bs.weekLess') : t('bs.weekSame')
+      : story.week.verdict === 'more' ? t('bs.peak', { a: story.weeks[story.week.index].from, b: story.weeks[story.week.index].to, x: cat(story.week.cat ?? story.top!.cat) }) : t('bs.even')),
+    story.month && (story.month.verdict === 'calmer' ? t('bs.calmer', { m: last, n: story.month.pct }) : story.month.verdict === 'busier' ? t('bs.busier', { m: last, n: story.month.pct }) : t('bs.sameMonth', { m: last })),
+    story.top && t('bs.top', { x: cat(story.top.cat), sum: money(Math.round(story.top.sum)) }),
+  ].filter(Boolean)
+  return (
+    <Section big header={t('bs.title')} className="story-card">
+      <div className="story-bars" role="group" aria-label={t('bs.title')}>
+        {story.weeks.map((x, i) => (
+          <button key={i} className={(i === sel ? 'on' : '') + (x.future ? ' future' : '')} aria-pressed={i === sel} aria-label={`${x.from}–${x.to}: ${money(Math.round(x.sum))}`}
+            onClick={() => { haptic('select'); setPick(i) }}>
+            <i style={{ height: `${Math.max(3, (x.sum / max) * 100)}%` }} /><small>{x.from}–{x.to}</small>
+          </button>
+        ))}
+      </div>
+      <div className="story-sum"><b className="money">{money(Math.round(w.sum))}</b><span>{t('bs.days', { a: w.from, b: w.to })}{w.now ? ` · ${t('bs.thisWeek')}` : ''}</span></div>
+      <div className="story-text">{lines.map((x, i) => <p key={i}>{x}</p>)}</div>
+    </Section>
   )
 }
 

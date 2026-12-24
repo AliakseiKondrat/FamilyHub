@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { safeUrl } from '../lib/link'
 import { base, getState, other, update, useApp, visible } from '../store'
-import { moduleLabel, useT } from '../i18n'
-import { Avatar, Empty, GlassButton, Icon, Row, Screen, Section, Sheet, TextRow, VisibilityFields, toast } from '../ui'
-import type { Track, UserId } from '../types'
+import { moduleLabel, useT, type TKey } from '../i18n'
+import { useAdd } from '../nav'
+import { Avatar, Empty, GlassButton, Icon, Row, Screen, Section, Sheet, Swipe, TextRow, VisibilityFields, haptic, toast } from '../ui'
+import type { Track, TrackMoment, UserId } from '../types'
 import { API_BASE } from '../lib/widget'
 import { CoverBox, CoverPicker, useCoverUrl } from '../cover'
 
@@ -38,18 +39,38 @@ const audio = typeof Audio !== 'undefined' ? new Audio() : undefined
 const pl = new Set<() => void>()
 const setPs = (p: Partial<PlayerState>) => { ps = { ...ps, ...p }; pl.forEach((l) => l()) }
 audio?.addEventListener('timeupdate', () => setPs({ progress: audio.duration ? audio.currentTime / audio.duration : 0 }))
-audio?.addEventListener('ended', () => setPs({ playing: false, progress: 0 }))
+/** What plays after the current song («one after another»). */
+let queue: Track[] = []
+audio?.addEventListener('ended', () => {
+  const next = queue.shift()
+  if (next) player.start(next); else setPs({ playing: false, progress: 0 })
+})
 audio?.addEventListener('pause', () => setPs({ playing: false }))
 audio?.addEventListener('play', () => setPs({ playing: true }))
 export const player = {
   toggle(t: Track) {
     if (!audio || !t.preview) return
-    if (ps.track?.id === t.id) { if (audio.paused) audio.play(); else audio.pause(); return }
+    if (ps.track?.id === t.id) { if (audio.paused) audio.play().catch(() => {}); else audio.pause(); return }
+    queue = []
+    player.start(t)
+  },
+  start(t: Track) {
+    if (!audio || !t.preview) return
     audio.src = t.preview
     setPs({ track: t, progress: 0 })
     audio.play().catch(() => {})
   },
-  stop() { audio?.pause(); setPs({ track: undefined, playing: false, progress: 0 }) },
+  /** Everything that has a preview, one after another. */
+  all(list: Track[]) {
+    const l = list.filter((x) => x.preview)
+    if (!l.length) return 0
+    queue = l.slice(1)
+    player.start(l[0])
+    return l.length
+  },
+  next() { const n = queue.shift(); if (n) player.start(n) },
+  left: () => queue.length,
+  stop() { queue = []; audio?.pause(); setPs({ track: undefined, playing: false, progress: 0 }) },
 }
 export const usePlayer = () => useSyncExternalStore((l) => { pl.add(l); return () => { pl.delete(l) } }, () => ps)
 
@@ -86,9 +107,84 @@ export function MiniPlayer() {
         <span>{p.track.artist}</span>
       </div>
       <button className="mp-btn" onClick={() => player.toggle(p.track!)}>{p.playing ? '❚❚' : '▶︎'}</button>
+      {player.left() > 0 && <button className="mp-btn" aria-label="Next" onClick={() => player.next()}>⏭</button>}
       <button className="mp-btn" onClick={() => player.stop()}><Icon name="close" /></button>
       <i className="mp-progress" style={{ transform: `scaleX(${p.progress})` }} />
     </div>
+  )
+}
+
+/* ---------- Songs we send each other ---------- */
+export const MOMENTS: [TrackMoment, string][] = [['now', '▶️'], ['morning', '🌅'], ['road', '🚗'], ['evening', '🌙'], ['think', '💭']]
+const sentAt = (x: Track) => x.sentAt ?? x.createdAt
+const senderOf = (x: Track) => x.sentBy ?? x.createdBy
+const same = (x: Track) => `${x.title}|${x.artist}`.toLowerCase()
+/** The song on top: the newest one the partner sent; until there is one, the newest I sent. */
+export function songForMe(list: Track[], me: UserId): Track | undefined {
+  const l = [...list].sort((a, b) => sentAt(b).localeCompare(sentAt(a)))
+  return l.find((x) => senderOf(x) !== me) ?? l.find((x) => x.sentAt) ?? l[0]
+}
+/** Our playlist: every song once, however many times it was sent; the hearts of its copies add up. */
+export function playlistOf(list: Track[]): Track[] {
+  const m = new Map<string, Track>()
+  for (const x of [...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt))) {
+    const y = m.get(same(x))
+    m.set(same(x), y ? { ...y, likes: [...new Set([...y.likes, ...x.likes])], artwork: y.artwork || x.artwork, preview: y.preview || x.preview } : x)
+  }
+  return [...m.values()]
+}
+/** A heart goes to every copy of the song. */
+const toggleLike = (track: Track) => { haptic('select'); update((st) => {
+  const l = st.music.filter((x) => same(x) === same(track)), on = l.some((x) => x.likes.includes(st.me))
+  for (const x of l) x.likes = on ? x.likes.filter((u) => u !== st.me) : [...new Set([...x.likes, st.me])]
+}) }
+
+/** Send a song to the partner: which one, when to listen, and a few words. */
+function SendSheet({ replyTo, start, onClose }: { replyTo?: Track; start?: Track; onClose: () => void }) {
+  const s = useApp()
+  const t = useT()
+  const [track, setTrack] = useState<Track | undefined>(start)
+  const [q, setQ] = useState('')
+  const [found, setFound] = useState<Track[]>([])
+  const [busy, setBusy] = useState(false)
+  const [moment, setMoment] = useState<TrackMoment>('now')
+  const [note, setNote] = useState('')
+  const timer = useRef<ReturnType<typeof setTimeout>>()
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const partner = s.users[other(s.me)].name
+  const ours = playlistOf(visible(s.music, s.me)).filter((x) => !q.trim() || `${x.title} ${x.artist}`.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 8)
+  const look = (v: string) => {
+    setQ(v)
+    clearTimeout(timer.current)
+    if (!v.trim()) { setFound([]); return }
+    timer.current = setTimeout(async () => {
+      setBusy(true)
+      if (isMusicLink(v.trim())) { const x = await fromLink(s.me, v.trim()); if (x) setTrack(x) } else setFound((await searchSongs(v.trim()).catch(() => [])).slice(0, 8).map((x) => fromItunes(s.me, x)))
+      setBusy(false)
+    }, 350)
+  }
+  const send = () => {
+    if (!track) return
+    const x: Track = { ...track, ...base(s.me), likes: track.likes ?? [], note: note.trim() || undefined, moment, sentAt: new Date().toISOString(), sentBy: s.me, replyTo: replyTo?.id, surpriseFor: undefined, privateTo: undefined }
+    update((st) => { st.music.unshift(x) })
+    haptic('reward')
+    toast(t('mu.sent', { name: partner }), { label: t('undo'), onClick: () => update((st) => { st.music = st.music.filter((y) => y.id !== x.id) }) }, 4500)
+  }
+  const pick = (x: Track) => <Row key={x.id} left={<Cover track={x} size={44} radius={10} />} title={x.title} sub={x.artist} chevron onClick={() => { haptic('select'); setTrack(x) }} />
+  return (
+    <Sheet title={replyTo ? t('mu.reply') : t('mu.send', { name: partner })} onClose={onClose} onDone={send} doneDisabled={!track}>
+      {track ? <>
+        <Section><Row left={<Cover track={track} size={56} radius={12} />} title={track.title} sub={track.artist} right={<button className="chip" onClick={() => setTrack(undefined)}>{t('mu.change')}</button>} /></Section>
+        <div className="section-header" style={{ padding: '0 30px 8px' }}>{t('mu.when')}</div>
+        <div className="chips-wrap" style={{ margin: '0 0 14px' }}>{MOMENTS.map(([m, e]) => <button key={m} className={'chip' + (moment === m ? ' on' : '')} aria-pressed={moment === m} onClick={() => { haptic('select'); setMoment(m) }}>{e} {t(`mu.m.${m}` as TKey)}</button>)}</div>
+        <Section><TextRow value={note} onChange={setNote} placeholder={t('mu.words')} multiline /></Section>
+        <div className="wide-btn"><button onClick={() => { send(); onClose() }}>🎧 {t('mu.send', { name: partner })}</button></div>
+      </> : <>
+        <Section><TextRow value={q} onChange={look} placeholder={`🔎 ${t('music.search')}`} autoFocus /></Section>
+        {ours.length > 0 && <Section header={t('mu.ours')}>{ours.map(pick)}</Section>}
+        {(found.length > 0 || busy) && <Section header={busy ? '…' : t('results')}>{found.map(pick)}</Section>}
+      </>}
+    </Sheet>
   )
 }
 
@@ -104,9 +200,15 @@ export default function Music({ back }: { back?: boolean }) {
   const [manual, setManual] = useState<Track | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>()
 
+  const [send, setSend] = useState<{ replyTo?: Track; start?: Track } | null>(null)
+  useAdd('music', () => setSend({}))
   const all = visible(s.music, s.me)
-  const list = all.filter((x) => filter === 'all' || (filter === 'fav' ? x.likes.includes(s.me) : x.createdBy === filter))
-  const featured = all[0]
+  const playlist = playlistOf(all)
+  const list = playlist.filter((x) => filter === 'all' || (filter === 'fav' ? x.likes.includes(s.me) : x.createdBy === filter))
+  const featured = songForMe(all, s.me)
+  const mine = !!featured && senderOf(featured) === s.me
+  const partner = s.users[other(s.me)]
+  const playing = usePlayer()
   const featuredArt = useCoverUrl(featured?.artwork)
 
   // Fill in covers for tracks added by hand (once per track).
@@ -151,22 +253,29 @@ export default function Music({ back }: { back?: boolean }) {
     setResults(null)
   }
 
-  const counts = { a: all.filter((x) => x.createdBy === 'a').length, j: all.filter((x) => x.createdBy === 'j').length }
+  const counts = { a: playlist.filter((x) => x.createdBy === 'a').length, j: playlist.filter((x) => x.createdBy === 'j').length }
 
   return (
     <Screen title={moduleLabel(s, 'music').title} accent="music" back={back} auraImage={featuredArt}
       right={<GlassButton icon="plus" label={t('addManually')} onClick={() => setManual({ ...base(s.me), title: '', artist: '', likes: [] })} />}
       hero={featured && (
-        <div className="music-hero" role="button" tabIndex={0} onClick={() => setOpen(featured)}>
-          <Cover track={featured} size={112} />
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div className="hero-lbl">{t('latest')} · {t('fromName', { name: s.users[featured.createdBy].name })}</div>
-            <div className="mh-title">{featured.title}</div>
-            <div className="hero-sub" style={{ marginTop: 2 }}>{featured.artist}</div>
-            <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-              <PlayButton track={featured} />
-              <LikeButton track={featured} />
-            </div>
+        <div className="song-card">
+          <button className="song-main" onClick={() => setOpen(featured)}>
+            <Cover track={featured} size={112} />
+            <span className="song-text">
+              <small>{mine ? t('mu.fromMe', { name: partner.name }) : t('mu.forYou', { name: s.users[senderOf(featured)].name })}</small>
+              <b>{featured.title}</b>
+              <span>{featured.artist}</span>
+              {featured.moment && <em>{MOMENTS.find((m) => m[0] === featured.moment)?.[1]} {t(`mu.m.${featured.moment}` as TKey)}</em>}
+            </span>
+          </button>
+          {featured.note && <p className="song-note">{featured.note}</p>}
+          <div className="step-btns">
+            {featured.preview
+              ? <button className="step-btn go" onClick={() => player.toggle(featured)}>{playing.playing && playing.track?.id === featured.id ? `❚❚ ${t('mu.pause')}` : `▶︎ ${t('mu.listen')}`}</button>
+              : <button className="step-btn go" onClick={() => setOpen(featured)}>▶︎ {t('mu.listen')}</button>}
+            <button className={'step-btn round' + (featured.likes.includes(s.me) ? ' on' : '')} aria-label={t('favorites')} aria-pressed={featured.likes.includes(s.me)} onClick={() => toggleLike(featured)}>{featured.likes.includes(s.me) ? '❤️' : '🤍'}</button>
+            <button className="step-btn" onClick={() => setSend(mine ? {} : { replyTo: featured })}>🎧 {mine ? t('mu.sendMore') : t('mu.reply')}</button>
           </div>
         </div>
       )}
@@ -205,28 +314,25 @@ export default function Music({ back }: { back?: boolean }) {
         </Section>
       )}
 
-      {!results && list.length === 0 && <Empty emoji="🎧" text={t('empty')} />}
+      {!results && !playlist.length && <><Empty emoji="🎧" text={t('mu.empty', { name: partner.name })} /><div className="wide-btn"><button onClick={() => setSend({})}>🎧 {t('mu.send', { name: partner.name })}</button></div></>}
+      {!results && playlist.length > 0 && !list.length && <Empty emoji="🎧" text={t('empty')} />}
       {!results && list.length > 0 && (
-        <div className="track-grid">
+        <Section big header={`${t('mu.playlist')} · ${list.length}`} action={list.some((x) => x.preview) ? <button onClick={() => { haptic('tap'); player.all(list) }}>▶︎ {t('mu.playAll')}</button> : undefined} className="playlist">
           {list.map((x) => (
-            <div key={x.id} className="track-card" role="button" tabIndex={0} onClick={() => setOpen(x)}>
-              <div className="tc-cover">
-                <Cover track={x} />
-                <div className="tc-play"><PlayButton track={x} /></div>
-                {(x.service === 'spotify' || x.service === 'youtube') && <span className={`svc svc-${x.service}`} style={{ position: 'absolute', left: 8, top: 8 }}>{x.service === 'spotify' ? '●' : '▶'}</span>}
-              </div>
-              <div className="tc-title">{x.title}</div>
-              <div className="tc-sub">
-                <Avatar who={x.createdBy} />
-                <span>{x.artist}</span>
-                {x.likes.length > 0 && <span className="tc-likes">❤️{x.likes.length > 1 ? x.likes.length : ''}</span>}
-              </div>
-            </div>
+            <Swipe key={x.id} onDelete={() => update((st) => { st.music = st.music.filter((m) => same(m) !== same(x)) })}>
+              <Row left={<div className="pl-cover"><Cover track={x} size={48} radius={10} />{x.preview && <button aria-label={`${t('mu.listen')}: ${x.title}`} onClick={(e) => { e.stopPropagation(); player.toggle(x) }}>{playing.playing && playing.track?.id === x.id ? '❚❚' : '▶︎'}</button>}</div>}
+                title={x.title} sub={<><Avatar who={x.createdBy} /><span>{x.artist}</span></>}
+                right={<button className="hearts" aria-label={`${t('favorites')}: ${x.title}`} aria-pressed={x.likes.includes(s.me)} onClick={(e) => { e.stopPropagation(); toggleLike(x) }}>
+                  {x.likes.includes(other(s.me)) && <span title={partner.name}>❤️</span>}<span>{x.likes.includes(s.me) ? '❤️' : '🤍'}</span>
+                </button>}
+                onClick={() => setOpen(x)} />
+            </Swipe>
           ))}
-        </div>
+        </Section>
       )}
 
-      {open && <TrackSheet track={open} onClose={() => setOpen(null)} />}
+      {open && <TrackSheet track={open} onClose={() => setOpen(null)} onSend={(x) => { setOpen(null); setSend({ start: x }) }} />}
+      {send && <SendSheet {...send} onClose={() => setSend(null)} />}
       {manual && <ManualSheet track={manual} onClose={() => setManual(null)} />}
     </Screen>
   )
@@ -238,13 +344,13 @@ function LikeButton({ track }: { track: Track }) {
   const on = live.likes.includes(s.me)
   return (
     <button className={'play-btn lg on-accent like' + (on ? ' on' : '')} aria-label="Like"
-      onClick={(e) => { e.stopPropagation(); update((st) => { const m = st.music.find((x) => x.id === track.id)!; m.likes = on ? m.likes.filter((u) => u !== st.me) : [...m.likes, st.me] }) }}>
+      onClick={(e) => { e.stopPropagation(); toggleLike(live) }}>
       <span>{on ? '❤️' : '🤍'}</span>
     </button>
   )
 }
 
-function TrackSheet({ track, onClose }: { track: Track; onClose: () => void }) {
+function TrackSheet({ track, onClose, onSend }: { track: Track; onClose: () => void; onSend: (x: Track) => void }) {
   const s = useApp()
   const t = useT()
   const live = s.music.find((m) => m.id === track.id) ?? track
@@ -283,6 +389,7 @@ function TrackSheet({ track, onClose }: { track: Track; onClose: () => void }) {
           </a>
         </div>
       )}
+      <div className="wide-btn soft"><button onClick={() => onSend(live)}>🎧 {t('mu.send', { name: s.users[other(s.me)].name })}</button></div>
       <CoverPicker compact auto={false} id={live.id} url={live.url} cover={live.artwork} title={live.title}
         onChange={(p) => { if ('cover' in p) update((st) => { const m = st.music.find((x) => x.id === live.id); if (m) m.artwork = p.cover ?? '' }) }} />
       <Section header={t('listenOn')}>
@@ -297,7 +404,7 @@ function TrackSheet({ track, onClose }: { track: Track; onClose: () => void }) {
       <Section header={t('comment')} footer={`${s.users[live.createdBy].emoji} ${t('fromName', { name: s.users[live.createdBy].name })}${live.likes.includes(other(live.createdBy)) ? ` · ❤️ ${partner.name}` : ''}`}>
         <TextRow value={note} onChange={setNote} placeholder={t('comment')} multiline />
       </Section>
-      {live.createdBy === s.me && (
+      {(
         <Section>
           <button className="row tap destructive" onClick={() => { update((st) => { st.music = st.music.filter((m) => m.id !== live.id) }); onClose() }}>{t('delete')}</button>
         </Section>

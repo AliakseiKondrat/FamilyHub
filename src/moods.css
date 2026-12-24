@@ -13,7 +13,7 @@
 [data-mood='calm'] .sheet:not(.closing) { animation-name: calm-sheet; }
 [data-mood='calm'] :is(.card, .banner, .chip, .glass-btn, .tab, .poster, .goal, .more-item, .recipe-card, .track-card, .wish-card):active { transform: none; opacity: 0.62; }
 [data-mood='calm'] .check.on, [data-mood='calm'] .tab-lens > i.squish { animation: none; }
-[data-mood='calm'] :is(.mascot-emoji, .tree-emoji, .frame-deco) { animation-duration: 7s; }
+[data-mood='calm'] :is(.mascot-emoji, .frame-deco) { animation-duration: 7s; }
 @keyframes calm-in { from { opacity: 0; transform: translateX(14px); } }
 @keyframes calm-out { to { opacity: 0; transform: translateX(14px); } }
 @keyframes calm-sheet { from { opacity: 0; transform: translateY(28px); } }

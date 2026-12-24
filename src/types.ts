@@ -6,7 +6,7 @@ export type Theme = 'auto' | 'light' | 'dark'
 
 export type ModuleId =
   | 'today' | 'groceries' | 'tasks' | 'calendar' | 'budget' | 'watch' | 'recipes' | 'music'
-  | 'pet' | 'home' | 'travel' | 'dates' | 'inbox' | 'archive' | 'photos' | 'cycle' | 'wishlist' | 'us' | 'lists'
+  | 'pet' | 'travel' | 'dates' | 'inbox' | 'cycle' | 'wishlist' | 'us' | 'couple' | 'lists'
 
 /** Fields every record carries: author plus the two visibility rules (surprise, private). */
 export interface Base {
@@ -38,6 +38,8 @@ export interface Task extends Base {
   remindBefore?: number
   /** Where at home: kitchen, bathroom… */
   room?: string
+  /** How urgent, as in Apple Reminders: ! low, !! medium, !!! high. */
+  priority?: 1 | 2 | 3
 }
 
 export interface CalEvent extends Base {
@@ -97,7 +99,12 @@ export interface Track extends Base {
   album?: string; note?: string; likes: UserId[]
   /** Where the link points (Spotify / YouTube) and its embeddable player. */
   service?: 'spotify' | 'youtube' | 'apple'; embed?: string
+  /** Sent to the partner with a moment to listen to it («this evening», «on the way home»). */
+  moment?: TrackMoment; sentAt?: string; sentBy?: UserId
+  /** An answer to the partner's song. */
+  replyTo?: string
 }
+export type TrackMoment = 'now' | 'morning' | 'road' | 'evening' | 'think'
 
 export interface Recipe extends Base {
   title: string; url?: string; tags: string[]; ingredients: string[]; someday: boolean
@@ -109,13 +116,18 @@ export interface Recipe extends Base {
   /** Each time we cooked it: stars, what to change next time, cook it again? */
   cooks?: Cook[]
 }
+/** What we are having on a day: a recipe of ours or just words. */
+export interface Meal extends Base { date: string; title: string; recipeId?: string }
+/** Our own word for a product: «фрытки» = замороженная картошка фри, and the shelf it lives on. */
+export interface Term extends Base { word: string; meaning: string; category?: string }
 export interface Cook { id: string; date: string; by: UserId; rating?: number; note?: string; again?: boolean }
 
 export type PetKind = 'vaccine' | 'parasite' | 'vet' | 'groom' | 'other'
 export interface PetRecord extends Base { kind: PetKind; title: string; date: string; nextDue?: string; notes?: string }
 export interface Weight { id: string; date: string; kg: number }
 
-export type NoteModule = 'home' | 'inbox' | 'archive' | 'dates' | 'lists'
+/** 'home' and 'archive' are sections that are gone: what was saved there shows in «Do later». */
+export type NoteModule = 'home' | 'inbox' | 'archive' | 'dates' | 'lists' | 'dream'
 /** One line of a list in the Lists section. */
 export interface ListItem { id: string; text: string; done?: boolean; by?: UserId }
 export interface Note extends Base {
@@ -134,7 +146,11 @@ export interface Note extends Base {
 export interface Visit { id: string; date: string; by: UserId; rating?: number; review?: string; again?: boolean }
 
 export interface Check { id: string; title: string; done: boolean; who?: Who }
-export interface PlanItem { id: string; date: string; time?: string; title: string }
+export interface PlanItem {
+  id: string; date: string; time?: string; title: string
+  /** Where to go, what to remember, and which ticket of the trip belongs to it. */
+  address?: string; notes?: string; docId?: string; emoji?: string
+}
 export interface DocLink { id: string; title: string; url: string; cover?: string; site?: string }
 export interface Trip extends Base {
   title: string; destination: string; start: string; end: string; notes?: string
@@ -175,6 +191,8 @@ export interface LoveNote extends Base {
   text: string; card: string; to: UserId
   /** When it reaches the partner (ISO date-time); 'random' picks a moment in the next day or two. */
   deliverAt: string; mode: 'now' | 'random' | 'time'
+  /** A photo of ours sent along («remember this day?»). */
+  photo?: string
   /** The partner opened it / answered it. */
   seenAt?: string; reply?: string
 }
@@ -196,7 +214,7 @@ export interface BlindSecret extends Base { dateId: string; place: string }
 /** One person's weekly check-in: six answers from 1 to 5 and a wish for next week (id checkin:<monday>:<role>). */
 export interface CheckIn extends Base { week: string; answers: number[]; note?: string }
 
-/** Something done together that feeds the couple's mascot and grows their tree (id = act:<kind>:<ref>, so it counts once). */
+/** Something done together that feeds the couple's mascot (id = act:<kind>:<ref>, so it counts once). */
 export interface Act {
   id: string; kind: 'quest' | 'task' | 'grocery' | 'recipe' | 'watch' | 'wish' | 'date' | 'trip' | 'photo' | 'music'
     | 'goal' | 'event' | 'checkin' | 'note' | 'blind' | 'taps'
@@ -209,12 +227,11 @@ export interface Act {
 /** How someone feels today (1 hard … 5 great); a new entry replaces the earlier one of the day. */
 export interface Mood extends Base { date: string; value: number; note?: string }
 
-/** The couple's ritual: shared, so both phones show the same mascot and tree. */
+/** The couple's ritual: shared, so both phones show the same mascot. */
 export interface GameSettings {
   enabled: boolean
   /** The couple's mascot — a game creature, never to be confused with the real pet in the Pet section. */
   mascot: boolean
-  tree: boolean
   quests: boolean
   taps: boolean
   /** Tell the partner when I mark a hard mood. */
@@ -253,6 +270,9 @@ export interface ModuleSettings { title?: string; emoji?: string; hidden?: boole
 export interface Category { id: string; title?: string; emoji: string; hidden?: boolean; custom?: boolean }
 
 export type TodayBlock = 'ritual' | 'thought' | 'events' | 'tasks' | 'trip' | 'pet' | 'music' | 'memories' | 'dateIdea' | 'budget' | 'tomorrow'
+  | 'groceries' | 'dinner' | 'watch' | 'inbox' | 'focus' | 'line'
+/** The three numbers at the top of Today. */
+export type TodayStat = 'events' | 'tasks' | 'groceries' | 'spent' | 'trip' | 'together' | 'flame' | 'pet' | 'inbox' | 'watch' | 'cycle' | 'level'
 
 export interface Design {
   /** Per-section header gradient overrides (preset id). */
@@ -281,6 +301,7 @@ export interface Prefs {
   tabs: ModuleId[]
   todayActions: ModuleId[]
   todayBlocks: { id: TodayBlock; on: boolean }[]
+  todayStats: TodayStat[]
   weekStart: 1 | 0
   startTab: ModuleId
   swipeTabs: boolean
@@ -328,7 +349,7 @@ export interface Prefs {
   guidesSeen?: string[]
   /** The cycle line on Today folded behind an eye (not everyone wants it on screen every day). */
   hideCycle?: boolean
-  /** Which way each screen is shown (lib/views.ts); unset = as it has always been. */
+  /** Little choices a screen remembers (the open tab of Calendar, the folded quick add of Groceries…). */
   views?: Record<string, string>
   /** Show a screen's tips the first time it opens (default on). */
   guides?: boolean
@@ -365,6 +386,8 @@ export interface State {
   watch: WatchItem[]
   music: Track[]
   recipes: Recipe[]
+  meals: Meal[]
+  terms: Term[]
   petRecords: PetRecord[]
   weights: Weight[]
   notes: Note[]

@@ -36,8 +36,8 @@ const STEMS: Record<string, string[]> = {
 
 export function guessCategory(title: string) {
   const s = ' ' + title.toLowerCase() + ' '
-  // Pet first: "корм для собаки" should not land in pantry.
-  for (const cat of ['pet', 'household', ...GROCERY_CATS.filter((c) => c !== 'pet' && c !== 'household' && c !== 'other')]) {
+  // Pet first: "корм для собаки" should not land in pantry; "замороженная картошка" lives with the frozen things.
+  for (const cat of ['pet', 'household', 'frozen', ...GROCERY_CATS.filter((c) => !['pet', 'household', 'frozen', 'other'].includes(c))]) {
     if (STEMS[cat]?.some((stem) => s.includes(stem))) return cat
   }
   return 'other'

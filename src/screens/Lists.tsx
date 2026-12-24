@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { base, uid, update, useApp, visible } from '../store'
 import { moduleLabel, useT, type TKey } from '../i18n'
-import { Check, Empty, GlassButton, Row, Screen, Section, Sheet, TextRow, VisibilityFields, haptic, toast, undoToast } from '../ui'
+import { useAdd } from '../nav'
+import { Check, GlassButton, Row, Screen, Section, Sheet, Swipe, TextRow, VisibilityFields, haptic, toast, undoToast } from '../ui'
 import type { ListItem, Note } from '../types'
 
 /*
@@ -10,8 +11,11 @@ import type { ListItem, Note } from '../types'
  * with module 'lists', so they sync, search and stay private like any other note.
  */
 
-const TEMPLATES = ['books', 'travel', 'gifts', 'pack', 'films', 'dreams'] as const
-const TEMPLATE_EMOJI: Record<(typeof TEMPLATES)[number], string> = { books: '📚', travel: '🗺️', gifts: '🎁', pack: '🧳', films: '🎬', dreams: '🌠' }
+const TEMPLATES = ['books', 'travel', 'gifts', 'films', 'dreams'] as const
+const TEMPLATE_EMOJI: Record<(typeof TEMPLATES)[number], string> = { books: '📚', travel: '🗺️', gifts: '🎁', films: '🎬', dreams: '🌠' }
+
+/** Ready sets: a list with everything in it already, one tap away. The items are one text per language, separated by commas. */
+const SETS = [['vacation', '🏖️'], ['guests', '🥂'], ['cleaning', '🧹'], ['newyear', '🎄'], ['picnic', '🧺'], ['move', '📦']] as const
 
 const progressOf = (n: Note) => ({ done: (n.items ?? []).filter((i) => i.done).length, all: (n.items ?? []).length })
 
@@ -20,6 +24,15 @@ export default function Lists({ back }: { back?: boolean }) {
   const t = useT()
   const [open, setOpen] = useState<Note | null>(null)
   const lists = visible(s.notes, s.me).filter((n) => n.module === 'lists')
+  useAdd('lists', () => setOpen({ ...base(s.me), module: 'lists', title: '', items: [] }))
+  const setOf = (k: string) => t(`ls.set.${k}.items` as TKey).split(',').map((x) => x.trim()).filter(Boolean)
+  const fromSet = (k: string, emoji: string) => {
+    const n: Note = { ...base(s.me), module: 'lists', title: t(`ls.set.${k}` as TKey), emoji, items: setOf(k).map((text) => ({ id: uid(), text })) }
+    update((st) => { st.notes.unshift(n) })
+    haptic('done')
+    toast(t('ls.setMade', { x: n.title }), { label: t('undo'), onClick: () => { setOpen(null); update((st) => { st.notes = st.notes.filter((x) => x.id !== n.id) }) } }, 4500)
+    setOpen(n)
+  }
   const create = (title: string, emoji?: string) => {
     const n: Note = { ...base(s.me), module: 'lists', title, emoji, items: [] }
     update((st) => { st.notes.unshift(n) })
@@ -28,21 +41,25 @@ export default function Lists({ back }: { back?: boolean }) {
   return (
     <Screen title={moduleLabel(s, 'lists').title} back={back} accent="lists"
       right={<GlassButton icon="plus" label={t('add')} onClick={() => setOpen({ ...base(s.me), module: 'lists', title: '', items: [] })} />}>
-      {lists.length === 0 && <Empty emoji="📝" text={t('ls.empty')} />}
       {lists.length > 0 && (
-        <Section>
+        <Section header={t('ls.mine')}>
           {lists.map((n) => {
             const p = progressOf(n)
             return (
-              <Row key={n.id} icon={n.emoji ?? '📝'} title={n.title} chevron onClick={() => setOpen(n)}
+              <Swipe key={n.id} onDelete={() => update((st) => { st.notes = st.notes.filter((x) => x.id !== n.id) })}><Row icon={n.emoji ?? '📝'} title={n.title} chevron onClick={() => setOpen(n)}
                 sub={<>
                   <span>{p.all ? t('ls.progress', { done: p.done, all: p.all }) : t('ls.noItems')}</span>
                   {p.all > 0 && <span className="col-bar" style={{ margin: '6px 0 0' }}><i style={{ width: `${(p.done / p.all) * 100}%` }} /></span>}
-                </>} />
+                </>} /></Swipe>
             )
           })}
         </Section>
       )}
+      <div className="section-header sets-h"><span>{t('ls.sets')}</span></div>
+      <div className="pick-grid sets">
+        {SETS.map(([k, e]) => <button key={k} className="pick-tile" onClick={() => fromSet(k, e)}><b>{e}</b><span>{t(`ls.set.${k}` as TKey)}</span><small>{t('ls.nItems', { n: setOf(k).length })}</small></button>)}
+        <button className="pick-tile" onClick={() => setOpen({ ...base(s.me), module: 'lists', title: '', items: [] })}><b>＋</b><span>{t('ls.own')}</span></button>
+      </div>
       <Section header={t('ls.ideas')} footer={t('ls.ideasHint')}>
         <div className="chips-wrap">
           {TEMPLATES.map((k) => (

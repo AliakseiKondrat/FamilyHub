@@ -15,7 +15,7 @@ export function blankState(): State {
     users: { a: { name: '', emoji: '🙂' }, j: { name: '', emoji: '😊' } },
     pet: { name: '', emoji: '🐶' },
     budgets: {},
-    groceries: [], tasks: [], events: [], expenses: [], watch: [], recipes: [], music: [], recurring: [], goals: [], statuses: [], wishes: [], wishClaims: [], acts: [], moods: [], loveNotes: [], checkins: [], blindDates: [], blindSecrets: [],
+    groceries: [], tasks: [], events: [], expenses: [], watch: [], recipes: [], meals: [], terms: [], music: [], recurring: [], goals: [], statuses: [], wishes: [], wishClaims: [], acts: [], moods: [], loveNotes: [], checkins: [], blindDates: [], blindSecrets: [],
     petRecords: [], weights: [], notes: [], trips: [], photos: [], periods: [],
   }
 }
@@ -95,6 +95,8 @@ export function demoState(): State {
         steps: ['Разомни творог вилкой, добавь яйца и сахар.', 'Всыпь муку и замеси мягкое тесто.', 'Сформируй шайбы и обваляй в муке.', 'Обжарь на среднем огне по 3–4 минуты с каждой стороны.', 'Подавай со сметаной.'] },
       { ...b('j'), title: 'Рамен с нуля', tags: ['ужин', 'долго'], ingredients: ['Свиные кости', 'Лапша', 'Яйца', 'Мисо'], someday: true, cooked: 0 },
     ],
+    meals: [{ ...b('j'), date: d(0), title: 'Сырники' }, { ...b('a'), date: d(2), title: 'Пицца' }],
+    terms: [{ ...b('j'), word: 'фрытки', meaning: 'замороженная картошка фри', category: 'frozen' }],
     petRecords: [
       { ...b('j'), kind: 'vaccine', title: 'Бешенство', date: addDays(t, -330), nextDue: d(35) },
       { ...b('a'), kind: 'parasite', title: 'Таблетка от клещей', date: d(-26), nextDue: d(4) },
@@ -106,15 +108,12 @@ export function demoState(): State {
       { id: 'w3', date: d(-60), kg: 11.9 }, { id: 'w4', date: d(-30), kg: 12.1 }, { id: 'w5', date: d(-2), kg: 12.0 },
     ],
     notes: [
-      { ...b('j'), module: 'home', title: 'Показания счётчиков', due: d(2), repeat: 'monthly', done: false },
-      { ...b('a'), module: 'home', title: 'Гарантия на стиралку до 03.2027', notes: 'Чек в архиве' },
       { ...b('a'), module: 'inbox', title: 'Классный плед', url: 'https://www.example.com/pled' },
       { ...b('j'), module: 'inbox', title: 'Посмотреть квартиры в Валенсии' },
       { ...b('a'), module: 'dates', title: 'Пикник на закате', tags: ['лето', 'бесплатно'] },
       { ...b('j'), module: 'dates', title: 'Мастер-класс по керамике', tags: ['вместе'], url: 'https://www.example.com/ceramics' },
       { ...b('a'), module: 'dates', title: 'Кино под открытым небом', tags: ['лето'], done: true },
-      { ...b('a', { privateTo: 'a' }), module: 'archive', title: 'Мои документы', notes: 'Только для меня' },
-      { ...b('j'), module: 'archive', title: 'Договор аренды', url: 'https://www.example.com/lease.pdf' },
+      { ...b('j'), module: 'lists', title: 'Гости в субботу', emoji: '🥂', items: [{ id: 'li1', text: 'Убрать в гостиной', done: true }, { id: 'li2', text: 'Купить лёд' }, { id: 'li3', text: 'Плейлист' }] },
     ],
     trips: [
       {

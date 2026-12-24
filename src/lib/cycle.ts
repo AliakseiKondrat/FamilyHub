@@ -48,3 +48,19 @@ export function cycleDay(s: State) {
   const last = lastStart(s)
   return last ? diffDays(today(), last) + 1 : undefined
 }
+
+/** Days of the next cycles only, a guess from the average: what a calendar shows paler than the logged ones. */
+export function forecastDays(s: State, cycles = 4): Set<string> {
+  const out = new Set<string>()
+  const last = lastStart(s)
+  if (!last) return out
+  const cyc = avgCycle(s)
+  for (let i = 1; i <= cycles; i++) for (let k = 0; k < s.periodLength; k++) out.add(addDays(last, cyc * i + k))
+  return out
+}
+
+/** How many days the expected start has passed by without anything logged (0 = in time). */
+export function lateBy(s: State, d = today()) {
+  const last = lastStart(s)
+  return last ? Math.max(0, diffDays(d, addDays(last, avgCycle(s)))) : 0
+}

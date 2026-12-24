@@ -1,13 +1,15 @@
-import { useState, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { safeUrl } from '../lib/link'
 import { base, uid, update, useApp, visible } from '../store'
 import { moduleLabel, useT, type TKey } from '../i18n'
-import { useNav } from '../nav'
+import { useAdd, useNav } from '../nav'
+import { countryName, countryOf, flagOf } from '../lib/countries'
 import {
-  Check, DateRow, Empty, GlassButton, Marks, QuickAdd, Row, Screen, Section, Segmented, Sheet, Swipe, TextRow, ToggleRow, VisibilityFields, haptic, Em, EmojiField,
+  Check, DateRow, Empty, GlassButton, Marks, QuickAdd, Row, Screen, Section, Segmented, Sheet, Swipe, TextRow, ToggleRow, VisibilityFields, haptic, Em, EmojiField, undoToast,
 } from '../ui'
-import { addDays, diffDays, fmtDate, fmtMoney, today } from '../lib/date'
-import type { DocLink, Expense, Trip, TripCost, Who } from '../types'
+import { addDays, diffDays, fmtDate, fmtMoney, fromISO, today } from '../lib/date'
+import { recordEmoji } from '../lib/emoji'
+import type { DocLink, Expense, Note, PlanItem, Trip, TripCost, Who } from '../types'
 import { currencyOf } from './Budget'
 
 const COST_CATS: TripCost['category'][] = ['tickets', 'transfer', 'stay', 'food', 'fun', 'other']
@@ -33,14 +35,107 @@ export default function Travel({ back }: { back?: boolean }) {
       detail={x.start > d ? t('inDays', { n: diffDays(x.start, d) }) : t(`tr.status.${tripStatus(x, d)}` as TKey)} />
   )
 
+  const blank = (title = ''): Trip => ({ ...base(s.me), title, destination: '', start: addDays(d, 30), end: addDays(d, 35), plan: [], packing: [], docs: [] })
+  useAdd('travel', () => setEdit(blank()))
+  const [dream, setDream] = useState<Note | null>(null)
+  const [land, setLand] = useState<string | null>(null)
+  const dreams = visible(s.notes, s.me).filter((n) => n.module === 'dream')
+  // Countries from the trips themselves: been there, going there; the rest is dreams.
+  const lands = new Map<string, Trip[]>()
+  for (const x of trips) { const c = countryOf(x.destination, x.title); if (c) lands.set(c, [...(lands.get(c) ?? []), x]) }
+  const beenThere = [...lands].filter(([, l]) => l.some((x) => x.start <= d)).length
+  const unknown = trips.filter((x) => !countryOf(x.destination, x.title))
+
   return (
     <Screen title={moduleLabel(s, 'travel').title} back={back} accent="travel"
-      right={<GlassButton icon="plus" label={t('newTrip')} onClick={() => setEdit({ ...base(s.me), title: '', destination: '', start: addDays(d, 30), end: addDays(d, 35), plan: [], packing: [], docs: [] })} />}>
-      {trips.length === 0 && <Empty emoji="🧳" text={t('empty')} />}
-      {upcoming.length > 0 && <Section big header={t('upcomingTrips')}>{upcoming.map(row)}</Section>}
+      right={<GlassButton icon="plus" label={t('newTrip')} onClick={() => setEdit(blank())} />}>
+      {trips.length === 0 && dreams.length === 0 && <Empty emoji="🧳" text={t('tr.empty')} />}
+      {upcoming[0] && <Countdown trip={upcoming[0]} />}
+      {upcoming.length > 1 && <Section big header={t('upcomingTrips')}>{upcoming.slice(1).map(row)}</Section>}
       {past.length > 0 && <Section big header={t('pastTrips')}>{past.map(row)}</Section>}
+      <div className="section lands">
+        <div className="section-header"><span>🗺️ {t('tr.map')}{beenThere ? ` · ${t('tr.beenN', { n: beenThere })}` : ''}</span><button onClick={() => setDream({ ...base(s.me), module: 'dream', title: '' })}>+ {t('tr.dream')}</button></div>
+        <div className="land-grid">
+          {[...lands].sort((a, b) => b[1][0].start.localeCompare(a[1][0].start)).map(([c, l]) => {
+            const been = l.some((x) => x.start <= d)
+            return (
+              <button key={c} className={'land' + (been ? ' been' : ' going')} onClick={() => (l.length === 1 ? nav.push({ trip: l[0].id }) : setLand(c))}>
+                <span>{flagOf(c)}</span><b>{countryName(c, s.lang)}</b><small>{been ? l.length > 1 ? t('tr.times', { n: l.length }) : l[0].start.slice(0, 4) : t('inDays', { n: diffDays(l[0].start, d) })}</small>
+              </button>
+            )
+          })}
+          {unknown.map((x) => (
+            <button key={x.id} className={'land' + (x.start <= d ? ' been' : ' going')} onClick={() => nav.push({ trip: x.id })}><span>{x.emoji || '📍'}</span><b>{x.destination || x.title}</b><small>{x.start.slice(0, 4)}</small></button>
+          ))}
+          {dreams.map((n) => {
+            const c = countryOf(n.title)
+            return <button key={n.id} className="land dream" onClick={() => setDream(n)}><span>{n.emoji || (c ? flagOf(c) : '💭')}</span><b>{n.title}</b><small>{t('tr.dreaming')}</small></button>
+          })}
+          <button className="land add" onClick={() => setDream({ ...base(s.me), module: 'dream', title: '' })}><span>＋</span><b>{t('tr.dreamAdd')}</b></button>
+        </div>
+      </div>
+      {land && <Sheet title={`${flagOf(land)} ${countryName(land, s.lang)}`} onClose={() => setLand(null)}>
+        <Section>{(lands.get(land) ?? []).map((x) => <Row key={x.id} icon={x.emoji || '✈️'} title={x.title} sub={`${fmtDate(x.start, s.lang)} – ${fmtDate(x.end, s.lang)}`} chevron onClick={() => { setLand(null); nav.push({ trip: x.id }) }} />)}</Section>
+      </Sheet>}
+      {dream && <DreamSheet note={dream} onClose={() => setDream(null)} onPlan={(n) => { setDream(null); setEdit({ ...blank(n.title), destination: n.title, notes: n.notes }) }} />}
       {edit && <TripEditor trip={edit} onClose={() => setEdit(null)} />}
     </Screen>
+  )
+}
+
+/** The nearest trip, large: how many days are left and what is still to be done before it. */
+function Countdown({ trip }: { trip: Trip }) {
+  const s = useApp()
+  const t = useT()
+  const nav = useNav()
+  const d = today()
+  const now = trip.start <= d
+  const left = diffDays(trip.start, d)
+  const all = diffDays(trip.end, trip.start) + 1, day = diffDays(d, trip.start) + 1
+  // The bar fills over the last two months before the trip, and then over the trip itself.
+  const pct = now ? (day / all) * 100 : Math.max(4, Math.min(100, (1 - left / 60) * 100))
+  const packed = trip.packing.filter((p) => p.done).length
+  const costs = trip.costs ?? []
+  const ready = (c: TripCost['category']) => { const l = costs.filter((x) => x.category === c); return l.length ? (l.every((x) => x.booked) ? 'yes' : 'part') : 'no' }
+  const tickets = ready('tickets') === 'no' && trip.docs.length ? 'yes' : ready('tickets'), stay = ready('stay')
+  const c = countryOf(trip.destination, trip.title)
+  const mark = (x: string) => (x === 'yes' ? `✓ ${t('tr.ready')}` : x === 'part' ? t('tr.notAll') : t('tr.notYet'))
+  return (
+    <div className="section">
+      <button className="list countdown" onClick={() => nav.push({ trip: trip.id })}>
+        <span className="cd-flag">{trip.emoji || (c ? flagOf(c) : '✈️')}</span>
+        <b className="cd-title">{trip.title} <Marks x={trip} /></b>
+        <span className="cd-dates">{fmtDate(trip.start, s.lang, { day: 'numeric', month: 'long' })} – {fmtDate(trip.end, s.lang, { day: 'numeric', month: 'long' })}</span>
+        <span className="cd-num"><b>{now ? day : left}</b><i>{now ? t('tr.dayOf', { n: all }) : t('tr.daysLeft', { n: left })}</i></span>
+        <span className="progress"><i style={{ width: `${pct}%`, '--c': 'var(--a1)' } as CSSProperties} /></span>
+        <span className="cd-checks">
+          <span>🧳 {t('packing')}<em>{trip.packing.length ? t('tr.ofN', { n: packed, all: trip.packing.length }) : t('tr.notYet')}</em></span>
+          <span>🎫 {t('tr.cat.tickets')}<em>{mark(tickets)}</em></span>
+          <span>🏨 {t('tr.cat.stay')}<em>{mark(stay)}</em></span>
+        </span>
+      </button>
+    </div>
+  )
+}
+
+/** A place we only dream about; one tap turns it into a real trip. */
+function DreamSheet({ note, onClose, onPlan }: { note: Note; onClose: () => void; onPlan: (n: Note) => void }) {
+  const s = useApp()
+  const t = useT()
+  const [v, setV] = useState(note)
+  const isNew = !s.notes.some((n) => n.id === note.id)
+  return (
+    <Sheet title={isNew ? t('tr.dreamAdd') : v.title} onClose={onClose} doneDisabled={!v.title.trim()}
+      onDone={() => update((st) => { const x = { ...v, title: v.title.trim() }; if (isNew) st.notes.unshift(x); else st.notes = st.notes.map((n) => (n.id === x.id ? x : n)) })}>
+      <Section>
+        <TextRow value={v.title} onChange={(title) => setV({ ...v, title })} placeholder={t('tr.dreamPh')} autoFocus={isNew} />
+        <TextRow value={v.notes ?? ''} onChange={(notes) => setV({ ...v, notes })} placeholder={t('notes')} multiline />
+      </Section>
+      {!isNew && <Section><button className="row tap accent" onClick={() => onPlan(v)}>✈️ {t('tr.plan')}</button></Section>}
+      <EmojiField value={v} onChange={setV} />
+      <VisibilityFields value={v} onChange={setV} />
+      {!isNew && <Section><button className="row tap destructive" onClick={() => { update((st) => { st.notes = st.notes.filter((n) => n.id !== v.id) }); onClose() }}>{t('delete')}</button></Section>}
+    </Sheet>
   )
 }
 
@@ -72,43 +167,89 @@ function TripEditor({ trip, onClose }: { trip: Trip; onClose: () => void }) {
   )
 }
 
+const nowTime = () => { const x = new Date(); return `${String(x.getHours()).padStart(2, '0')}:${String(x.getMinutes()).padStart(2, '0')}` }
+const planOf = (trip: Trip, day: string) => trip.plan.filter((p) => p.date === day).sort((a, b) => (a.time ?? '99').localeCompare(b.time ?? '99'))
+const change = (id: string) => (fn: (x: Trip) => void) => update((st) => { const x = st.trips.find((k) => k.id === id); if (x) fn(x) })
+const mapUrl = (trip: Trip, p: PlanItem) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.address || (trip.destination ? `${p.title}, ${trip.destination}` : p.title))}`
+
+/** An emoji typed at the beginning of a title. */
+const LEAD = /^\p{Extended_Pictographic}[\u{FE0F}\u{200D}\p{Extended_Pictographic}]*/u
+
 export function TripDetail({ id }: { id: string }) {
   const s = useApp()
   const t = useT()
+  const nav = useNav()
   const [tab, setTab] = useState<'plan' | 'packing' | 'money' | 'docs'>('plan')
   const [edit, setEdit] = useState(false)
-  const [planDate, setPlanDate] = useState<string | null>(null)
+  const [item, setItem] = useState<PlanItem | null>(null)
+  const [, tick] = useState(0)
+  // The next step changes by the clock.
+  useEffect(() => { const i = setInterval(() => tick((n) => n + 1), 30000); return () => clearInterval(i) }, [])
   const trip = s.trips.find((x) => x.id === id)
   if (!trip) return <Screen title="—" back accent="travel"><Empty emoji="🧳" text={t('empty')} /></Screen>
 
-  const mut = (fn: (x: Trip) => void) => update((st) => fn(st.trips.find((x) => x.id === id)!))
-  const days = Array.from({ length: diffDays(trip.end, trip.start) + 1 }, (_, i) => addDays(trip.start, i))
+  const mut = change(id)
   const packed = trip.packing.filter((p) => p.done).length
+  const d = today()
+  const status = tripStatus(trip, d)
+  // Before the trip its first day is shown, afterwards the last one.
+  const day = status === 'planned' ? trip.start : status === 'done' ? trip.end : d
+  const items = planOf(trip, day)
+  const now = nowTime()
+  const live = status === 'now'
+  const next = live ? items.find((p) => p.time && p.time >= now) ?? items.find((p) => !p.time) : items[0]
+  const rest = items.filter((p) => p !== next && (!live || !p.time || p.time >= now))
+  const past = live ? items.filter((p) => p !== next && p.time && p.time < now) : []
+  const tomorrow = live && day < trip.end ? planOf(trip, addDays(day, 1))[0] : undefined
+  const doc = next?.docId ? trip.docs.find((k) => k.id === next.docId) : undefined
+  const long = (x: string) => fmtDate(x, s.lang, { weekday: 'long', day: 'numeric', month: 'long' })
+  const dayNo = diffDays(day, trip.start) + 1, total = diffDays(trip.end, trip.start) + 1
 
   return (
-    <Screen title={trip.title} back accent="travel" right={<GlassButton label={t('edit')} onClick={() => setEdit(true)} />}
+    <Screen title={trip.title} back accent="travel" right={<><GlassButton label={t('edit')} onClick={() => setEdit(true)} />
+      {tab === 'plan' && <GlassButton icon="plus" label={t('add')} onClick={() => setItem({ id: uid(), date: day, title: '' })} />}</>}
       subtitle={`${trip.destination ? trip.destination + ' · ' : ''}${fmtDate(trip.start, s.lang, { day: 'numeric', month: 'long' })} – ${fmtDate(trip.end, s.lang, { day: 'numeric', month: 'long' })}`}
-      hero={trip.start > today() ? <><div className="hero-big">{diffDays(trip.start, today())}</div><div className="hero-sub">{t('inDays', { n: diffDays(trip.start, today()) })}</div></> : undefined}
       head={<Segmented value={tab} onChange={setTab} options={[
-        { value: 'plan', label: `🗓️ ${t('plan')}` },
+        { value: 'plan', label: `🗓️ ${live ? t('today') : t('plan')}` },
         { value: 'packing', label: `🧳 ${trip.packing.length ? `${packed}/${trip.packing.length}` : t('packing')}` },
         { value: 'money', label: `💶 ${t('tr.money')}` },
         { value: 'docs', label: `🎫 ${t('docs')}` },
       ]} />}>
 
-      {tab === 'plan' && days.map((day, i) => {
-        const items = trip.plan.filter((p) => p.date === day).sort((a, b) => (a.time ?? '').localeCompare(b.time ?? ''))
-        return (
-          <Section key={day} big header={`${i + 1}. ${fmtDate(day, s.lang, { weekday: 'short', day: 'numeric', month: 'short' })}`}
-            action={<span style={{ display: 'flex', gap: 12 }}>{items.length > 0 && <a href={routeUrl(trip, items.map((p) => p.title))} target="_blank" rel="noreferrer">🗺️ {t('tr.route')}</a>}<button onClick={() => setPlanDate(day)}>+ {t('add')}</button></span>}>
-            {items.map((p) => (
-              <Swipe key={p.id} onDelete={() => mut((x) => { x.plan = x.plan.filter((k) => k.id !== p.id) })}>
-                <Row left={<div className="time-col">{p.time ?? '·'}</div>} title={<><Em x={p} />{p.title}</>} />
-              </Swipe>
-            ))}
+      {tab === 'plan' && <>
+        <div className="tday-head">
+          <b>{live ? t('today') : status === 'planned' ? t('tr.firstDay') : t('tr.lastDay')}</b>
+          <span className="cap">{long(day)}</span>
+          <small>{status === 'planned' ? t('tr.daysTo', { n: diffDays(trip.start, d) }) : t('tr.dayN', { n: dayNo, all: total })}</small>
+        </div>
+        {next ? (
+          <div className="section">
+            <div className="list step-card">
+              <button className="step-main" onClick={() => setItem(next)} aria-label={`${t('edit')}: ${next.title}`}>
+                <span className="step-emoji">{recordEmoji(next) ?? next.title.match(LEAD)?.[0] ?? '📍'}</span>
+                <b>{next.title.replace(LEAD, '').trim() || next.title}</b>
+                <span>{[next.time, next.address].filter(Boolean).join(' · ') || t('tr.anyTime')}</span>
+                {next.notes && <p>{next.notes}</p>}
+              </button>
+              <div className="step-btns">
+                {doc ? <a className="step-btn go" href={safeUrl(doc.url)} target="_blank" rel="noreferrer">🎫 {t('tr.openTicket')}</a>
+                  : trip.docs.length > 0 && <button className="step-btn go" onClick={() => setTab('docs')}>🎫 {t('docs')}</button>}
+                <a className="step-btn" href={mapUrl(trip, next)} target="_blank" rel="noreferrer">📍 {t('tr.where')}</a>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <Section>
+            <Row icon={live && items.length ? '🌙' : '🌿'} title={live && items.length ? t('tr.dayDone') : t('tr.freeDay')} />
+            <button className="row tap accent" onClick={() => setItem({ id: uid(), date: day, title: '' })}>+ {t('tr.addStep')}</button>
           </Section>
-        )
-      })}
+        )}
+        {rest.length > 0 && <Section big header={t('tr.later')}>{rest.map((p) => <PlanRow key={p.id} trip={trip} item={p} onOpen={setItem} />)}</Section>}
+        {tomorrow && <Section big header={t('tomorrow')} action={<button onClick={() => nav.push({ trip: id, day: addDays(day, 1) })}>{t('all')}</button>}><PlanRow trip={trip} item={tomorrow} onOpen={setItem} /></Section>}
+        {past.length > 0 && <Section big header={t('tr.was')}>{past.map((p) => <PlanRow key={p.id} trip={trip} item={p} onOpen={setItem} dim />)}</Section>}
+        {trip.notes && <Section header={t('notes')}><div className="row thought">{trip.notes}</div></Section>}
+        <div className="wide-btn"><button onClick={() => nav.push({ trip: id, day: 'all' })}>🗓️ {t('tr.allDays')} · {total}</button></div>
+      </>}
 
       {tab === 'packing' && <>
         <QuickAdd placeholder={t('add') + '…'} onAdd={(title) => mut((x) => { x.packing.push({ id: uid(), title, done: false }) })} />
@@ -135,7 +276,68 @@ export function TripDetail({ id }: { id: string }) {
       {tab === 'docs' && <DocsTab trip={trip} onChange={mut} />}
 
       {edit && <TripEditor trip={trip} onClose={() => setEdit(false)} />}
-      {planDate && <PlanSheet date={planDate} onClose={() => setPlanDate(null)} onAdd={(title, time) => mut((x) => { x.plan.push({ id: uid(), date: planDate, title, time }) })} />}
+      {item && <PlanSheet trip={trip} item={item} onClose={() => setItem(null)} />}
+    </Screen>
+  )
+}
+
+function PlanRow({ trip, item, onOpen, dim }: { trip: Trip; item: PlanItem; onOpen: (p: PlanItem) => void; dim?: boolean }) {
+  return (
+    <Swipe onDelete={() => change(trip.id)((x) => { x.plan = x.plan.filter((k) => k.id !== item.id) })}>
+      <Row left={<div className="time-col">{item.time ?? '·'}</div>} title={<><Em x={item} />{item.title}</>} sub={item.address || undefined} dim={dim}
+        right={item.docId && trip.docs.some((k) => k.id === item.docId) ? <span aria-hidden>🎫</span> : undefined} chevron onClick={() => onOpen(item)} />
+    </Swipe>
+  )
+}
+
+/** All the days of a trip on one screen, three in a row; and one of them in detail. */
+export function TripDays({ id, day }: { id: string; day: string }) {
+  const s = useApp()
+  const t = useT()
+  const nav = useNav()
+  const [cur, setCur] = useState(day)
+  const [item, setItem] = useState<PlanItem | null>(null)
+  const trip = s.trips.find((x) => x.id === id)
+  if (!trip) return <Screen title="—" back accent="travel"><Empty emoji="🧳" text={t('empty')} /></Screen>
+  const d = today()
+  const days = Array.from({ length: diffDays(trip.end, trip.start) + 1 }, (_, i) => addDays(trip.start, i))
+  if (cur === 'all') {
+    // Things planned for days the trip no longer has must not disappear with them.
+    const lost = trip.plan.filter((p) => p.date < trip.start || p.date > trip.end)
+    return (
+      <Screen title={t('tr.allDays')} back accent="travel" subtitle={trip.title} right={<GlassButton icon="plus" label={t('add')} onClick={() => setItem({ id: uid(), date: d >= trip.start && d <= trip.end ? d : trip.start, title: '' })} />}>
+        <div className="tdays">
+          {days.map((x, i) => {
+            const items = planOf(trip, x)
+            return (
+              <button key={x} className={'tday' + (x === d ? ' now' : '') + (x < d ? ' past' : '')} onClick={() => nav.push({ trip: id, day: x })} aria-label={`${fmtDate(x, s.lang, { weekday: 'long', day: 'numeric', month: 'long' })}. ${items.map((p) => p.title).join(', ')}`}>
+                <span className="tday-no">{x === d ? t('today') : t('tr.day', { n: i + 1 })}</span>
+                <b>{fmtDate(x, s.lang, { day: 'numeric', month: 'short' })}</b>
+                <small className="cap">{fmtDate(x, s.lang, { weekday: 'short' })}</small>
+                <span className="tday-list">{items.slice(0, 3).map((p) => <i key={p.id}>{recordEmoji(p) ?? '•'} {p.title}</i>)}{items.length > 3 && <i>+{items.length - 3}</i>}{!items.length && <i className="none">{t('vw.focus.free').toLowerCase()}</i>}</span>
+              </button>
+            )
+          })}
+        </div>
+        {lost.length > 0 && <Section header={t('tr.lost')} footer={t('tr.lostHint')}>{lost.map((p) => <PlanRow key={p.id} trip={trip} item={p} onOpen={setItem} />)}</Section>}
+        {item && <PlanSheet trip={trip} item={item} onClose={() => setItem(null)} />}
+      </Screen>
+    )
+  }
+  const items = planOf(trip, cur), i = days.indexOf(cur)
+  return (
+    <Screen title={<span className="cap">{fmtDate(cur, s.lang, { weekday: 'long', day: 'numeric', month: 'long' })}</span>} back accent="travel" subtitle={`${trip.title}${i >= 0 ? ` · ${t('tr.dayN', { n: i + 1, all: days.length })}` : ''}`}
+      right={<GlassButton icon="plus" label={t('add')} onClick={() => setItem({ id: uid(), date: cur, title: '' })} />}
+      head={<div className="chips day-chips">{days.map((x) => <button key={x} className={'chip' + (x === cur ? ' on' : '')} aria-pressed={x === cur} aria-label={fmtDate(x, s.lang, { weekday: 'long', day: 'numeric', month: 'long' })}
+        ref={x === cur ? (el) => el?.scrollIntoView({ block: 'nearest', inline: 'center' }) : undefined} onClick={() => { haptic('select'); setCur(x) }}>{fromISO(x).getDate()}</button>)}</div>}>
+      {items.length > 0
+        ? <Section>{items.map((p) => <PlanRow key={p.id} trip={trip} item={p} onOpen={setItem} />)}</Section>
+        : <Empty emoji="🌿" text={t('tr.freeDay')} />}
+      <Section>
+        <button className="row tap accent" onClick={() => setItem({ id: uid(), date: cur, title: '' })}>+ {t('tr.addStep')}</button>
+        {items.length > 0 && <a className="row tap accent" href={routeUrl(trip, items.map((p) => p.address || p.title))} target="_blank" rel="noreferrer">🗺️ {t('tr.route')}</a>}
+      </Section>
+      {item && <PlanSheet trip={trip} item={item} onClose={() => setItem(null)} />}
     </Screen>
   )
 }
@@ -185,18 +387,38 @@ function DocSheet({ doc, onClose, onSave }: { doc: DocLink; onClose: () => void;
   )
 }
 
-function PlanSheet({ date, onClose, onAdd }: { date: string; onClose: () => void; onAdd: (title: string, time?: string) => void }) {
+/** One step of a day: what, when, where, which ticket. */
+function PlanSheet({ trip, item, onClose }: { trip: Trip; item: PlanItem; onClose: () => void }) {
   const s = useApp()
   const t = useT()
-  const [title, setTitle] = useState('')
-  const [time, setTime] = useState<string | undefined>()
+  const [v, setV] = useState(item)
+  const isNew = !trip.plan.some((p) => p.id === item.id)
+  const doc = trip.docs.find((k) => k.id === v.docId)
+  const save = () => change(trip.id)((x) => { const p = { ...v, title: v.title.trim(), address: v.address?.trim() || undefined, notes: v.notes?.trim() || undefined }; x.plan = isNew ? [...x.plan, p] : x.plan.map((k) => (k.id === p.id ? p : k)) })
   return (
-    <Sheet title={fmtDate(date, s.lang, { weekday: 'long', day: 'numeric', month: 'long' })} onClose={onClose}
-      doneDisabled={!title.trim()} onDone={() => onAdd(title.trim(), time)}>
+    <Sheet title={isNew ? t('tr.addStep') : v.title} onClose={onClose} doneDisabled={!v.title.trim()} onDone={save}>
       <Section>
-        <TextRow value={title} onChange={setTitle} placeholder={t('title')} autoFocus />
-        <DateRow label={t('time')} type="time" value={time} onChange={setTime} />
+        <TextRow value={v.title} onChange={(title) => setV({ ...v, title })} placeholder={t('title')} autoFocus={isNew} />
+        <TextRow value={v.address ?? ''} onChange={(address) => setV({ ...v, address })} placeholder={`📍 ${t('pl.address')}`} />
+        <TextRow value={v.notes ?? ''} onChange={(notes) => setV({ ...v, notes })} placeholder={t('notes')} multiline />
       </Section>
+      <Section footer={v.date < trip.start || v.date > trip.end ? t('tr.outside', { a: fmtDate(trip.start, s.lang), b: fmtDate(trip.end, s.lang) }) : undefined}>
+        <DateRow label={`📅 ${t('date')}`} value={v.date} clearable={false} onChange={(date) => date && setV({ ...v, date })} />
+        <DateRow label={`🕰️ ${t('time')}`} type="time" value={v.time} onChange={(time) => setV({ ...v, time })} />
+      </Section>
+      {trip.docs.length > 0 && <Section header={t('docs')}>
+        {trip.docs.map((k) => <Row key={k.id} icon="🎫" title={k.title} right={<Check on={v.docId === k.id} onChange={() => setV({ ...v, docId: v.docId === k.id ? undefined : k.id })} />} onClick={() => { haptic('select'); setV({ ...v, docId: v.docId === k.id ? undefined : k.id }) }} />)}
+      </Section>}
+      {!isNew && <Section>
+        {doc && <a className="row tap accent" href={safeUrl(doc.url)} target="_blank" rel="noreferrer">🎫 {t('tr.openTicket')}</a>}
+        <a className="row tap accent" href={mapUrl(trip, v)} target="_blank" rel="noreferrer">🗺️ {t('pl.onMap')}</a>
+      </Section>}
+      <EmojiField value={v} onChange={setV} />
+      {!isNew && <Section><button className="row tap destructive" onClick={() => {
+        change(trip.id)((x) => { x.plan = x.plan.filter((k) => k.id !== v.id) })
+        undoToast((st) => { const x = st.trips.find((k) => k.id === trip.id); if (x && !x.plan.some((k) => k.id === item.id)) x.plan.push(item) })
+        onClose()
+      }}>{t('delete')}</button></Section>}
     </Sheet>
   )
 }

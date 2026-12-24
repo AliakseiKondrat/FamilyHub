@@ -44,7 +44,7 @@ const Chevron = () => (
   <svg className="chev" viewBox="0 0 9 15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M1.5 1.5 7.5 7.5l-6 6" /></svg>
 )
 
-export interface Action { icon: ReactNode; label: string; onClick: () => void }
+export interface Action { icon: ReactNode; label: string; onClick: () => void; /** Its place among the shortcuts of Today, where they can be carried. */ slot?: number; empty?: boolean }
 
 /**
  * A screen: colored header (aura) behind the status bar with a large title, optional hero content,
@@ -165,7 +165,7 @@ export function Screen({ title, accent, left, right, children, back, subtitle, h
         {actions && actions.length > 0 && (
           <div className="actions">
             {actions.map((a) => (
-              <button key={a.label} className="action" onClick={a.onClick}>
+              <button key={a.label + (a.empty ? a.slot : '')} className={'action' + (a.slot != null ? ' ttile' : '') + (a.empty ? ' empty' : '')} data-kind={a.slot != null ? 'action' : undefined} data-i={a.slot} onClick={a.onClick}>
                 <span className="circle lg">{typeof a.icon === 'string' && a.icon in PATHS ? <Icon name={a.icon} /> : a.icon}</span>
                 <span>{a.label}</span>
               </button>

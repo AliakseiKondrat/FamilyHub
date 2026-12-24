@@ -44,7 +44,7 @@ function CouplePhoto({ id }: { id: string }) {
   return url ? <img src={url} alt="" /> : null
 }
 
-export function CoupleCard() {
+export function CoupleCard({ big }: { /** Our page: the names are the title there, the days are the main thing. */ big?: boolean }) {
   const s = useApp()
   const t = useT()
   const [sheet, setSheet] = useState<'since' | 'photo' | null>(null)
@@ -60,8 +60,10 @@ export function CoupleCard() {
         {decor && <i className="couple-decor">{decor}</i>}
         {fr.deco && <><i className="frame-deco d1">{fr.deco}</i><i className="frame-deco d2">{fr.deco}</i></>}
       </button>
-      <div className="couple-names">{me.name} & {partner.name}</div>
-      <button className="couple-since lg" onClick={() => setSheet('since')}>{n ? `💕 ${t('hub.together', { n: n.toLocaleString() })}` : t('hub.askSince')}</button>
+      {!big && <div className="couple-names">{me.name} & {partner.name}</div>}
+      {big && n
+        ? <button className="couple-days" onClick={() => setSheet('since')}><b>{n.toLocaleString(s.lang)}</b><span>{t('cp.days', { n })}</span></button>
+        : <button className="couple-since lg" onClick={() => setSheet('since')}>{n ? `💕 ${t('hub.together', { n: n.toLocaleString() })}` : t('hub.askSince')}</button>}
       {sheet === 'since' && <SinceSheet onClose={() => setSheet(null)} />}
       {sheet === 'photo' && <PhotoSheet onClose={() => setSheet(null)} />}
     </div>
@@ -103,7 +105,7 @@ export function FirstSteps() {
   if (s.prefs.stepsHidden) return null
   const steps = [
     { key: 'since', done: !!s.since, go: () => setSince(true) },
-    { key: 'mood', done: s.moods.some((m) => m.createdBy === s.me), go: () => document.querySelector('.mood-row')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) },
+    { key: 'mood', done: s.moods.some((m) => m.createdBy === s.me), go: () => nav.open('us') },
     // Starter examples don't count: the steps are about the couple's own first entries.
     { key: 'list', done: s.groceries.some((x) => !x.example) || s.tasks.some((x) => !x.example), go: () => nav.open('groceries') },
     { key: 'date', done: s.events.some((e) => e.repeat === 'yearly' && !e.example), go: () => setDate(true) },
@@ -192,8 +194,8 @@ export function Tiles({ kind = 'together' }: { kind?: 'together' | 'rewards' }) 
       <button className="hub-tile" onClick={() => setEvening(true)}>
         <span className="ht-emoji">🍿🍳</span><b>{t('hub.evening')}</b><span>{t('hub.eveningSub')}</span>
       </button>
-      <button className="hub-tile places" onClick={() => nav.open('dates')}>
-        <span className="ht-emoji">📍</span><b>{t('hub.places')}</b><span>{t('hub.placesSub')}</span>
+      <button className="hub-tile places" onClick={() => nav.open('couple')}>
+        <span className="ht-emoji">💞</span><b>{t('mod.couple')}</b><span>{t('cp.sub')}</span>
       </button>
       </> : <>
       <button className="hub-tile" onClick={() => openCollection(nav, 'look')}>
@@ -304,29 +306,23 @@ export function Savings() {
   )
 }
 
-export function Flashback() {
+/** What we did on this very day in earlier years (the photo of that day has its own card). */
+export function OnThisDay() {
   const s = useApp()
   const t = useT()
-  const nav = useNav()
-  const d = today()
-  const photos = visible(s.photos, s.me).filter((p) => p.createdAt.slice(5, 10) === d.slice(5, 10) && p.createdAt.slice(0, 4) < d.slice(0, 4))
-  if (!photos.length && !flashbackItems(s).length) return null
-  return (
-    <Section header={`🕰️ ${t('onThisDay')}`}>
-      {photos.length > 0 && <div className="photos" style={{ margin: 0, borderRadius: 0 }}>{photos.slice(0, 6).map((p) => <PhotoThumb key={p.id} photo={p} onClick={() => nav.open('photos')} />)}</div>}
-      <FlashbackRows />
-    </Section>
-  )
+  if (!flashbackItems(s).length) return null
+  return <Section header={`🕰️ ${t('onThisDay')}`}><FlashbackRows /></Section>
 }
 
 /** «Our year» — always one tap away, and a banner from mid-December to the end of January. */
+/** From mid-December to the end of January the year's story is a banner on top. */
+export const yearSeason = (d = today()) => d.slice(5) >= '12-15' || d.slice(5, 7) === '01'
 export function YearRow({ banner }: { banner?: boolean }) {
   const t = useT()
   const [open, setOpen] = useState(false)
   const d = today()
   const year = d.slice(5, 7) === '01' ? String(+d.slice(0, 4) - 1) : d.slice(0, 4)
-  const season = d.slice(5) >= '12-15' || d.slice(5, 7) === '01'
-  if (banner && !season) return null
+  if (banner && !yearSeason(d)) return null
   return <>
     {banner
       ? <div className="section"><button className="list note-new wr-banner" onClick={() => setOpen(true)}><span className="nn-emoji">🎉</span><span><b>{t('wr.title', { year })}</b><small>{t('wr.bannerSub')}</small></span></button></div>

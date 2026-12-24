@@ -3,17 +3,18 @@ import { createPortal } from 'react-dom'
 import { base, other, update, useApp } from '../store'
 import { useT, type TKey } from '../i18n'
 import { useNav } from '../nav'
-import { Check, Row, Screen, Section, Segmented, Sheet, haptic, toast } from '../ui'
+import { Check, Row, Screen, Section, Sheet, haptic, toast } from '../ui'
 import { addDays, fmtDate, today } from '../lib/date'
 import {
   award, FLAME_MILESTONES, FREEZES_PER_MONTH, pausesOf, QUEST_ICON, MOODS, moodEmoji, moodOf, MASCOT_STAGES, mascotMood, mascotStage, progress, questsFor, questText,
-  TAP_GOAL, tapsOn, TREE_STAGES, treeStage, unaward, DAY_CAP,
+  TAP_GOAL, tapsOn, unaward, DAY_CAP,
 } from '../lib/game'
 import type { State } from '../types'
 import { ITEMS } from '../lib/catalog'
 import { activeLook, activeMascot, activeScene, lookOf } from '../lib/unlocks'
-import { FlameGlyph, HatOn, SceneView } from './Collection'
-import { Coming, CoupleCard, FirstSteps, Flashback, ImportantDates, Savings, Thought, Tiles, YearRow } from './UsHub'
+import { FlameGlyph, HatOn, SceneView, openCollection } from './Collection'
+import { FirstSteps, Tiles } from './UsHub'
+import { AddButton } from './AddMenu'
 import { LoveNotesSection, notesOf } from './LoveNotes'
 import { CheckinSection } from './Checkin'
 import { BlindSection } from './BlindDate'
@@ -30,13 +31,12 @@ export function useGame() {
     const pauses = pausesOf(s)
     const p = progress(s.acts, pauses, d)
     const stage = g.pinnedStage ?? mascotStage(p.level)
-    const tree = treeStage(p.treePoints)
     const shuffle = g.shuffle?.date === d ? g.shuffle.n : 0
     const quests = questsFor(d, g.questMode, shuffle)
     const marks = new Map(s.acts.filter((a) => a.kind === 'quest' && a.date === d).map((a) => [a.ref.split(':')[1], a]))
     const taps = tapsOn(s.acts, d)
     const pause = pauses.filter((x) => d >= x.from && d <= x.to).sort((a, b) => (a.to < b.to ? 1 : -1))[0]
-    return { g, p, stage, tree, quests, marks, taps, pause, mood: mascotMood(p, pauses, d) }
+    return { g, p, stage, quests, marks, taps, pause, mood: mascotMood(p, pauses, d) }
   }, [s.acts, s.game, s.trips, d]) // eslint-disable-line react-hooks/exhaustive-deps
 }
 
@@ -87,18 +87,6 @@ function MascotView({ big, onTap }: { big?: boolean; onTap?: () => void }) {
   </>)
 }
 
-function TreeView({ big }: { big?: boolean }) {
-  const { tree } = useGame()
-  const st = TREE_STAGES[tree.index]
-  const size = (big ? 70 : 34) + tree.index * (big ? 7 : 3)
-  return (
-    <div className="tree-view" style={{ '--tree': `${size}px` } as CSSProperties}>
-      <span className="tree-emoji">{st.emoji}</span>
-      {tree.index >= 7 && <span className="tree-sparkle">✨</span>}
-    </div>
-  )
-}
-
 function Flame() {
   const t = useT()
   const { p, pause } = useGame()
@@ -144,23 +132,23 @@ export function MoodRow() {
   )
 }
 
-/** Compact card on Today: mascot (or tree), flame, level and today's quests at a glance. */
+/** Compact card on Today: mascot, flame, level and today's quests at a glance. */
 export function RitualCard() {
   const s = useApp()
   const t = useT()
   const nav = useNav()
   const { g, p, marks, quests, mood } = useGame()
   const voice = useVoice()
-  if (!g.enabled || (!g.mascot && !g.tree && !g.quests)) return null
+  if (!g.enabled || (!g.mascot && !g.quests)) return null
   const said = voice && (mood === 'happy' ? voice.say('glad', new Date().getDate()) : voice.say(mood))
   const done = quests.filter((q) => marks.has(q.id)).length
   return (
     <div className="section">
       <div className="list ritual-card" role="button" onClick={() => nav.open('us')}>
         {lookOf(activeLook(s)).decor && <span className="rc-decor">{lookOf(activeLook(s)).decor}</span>}
-        <div className="rc-visual">{g.mascot ? <MascotView onTap={() => nav.open('us')} /> : <TreeView />}</div>
+        <div className="rc-visual">{g.mascot ? <MascotView onTap={() => nav.open('us')} /> : <span className="rc-flame">🔥</span>}</div>
         <div className="rc-info">
-          <div className="rc-line"><b>{g.mascot ? mascotName(s, t) : t('us.tree')}</b><Flame /></div>
+          <div className="rc-line"><b>{g.mascot ? mascotName(s, t) : t('us.tab.ritual')}</b><Flame /></div>
           {said ? <span className="rc-say">«{said}»</span> : <span className="rc-sub">{p.todayFed ? t('us.fedToday') : t('us.notYet')}</span>}
           <XpBar compact />
           {g.quests && <span className="rc-sub">✔︎ {t('us.quests')}: {done}/{quests.length}</span>}
@@ -172,87 +160,113 @@ export function RitualCard() {
 }
 
 /* ---------- the screen ---------- */
-/** «Us» is split in three so it never shows everything at once: the two of you, the daily ritual, rewards. */
-type UsTab = 'together' | 'ritual' | 'rewards'
-const TAB_KEY = 'familyhub:us-tab'
-const readTab = (): UsTab => { try { const v = localStorage.getItem(TAB_KEY); return v === 'together' || v === 'rewards' ? v : 'ritual' } catch { return 'ritual' } }
+/** What is open under the tiles; one thing at a time, so the screen never shows everything at once. */
+type Shelf = 'quests' | 'rewards' | 'flame'
+const SHELF_KEY = 'familyhub:us-tab'
+const readShelf = (): Shelf => { try { const v = localStorage.getItem(SHELF_KEY); return v === 'rewards' || v === 'flame' ? v : 'quests' } catch { return 'quests' } }
 
-/** The two of you: what's ahead, surprises, talks, dates, savings, memories — sections without anything in them stay hidden. */
-function Together() {
+/** Warm things we do for each other: notes, blind dates, the weekly talk, an evening. */
+function ForUs() {
   const s = useApp()
   const n = notesOf(s)
-  const hasNotes = n.unread.length + n.pending.length + n.history.length > 0
   return (
     <>
-      <YearRow banner />
-      <FirstSteps />
-      <Coming />
       <Tiles kind="together" />
-      {hasNotes && <LoveNotesSection />}
+      {n.unread.length + n.pending.length + n.history.length > 0 && <LoveNotesSection />}
       <BlindSection />
       <CheckinSection />
-      <ImportantDates />
-      <Savings />
-      <Flashback />
-      <Thought />
-      <Section><YearRow /></Section>
     </>
   )
 }
+
+/** The mascot's room: it lives here, answers when petted and shows how the day is going. */
+function Room() {
+  const s = useApp()
+  const t = useT()
+  const { g, p, stage, taps, mood } = useGame()
+  const scene = activeScene(s)
+  const mine = taps[s.me], partner = other(s.me)
+  const pet = () => (document.querySelector('.room .mascot-view') as HTMLElement | null)?.click()
+  return (
+    <div className="section">
+      <div className="list room">
+        <SceneView id={scene} className={'mascot-scene' + (scene === 'scene:none' ? ' home' : '')}>
+          {scene === 'scene:none' && <><i className="room-window" aria-hidden /><i className="room-floor" aria-hidden /><i className="room-rug" aria-hidden /><span className="room-plant" aria-hidden>🪴</span><span className="room-lamp" aria-hidden>🛋️</span></>}
+          <MascotView big onTap={g.taps ? tap : undefined} />
+        </SceneView>
+        <div className="room-info">
+          <div className="room-line"><b>{mascotName(s, t)}</b><Flame /></div>
+          <span>{t(`mstage.${stage}` as TKey)} · {t(`mascot.${mood}` as TKey)}</span>
+          <XpBar />
+          {g.taps && <div className="step-btns">
+            <button className="step-btn go" onClick={pet}>💗 {t('us.pet')}</button>
+            <span className="room-taps">{mine >= TAP_GOAL && taps[partner] >= TAP_GOAL ? t('us.tapsDone') : t('us.tapsNow', { a: mine, b: taps[partner], n: TAP_GOAL, name: s.users[partner].name })}</span>
+          </div>}
+          {p.streak === 0 && !g.taps && <span>{t('us.notYet')}</span>}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function Us({ back }: { back?: boolean }) {
   const s = useApp()
   const t = useT()
   const nav = useNav()
-  const { g, p, stage, tree, quests, marks, taps, pause, mood } = useGame()
-  const [view, setView] = useState<'mascot' | 'tree'>(g.mascot ? 'mascot' : 'tree')
+  const { g, p, quests, marks, pause } = useGame()
   const [how, setHow] = useState(false)
-  const [tab, setTab] = useState<UsTab>(readTab)
-  const pick = (x: UsTab) => { setTab(x); try { localStorage.setItem(TAB_KEY, x) } catch { /* ignore */ } }
+  const [shelf, setShelf] = useState<Shelf>(() => { const v = readShelf(); return v === 'quests' && !g.quests ? 'flame' : v })
+  const pick = (x: Shelf) => { haptic('select'); setShelf(x); try { localStorage.setItem(SHELF_KEY, x) } catch { /* ignore */ } }
   const d = today()
-  const partner = other(s.me)
 
-  // With the ritual switched off the hub stays: the couple, what's ahead, dates, savings, memories.
+  // With the ritual switched off the warm things stay: notes, blind dates, the weekly talk.
   if (!g.enabled) {
     return (
-      <Screen title={t('mod.us')} accent="us" back={back} searchable={false} hero={<div className="us-hero"><CoupleCard /></div>}>
-        <Together />
+      <Screen title={t('mod.us')} accent="us" back={back} right={<AddButton />}>
+        <Section header={t('us.mood')}><MoodRow /></Section>
+        <ForUs />
         <Section footer={t('us.off')}><Row icon="⚙️" title={t('us.settings')} chevron onClick={() => nav.settings('game')} /></Section>
       </Screen>
     )
   }
 
-  const both = g.mascot && g.tree
-  const showMascot = g.mascot && (view === 'mascot' || !g.tree)
-  const nextTree = TREE_STAGES[tree.index + 1]
   const toggleQuest = (id: string) => update((st) => {
     const ref = `${d}:${id}`
     if (st.acts.some((a) => a.id === `act:quest:${ref}`)) unaward(st, 'quest', ref); else award(st, 'quest', ref)
   })
   const days = Array.from({ length: 14 }, (_, i) => addDays(d, i - 13))
+  const done = quests.filter((q) => marks.has(q.id)).length
+  const tile = (id: Shelf, emoji: string, title: string, sub: string) => (
+    <button className={'us-tile' + (shelf === id ? ' on' : '')} aria-pressed={shelf === id} onClick={() => pick(id)}><span>{emoji}</span><b>{title}</b><small>{sub}</small></button>
+  )
 
   return (
-    <Screen title={t('mod.us')} accent="us" back={back} searchable={false}
-      hero={<div className="us-hero">
-        <CoupleCard />
-        <button className="us-status lg" onClick={() => pick('ritual')}>
-          <span className="us-status-m">{g.mascot ? ITEMS[activeMascot(s)].emoji : TREE_STAGES[tree.index].emoji}</span>
-          <Flame />
-          <span className="us-status-l">{t('us.level', { n: p.level })} · «{t(`title.${titleOf(p.level)}` as TKey)}»</span>
-        </button>
-      </div>}>
+    <Screen title={g.mascot ? t('us.home', { name: mascotName(s, t) }) : t('mod.us')} accent="us" back={back} right={<AddButton />}>
+      {g.mascot ? <Room /> : <div className="us-card"><div className="room-line"><b>{t('us.tab.ritual')}</b><Flame /></div><XpBar /></div>}
+      <Section header={t('us.mood')}><MoodRow /></Section>
+      <FirstSteps />
 
-      <div className="us-tabs">
-        <Segmented value={tab} onChange={pick} options={[
-          { value: 'together', label: `💞 ${t('us.tab.together')}` },
-          { value: 'ritual', label: `🔥 ${t('us.tab.ritual')}` },
-          { value: 'rewards', label: `🏆 ${t('us.tab.rewards')}` },
-        ]} />
+      <div className="us-tiles">
+        {g.quests && tile('quests', '🎯', t('us.quests'), t('us.ofN', { n: done, all: quests.length }))}
+        <button className="us-tile" onClick={() => openCollection(nav, 'look')}><span>🎩</span><b>{t('us.wardrobe')}</b><small>{t('us.wardrobeSub')}</small></button>
+        {tile('rewards', '🏆', t('us.tab.rewards'), t('us.level', { n: p.level }))}
+        {tile('flame', '🔥', t('us.flameTile'), t('us.days', { n: p.streak }))}
       </div>
 
-      {tab === 'together' && <Together />}
+      {shelf === 'quests' && g.quests && <>
+        <Section header={t('us.quests')} footer={t('us.questsHint')}
+          action={<button onClick={() => { haptic('select'); update((st) => { const n = st.game.shuffle?.date === d ? st.game.shuffle.n : 0; st.game.shuffle = { date: d, n: n + 1 } }) }}>↻ {t('us.another')}</button>}>
+          {quests.map((q) => {
+            const m = marks.get(q.id)
+            return <Row key={q.id} left={<Check on={!!m} onChange={() => toggleQuest(q.id)} color="var(--orange)" />}
+              title={<><span className="quest-kind">{QUEST_ICON[q.mode]}</span>{questText(q, s.lang)}</>} dim={!!m} sub={m ? `${s.users[m.createdBy].emoji} ${s.users[m.createdBy].name} · +5 XP` : undefined}
+              onClick={() => toggleQuest(q.id)} />
+          })}
+        </Section>
+        <MarathonCard />
+      </>}
 
-      {tab === 'rewards' && <>
-        <div className="us-card"><XpBar /></div>
+      {shelf === 'rewards' && <>
         <RewardTrack />
         <Tiles kind="rewards" />
         <Section header={t('us.stats')}>
@@ -264,51 +278,7 @@ export default function Us({ back }: { back?: boolean }) {
         </Section>
       </>}
 
-      {tab === 'ritual' && <>
-        <div className="us-hero us-ritual">
-          {both && <Segmented value={view} onChange={setView}
-            options={[{ value: 'mascot', label: `${ITEMS[activeMascot(s)].emoji} ${t('us.mascot')}` }, { value: 'tree', label: `🌳 ${t('us.tree')}` }]} />}
-          {showMascot ? (
-            <>
-              <SceneView id={activeScene(s)} className={activeScene(s) !== 'scene:none' ? 'mascot-scene' : undefined}>
-                <MascotView big onTap={g.taps ? tap : undefined} />
-              </SceneView>
-              <div className="hero-num" style={{ fontSize: 26 }}>{mascotName(s, t)}</div>
-              <div className="hero-sub">{t(`mstage.${stage}` as TKey)} · {t(`mascot.${mood}` as TKey)}</div>
-            </>
-          ) : (
-            <>
-              <TreeView big />
-              <div className="hero-num" style={{ fontSize: 26 }}>{t(`tstage.${tree.index}` as TKey)}</div>
-              <div className="hero-sub">{t('us.treePoints', { n: p.treePoints })} · {nextTree
-                ? t('us.toStage', { name: t(`tstage.${tree.index + 1}` as TKey), n: nextTree.at - p.treePoints }) : t('us.maxStage')}</div>
-            </>
-          )}
-          <div className="us-flame"><Flame /><span>{t('us.best', { n: p.best })}</span></div>
-          <XpBar />
-        </div>
-        <Section header={t('us.mood')}><MoodRow /></Section>
-
-        {g.quests && (
-          <Section header={t('us.quests')} footer={t('us.questsHint')}
-            action={<button onClick={() => update((st) => { const n = st.game.shuffle?.date === d ? st.game.shuffle.n : 0; st.game.shuffle = { date: d, n: n + 1 } })}>↻ {t('us.another')}</button>}>
-            {quests.map((q) => {
-              const m = marks.get(q.id)
-              return <Row key={q.id} left={<Check on={!!m} onChange={() => toggleQuest(q.id)} color="var(--orange)" />}
-                title={<><span className="quest-kind">{QUEST_ICON[q.mode]}</span>{questText(q, s.lang)}</>} dim={!!m} sub={m ? `${s.users[m.createdBy].emoji} ${s.users[m.createdBy].name} · +5 XP` : undefined}
-                onClick={() => toggleQuest(q.id)} />
-            })}
-          </Section>
-        )}
-        {g.quests && <MarathonCard />}
-
-        {g.taps && g.mascot && (
-          <Section header={t('us.taps')} footer={t('us.tapsHint', { n: TAP_GOAL })}>
-            <Row icon="💗" title={taps.a >= TAP_GOAL && taps.j >= TAP_GOAL ? t('us.tapsDone')
-              : t('us.tapsNow', { a: taps[s.me], b: taps[partner], n: TAP_GOAL, name: s.users[partner].name })} onClick={tap} />
-          </Section>
-        )}
-
+      {shelf === 'flame' && <>
         <Section header={t('us.week')} footer={`${t('us.legend')} · ${t('us.freezes', { n: p.freezesLeft, m: FREEZES_PER_MONTH })}`}>
           <div className="week-strip">
             {days.map((x) => (
@@ -319,13 +289,17 @@ export default function Us({ back }: { back?: boolean }) {
             ))}
           </div>
           {pause && <Row icon="🏖️" title={t('us.pausedTill', { date: fmtDate(pause.to, s.lang) })} />}
-        </Section>
-
-        <Section>
-          <Row icon="❓" title={t('us.how')} chevron onClick={() => setHow(true)} />
-          <Row icon="⚙️" title={t('set.game')} chevron onClick={() => nav.settings('game')} />
+          <Row icon="💗" title={p.todayFed ? t('us.fedToday') : t('us.notYet')} />
+          <Row icon="🏅" title={t('us.best', { n: p.best })} />
         </Section>
       </>}
+
+      <ForUs />
+
+      <Section>
+        <Row icon="❓" title={t('us.how')} chevron onClick={() => setHow(true)} />
+        <Row icon="⚙️" title={t('set.game')} chevron onClick={() => nav.settings('game')} />
+      </Section>
 
       {how && (
         <Sheet title={t('us.how')} onClose={() => setHow(false)}>
@@ -333,7 +307,7 @@ export default function Us({ back }: { back?: boolean }) {
             <Row icon="🔥" title={<span style={{ fontWeight: 400 }}>{t('us.how1')}</span>} />
             <Row icon="❄️" title={<span style={{ fontWeight: 400 }}>{t('us.how2', { n: FREEZES_PER_MONTH })}</span>} />
             <Row icon="⭐" title={<span style={{ fontWeight: 400 }}>{t('us.how3')}</span>} />
-            <Row icon="🌳" title={<span style={{ fontWeight: 400 }}>{t('us.how4')}</span>} />
+            <Row icon="💗" title={<span style={{ fontWeight: 400 }}>{t('us.how4')}</span>} />
           </Section>
           <Section footer={t('us.howFeed')}><Row icon="💗" title={t('us.fedToday')} /></Section>
         </Sheet>

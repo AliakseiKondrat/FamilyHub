@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { base, getState, update } from '../src/store'
-import { dayLine, mainThing, VIEWS, viewOf } from '../src/lib/views'
+import { dayLine, mainThing } from '../src/lib/views'
 import { nextEpisode } from '../src/screens/Watch'
 import type { State } from '../src/types'
 
@@ -9,13 +9,7 @@ const make = (f: (s: State) => void) => { update((s) => { s.me = 'a'; s.events =
 const ev = (title: string, time?: string, more = {}) => ({ ...base('a'), title, date: day, time, repeat: 'none', who: 'both', ...more }) as never
 const task = (title: string, due: string, more = {}) => ({ ...base('a'), title, due, done: false, repeat: 'none', who: 'both', ...more }) as never
 
-describe('ways to show a screen', () => {
-  it('nothing changes until somebody picks another way, and an unknown value is ignored', () => {
-    update((s) => { s.prefs.views = undefined })
-    for (const k of Object.keys(VIEWS) as (keyof typeof VIEWS)[]) expect(viewOf(getState(), k)).toBe(VIEWS[k][0])
-    update((s) => { s.prefs.views = { today: 'something-old' } })
-    expect(viewOf(getState(), 'today')).toBe('blocks')
-  })
+describe('the day in one line', () => {
   it('the day goes overdue → by the clock → any time', () => {
     const s = make((st) => { st.events = [ev('Dinner', '19:30'), ev('Yoga', '08:00')]; st.tasks = [task('Bread', day), task('Filter', '2026-12-22'), task('Call', day, { time: '12:00' })] })
     expect(dayLine(s, day, '10:00').map((x) => (x.event ?? x.task)!.title)).toEqual(['Filter', 'Yoga', 'Call', 'Dinner', 'Bread'])

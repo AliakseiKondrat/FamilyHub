@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { safeUrl } from '../lib/link'
-import { base, update, useApp, visible } from '../store'
-import { moduleLabel, useT } from '../i18n'
+import { base, other, update, useApp, visible } from '../store'
+import { moduleLabel, useT, type TKey } from '../i18n'
+import { useAdd, useNav } from '../nav'
+import { useView } from '../lib/views'
+import { planEvening, plus, startAt, type Step, type Wish3 } from '../lib/evening'
+import { Album, MemoryCard, useUpload } from './Photos'
 import { DateRow, Empty, GlassButton, Marks, Row, Screen, Section, Segmented, Sheet, Stars, Swipe, TextRow, ToggleRow, VisibilityFields, haptic, toast, Em, EmojiField } from '../ui'
 import { fmtDate, today } from '../lib/date'
 import { award } from '../lib/game'
 import { CoverPicker, Thumb, fromPreview, hostOf, relink, useAutoCovers } from '../cover'
-import type { Note, Visit } from '../types'
+import type { CalEvent, Note, Visit } from '../types'
 
 /*
  * Places (the Dates section): ideas for going out and the places we've been. Each place has a budget from free
@@ -42,6 +46,11 @@ export default function Places({ back }: { back?: boolean }) {
   const [budget, setBudget] = useState<number | null>(null)
   const [sort, setSort] = useState<Sort>('new')
   const [wheel, setWheel] = useState(false)
+  const [view, setView] = useView('dates', ['ideas', 'tonight', 'photos'])
+  const [album, setAlbum] = useState('all')
+  const up = useUpload(album)
+  const albumRef = useRef<HTMLDivElement>(null)
+  useAdd('dates', () => setEdit({ ...base(s.me), module: 'dates', title: '' }))
   const all = visible(s.notes, s.me).filter((n) => n.module === 'dates')
   useAutoCovers(all, (id, p) => update((st) => { const x = st.notes.find((k) => k.id === id); if (x) Object.assign(x, fromPreview(x, p)) }))
   const tags = [...new Set(all.flatMap((n) => n.tags ?? []))].sort()
@@ -72,33 +81,84 @@ export default function Places({ back }: { back?: boolean }) {
   }
 
   return (
-    <Screen title={moduleLabel(s, 'dates').title} back={back} accent="dates"
-      right={<GlassButton icon="plus" label={t('add')} onClick={() => setEdit({ ...base(s.me), module: 'dates', title: '' })} />}
-      actions={[{ icon: '🎡', label: t('pl.wheel'), onClick: () => setWheel(true) }]}
+    <Screen title={moduleLabel(s, 'dates').title} back={back} accent="dates" subtitle={up.busy ? `${t('uploading')} (${up.busy})` : undefined}
+      right={<GlassButton icon="plus" label={view === 'photos' ? t('addPhotos') : t('add')} onClick={() => (view === 'photos' ? up.pick() : setEdit({ ...base(s.me), module: 'dates', title: '' }))} />}
       head={<>
-        <Segmented value={been ? 'been' : 'ideas'} onChange={(x) => setBeen(x === 'been')}
-          options={[{ value: 'ideas', label: `💡 ${t('ideas')} · ${all.filter((n) => !isBeen(n)).length}` }, { value: 'been', label: `✓ ${t('been')} · ${all.filter(isBeen).length}` }]} />
-        {(tags.length > 0 || all.some((n) => n.budget)) && (
-          <div className="chips pl-filters">
-            {BUDGETS.filter((b) => all.some((n) => n.budget === b)).map((b) => (
-              <button key={b} className={'chip' + (budget === b ? ' on' : '')} onClick={() => setBudget(budget === b ? null : b)}>{budgetMark(b)}</button>
-            ))}
-            {tags.map((x) => <button key={x} className={'chip' + (tag === x ? ' on' : '')} onClick={() => setTag(tag === x ? null : x)}>#{x}</button>)}
-          </div>
-        )}
+        <Segmented value={view} onChange={setView} options={[
+          { value: 'ideas', label: `💡 ${t('ideas')}` }, { value: 'tonight', label: `🌙 ${t('dp.tab')}` }, { value: 'photos', label: `📸 ${t('ph.tab')}` },
+        ]} />
+        {view === 'ideas' && <div className="chips pl-filters">
+          <button className={'chip' + (!been ? ' on' : '')} aria-pressed={!been} onClick={() => setBeen(false)}>{t('pl.want')} · {all.filter((n) => !isBeen(n)).length}</button>
+          <button className={'chip' + (been ? ' on' : '')} aria-pressed={been} onClick={() => setBeen(true)}>✓ {t('been')} · {all.filter(isBeen).length}</button>
+          {BUDGETS.filter((b) => all.some((n) => n.budget === b)).map((b) => (
+            <button key={b} className={'chip' + (budget === b ? ' on' : '')} onClick={() => setBudget(budget === b ? null : b)}>{budgetMark(b)}</button>
+          ))}
+          {tags.map((x) => <button key={x} className={'chip' + (tag === x ? ' on' : '')} onClick={() => setTag(tag === x ? null : x)}>#{x}</button>)}
+        </div>}
       </>}>
-      {all.length > 1 && (
+      {up.field}
+      {view === 'tonight' && <Tonight places={all} onPlace={setEdit} />}
+      {view === 'photos' && <>
+        <MemoryCard onAll={() => albumRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
+        <div ref={albumRef}><Album album={album} setAlbum={setAlbum} onPick={up.pick} /></div>
+      </>}
+      {view === 'ideas' && all.length > 1 && <div className="wide-btn soft"><button onClick={() => setWheel(true)}>🎡 {t('pl.wheel')}</button></div>}
+      {view === 'ideas' && all.length > 1 && (
         <div className="chips pl-sort">
           {(['new', 'az', 'cheap', 'rating'] as const).map((x) => (
             <button key={x} className={'chip' + (sort === x ? ' on' : '')} onClick={() => setSort(x)}>{t(`pl.sort.${x}`)}</button>
           ))}
         </div>
       )}
-      {list.length === 0 && <Empty emoji="💕" text={been ? t('pl.emptyBeen') : t('pl.emptyIdeas')} />}
-      {list.length > 0 && <Section>{list.map(row)}</Section>}
+      {view === 'ideas' && list.length === 0 && <Empty emoji="💕" text={been ? t('pl.emptyBeen') : t('pl.emptyIdeas')} />}
+      {view === 'ideas' && list.length > 0 && <Section>{list.map(row)}</Section>}
       {wheel && <WheelSheet places={all} tags={tags} onOpen={(n) => { setWheel(false); setEdit(n) }} onClose={() => setWheel(false)} />}
       {edit && <PlaceEditor place={edit} onClose={() => setEdit(null)} />}
     </Screen>
+  )
+}
+
+/* ---------- an evening from three answers ---------- */
+function Tonight({ places, onPlace }: { places: Note[]; onPlace: (n: Note) => void }) {
+  const s = useApp()
+  const t = useT()
+  const nav = useNav()
+  const [w, setW] = useState<Wish3>({ time: 'short', money: 'free', where: 'home' })
+  // Tomorrow the first idea is a different one; «another» goes on from it.
+  const [n, setN] = useState(() => Number(today().slice(8)))
+  const [start, setStart] = useState(() => startAt())
+  const steps = planEvening(w, { places: visible(places, s.me), recipes: visible(s.recipes, s.me), watch: visible(s.watch, s.me) }, n)
+  const name = (x: Step) => x.title ?? t(`dp.${x.key}` as TKey)
+  let at = start
+  const rows = steps.map((x) => { const time = at; at = plus(at, x.min + 10); return { x, time } })
+  const partner = s.users[other(s.me)].name
+  const called = visible(s.events, s.me).find((e) => e.date === today() && e.title.startsWith(t('dp.event')))
+  const invite = () => {
+    const e: CalEvent = { ...base(s.me), title: `${t('dp.event')}: ${name(steps[0])}`, emoji: '🌙', date: today(), time: start, endTime: plus(rows[rows.length - 1].time, steps[steps.length - 1].min), who: 'both', repeat: 'none', notes: rows.map((r) => `${r.time} ${name(r.x)}`).join('\n') }
+    update((st) => { st.events.push(e) })
+    haptic('reward')
+    toast(t('dp.invited', { name: partner }), { label: t('undo'), onClick: () => update((st) => { st.events = st.events.filter((y) => y.id !== e.id) }) }, 5000)
+  }
+  const go = (x: Step) => { if (x.ref?.kind === 'place') { const p = places.find((y) => y.id === x.ref!.id); if (p) onPlace(p) } else if (x.ref) nav.open(x.ref.kind === 'recipe' ? 'recipes' : 'watch') }
+  const ask = <K extends keyof Wish3>(key: K, opts: [Wish3[K], string][]) => (
+    <div className="dp-q" role="radiogroup" aria-label={t(`dp.q.${key}` as TKey)}><span>{t(`dp.q.${key}` as TKey)}</span>
+      <div className="chips-wrap">{opts.map(([v, e]) => <button key={v} role="radio" aria-checked={w[key] === v} className={'chip' + (w[key] === v ? ' on' : '')} onClick={() => { haptic('select'); setW({ ...w, [key]: v }) }}>{e} {t(`dp.${key}.${v}` as TKey)}</button>)}</div>
+    </div>
+  )
+  return (
+    <>
+      <Section className="dp-ask"><div>
+        {ask('time', [['short', '⏱️'], ['long', '🌙']])}
+        {ask('money', [['free', '🆓'], ['cheap', '💶'], ['any', '✨']])}
+        {ask('where', [['home', '🏠'], ['out', '🌆']])}
+      </div></Section>
+      <Section big header={t('dp.plan')} action={<label className="dp-start">{t('dp.start')} <input type="time" value={start} onChange={(e) => e.target.value && setStart(e.target.value)} /></label>}>
+        {rows.map(({ x, time }, i) => <Row key={i} left={<div className="time-col">{time}</div>} title={<><span className="dp-e">{x.emoji}</span>{name(x)}</>} sub={t('minutesN', { n: x.min })} chevron={!!x.ref} onClick={x.ref ? () => go(x) : undefined} />)}
+      </Section>
+      <div className="wide-btn"><button onClick={invite}>💌 {t('dp.invite', { name: partner })}</button></div>
+      <div className="wide-btn soft"><button onClick={() => { haptic('select'); setN(n + 1) }}>🎲 {t('dp.other')}</button></div>
+      {called && <div className="section-footer" style={{ textAlign: 'center' }}>✓ {t('dp.already', { h: called.time ?? '' })}</div>}
+    </>
   )
 }
 

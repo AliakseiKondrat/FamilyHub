@@ -9,6 +9,7 @@ import { itemName } from '../lib/catalog'
 import { activeCard, itemsOf, statusOf } from '../lib/unlocks'
 import { Postcard, openCollection } from './Collection'
 import type { LoveNote, State } from '../types'
+import { BigPhoto } from './Photos'
 
 /*
  * Surprise love notes: written on a postcard, delivered now, at a set time or at a random moment in the next
@@ -41,21 +42,21 @@ function randomMoment() {
 const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 
 /* ---------- writing ---------- */
-export function NoteComposer({ onClose }: { onClose: () => void }) {
+export function NoteComposer({ onClose, photo }: { onClose: () => void; /** A photo of ours to go with the words. */ photo?: string }) {
   const s = useApp()
   const t = useT()
   const nav = useNav()
   const partner = s.users[other(s.me)].name
-  const [text, setText] = useState('')
+  const [text, setText] = useState(photo ? t('ph.text') : '')
   const [card, setCard] = useState(activeCard(s))
-  const [mode, setMode] = useState<LoveNote['mode']>('random')
+  const [mode, setMode] = useState<LoveNote['mode']>(photo ? 'now' : 'random')
   const [at, setAt] = useState(() => localInput(new Date(Date.now() + 3 * 3600000)))
   const save = () => {
     const when = mode === 'now' ? new Date() : mode === 'time' ? new Date(at) : randomMoment()
     const deliver = when.getTime() < Date.now() ? new Date() : when
     update((st) => {
       const to = other(st.me)
-      const n: LoveNote = { ...base(st.me), text: text.trim().slice(0, MAX_NOTE), card, to, mode, deliverAt: deliver.toISOString(), surpriseFor: to, revealAt: toISO(deliver) }
+      const n: LoveNote = { ...base(st.me), text: text.trim().slice(0, MAX_NOTE), card, to, mode, photo, deliverAt: deliver.toISOString(), surpriseFor: to, revealAt: toISO(deliver) }
       st.loveNotes = [n, ...st.loveNotes]
       award(st, 'note', n.id)
     })
@@ -64,6 +65,7 @@ export function NoteComposer({ onClose }: { onClose: () => void }) {
   const hint = mode === 'random' ? 'note.randomHint' : mode === 'now' ? 'note.nowHint' : 'note.timeHint'
   return (
     <Sheet title={`💌 ${t('note.title')}`} onClose={onClose} onDone={save} doneDisabled={!text.trim()}>
+      {photo && <div className="note-photo"><BigPhoto id={photo} /></div>}
       <div style={{ margin: '0 16px 14px' }}><Postcard id={card} text={text.trim() || t('note.placeholder')} /></div>
       <Section header={t('note.card')}>
         <div className="note-cards">
@@ -113,6 +115,7 @@ export function NoteView({ id, onClose }: { id: string; onClose: () => void }) {
   const send = () => { update((st) => { st.loveNotes = st.loveNotes.map((n) => (n.id === id ? { ...n, reply: reply.trim().slice(0, MAX_NOTE) } : n)) }); haptic(); onClose() }
   return (
     <Sheet title={`💌 ${t('note.from', { name: from })}`} onClose={onClose}>
+      {note.photo && s.photos.some((p) => p.id === note.photo) && <div className="note-photo"><BigPhoto id={note.photo} /></div>}
       <div className="note-open" style={{ margin: '0 16px 14px' }}><Postcard id={note.card} text={note.text} /></div>
       <div className="col-hint" style={{ margin: '0 30px 14px' }}>{fmtDate(note.deliverAt.slice(0, 10), s.lang, { day: 'numeric', month: 'long' })}</div>
       {note.reply

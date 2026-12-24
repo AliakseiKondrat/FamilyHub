@@ -1,15 +1,16 @@
 import { useRef, useState, type CSSProperties } from 'react'
-import { base, update, useApp, visible } from '../store'
+import { base, other, update, useApp, visible } from '../store'
 import { moduleLabel, useT } from '../i18n'
 import {
-  Avatar, DateRow, GlassButton, Icon, Marks, RepeatRow, Row, Screen, Section, Sheet, TextRow, ToggleRow, VisibilityFields, WhoPicker, haptic, Em, EmojiField,
+  Avatar, Check, DateRow, GlassButton, Icon, Marks, RepeatRow, Row, Screen, Section, Segmented, Sheet, TextRow, ToggleRow, VisibilityFields, WhoPicker, haptic, Em, EmojiField,
 } from '../ui'
 import { addDays, fmtDate, fromISO, LOCALES, occursOn, toISO, today, weekdayNames } from '../lib/date'
 import { periodDays } from '../lib/cycle'
 import { PET_EMOJI } from '../lib/categories'
-import { useNav } from '../nav'
+import { useAdd, useNav } from '../nav'
+import { bothFree, useView } from '../lib/views'
 import type { CalEvent, State, Task, Who } from '../types'
-import { TaskEditor, TaskRow } from './Tasks'
+import { newTask, Prio, TaskEditor, TaskRow, toggleTask } from './Tasks'
 
 /** ISO-8601 week number of a YYYY-MM-DD date. */
 function isoWeek(iso: string) {
@@ -39,7 +40,10 @@ export default function Calendar({ back }: { back?: boolean }) {
   const [month, setMonth] = useState(() => sel.slice(0, 7))
   const [editEvent, setEditEvent] = useState<CalEvent | null>(null)
   const [editTask, setEditTask] = useState<Task | null>(null)
+  const [view, setView] = useView('calendar', ['month', 'week'])
+  const dayRef = useRef<HTMLDivElement>(null)
   const period = periodDays(s)
+  useAdd('calendar', () => setEditEvent(newEvent(s.me, sel)))
 
   // Monday-first grid covering the whole month.
   const first = fromISO(month + '-01')
@@ -59,28 +63,24 @@ export default function Calendar({ back }: { back?: boolean }) {
     setMonth(toISO(d).slice(0, 7))
   }
 
-  const ag = dayAgenda(s, sel)
-  const isPeriod = period.has(sel)
-  const upcoming = Array.from({ length: 7 }, (_, k) => addDays(sel, k + 1)).map((day) => {
-    const a = dayAgenda(s, day)
-    const items = [
-      ...a.trips.map((x) => ({ text: `✈️ ${x.title}`, color: 'var(--indigo)' })),
-      ...a.events.map((e) => ({ text: `${e.time ? e.time + ' ' : ''}${e.busy ? t('busy') : e.title}`, color: e.color ?? whoColor(e.who) })),
-      ...a.tasks.filter((x) => !x.done).map((x) => ({ text: `○ ${x.title}`, color: 'var(--orange)' })),
-      ...a.pet.map((r) => ({ text: `🐾 ${r.title}`, color: 'var(--brown)' })),
-    ]
-    return { day, items }
-  }).filter((d) => d.items.length)
-  const empty = !ag.events.length && !ag.tasks.length && !ag.trips.length && !ag.pet.length
+  const pickDay = (day: string) => {
+    haptic('select'); setSel(day)
+    if (day.slice(0, 7) !== month) shiftMonth(day < month ? -1 : 1)
+    // The day opens under the month: bring it up if it is below the fold.
+    setTimeout(() => dayRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 40)
+  }
+  const goToday = () => { setSel(today()); setMonth(today().slice(0, 7)) }
 
   const { title } = moduleLabel(s, 'calendar')
   return (
     <Screen title={title} back={back} accent="calendar"
       right={<>
-        <GlassButton label={t('today')} onClick={() => { setSel(today()); setMonth(today().slice(0, 7)) }} />
+        <GlassButton label={t('today')} onClick={goToday} />
         <GlassButton icon="plus" label={t('newEvent')} onClick={() => setEditEvent(newEvent(s.me, sel))} />
-      </>}>
-      <div className="cal">
+      </>}
+      head={<Segmented value={view} onChange={setView} options={[{ value: 'month', label: `🗓️ ${t('cal.month')}` }, { value: 'week', label: `📃 ${t('cal.week')}` }]} />}>
+      {view === 'week' && <WeekList day={sel} onDay={setSel} open={(day) => { setView('month'); setMonth(day.slice(0, 7)); setSel(day) }} onEvent={setEditEvent} onTask={setEditTask} />}
+      {view === 'month' && <div className="cal">
         <div className="cal-head">
           <div className="cal-month">{new Intl.DateTimeFormat(LOCALES[s.lang], { month: 'long', year: 'numeric' }).format(first)}</div>
           <div className="cal-nav">
@@ -114,42 +114,15 @@ export default function Calendar({ back }: { back?: boolean }) {
             ].slice(0, 3)
             const cls = ['day', day.slice(0, 7) !== month && 'out', day === today() && 'today', day === sel && 'sel', period.has(day) && 'period']
             return [wk,
-              <button key={day} className={cls.filter(Boolean).join(' ')} onClick={() => { setSel(day); if (day.slice(0, 7) !== month) shiftMonth(day < month ? -1 : 1) }}>
+              <button key={day} className={cls.filter(Boolean).join(' ')} aria-label={fmtDate(day, s.lang, { weekday: 'long', day: 'numeric', month: 'long' })} aria-pressed={day === sel} onClick={() => pickDay(day)}>
                 <span className="num">{fromISO(day).getDate()}</span>
                 <span className="dots">{dots.map((c, k) => <i key={k} style={{ '--c': c } as CSSProperties} />)}</span>
               </button>]
           })}
         </div>
-      </div>
+      </div>}
 
-      <Section big header={<span className="cap" style={{ display: 'inline-block' }}>{fmtDate(sel, s.lang, { weekday: 'long', day: 'numeric', month: 'long' })}</span>}>
-        {isPeriod && <Row icon="🌸" iconBg="color-mix(in srgb, var(--pink) 18%, transparent)"
-          title={s.me === 'j' ? t('inPeriod') : t('periodNow', { name: s.users.j.name }).replace('🌸 ', '')} />}
-        {ag.trips.map((tr) => <Row key={tr.id} icon={tr.emoji || '✈️'} title={tr.title} sub={tr.destination} chevron onClick={() => nav.push({ trip: tr.id })} />)}
-        {ag.events.map((e) => (
-          <Row key={e.id} onClick={() => setEditEvent(e)}
-            left={<div className="color-bar" style={{ '--c': e.color ?? whoColor(e.who) } as CSSProperties} />}
-            title={<>{!e.busy && <Em x={e} />}{e.busy ? t('busy') : e.title} <Marks x={e} />{e.source === 'google' && <span className="badge" style={{ '--c': e.color ?? '#4285f4' } as CSSProperties}>{e.calendar ?? 'G'}</span>}</>}
-            sub={e.time ? `${e.time}${e.endTime ? ` – ${e.endTime}` : ''}` : t('allDay')}
-            right={<Avatar who={e.who} />} />
-        ))}
-        {ag.pet.map((r) => <Row key={r.id} icon={PET_EMOJI[r.kind]} title={r.title} sub={s.pet.name} onClick={() => nav.open('pet')} chevron />)}
-        {ag.tasks.map((k) => <TaskRow key={k.id} task={k} onOpen={setEditTask} />)}
-        {empty && !isPeriod && <Row title={<span style={{ color: 'var(--label2)' }}>{t('noEvents')}</span>} />}
-      </Section>
-
-      {/* The next week at a glance, so you don't have to tap through days. */}
-      {upcoming.length > 0 && (
-        <Section big header={t('upcomingDays')}>
-          {upcoming.map(({ day, items }) => (
-            <Row key={day} onClick={() => { setSel(day); if (day.slice(0, 7) !== month) shiftMonth(1) }}
-              left={<div className="up-day"><b>{fromISO(day).getDate()}</b><span>{fmtDate(day, s.lang, { weekday: 'short' })}</span></div>}
-              title={<span className="up-items">{items.slice(0, 3).map((it, k) => (
-                <span key={k}><i style={{ background: it.color }} />{it.text}</span>
-              ))}{items.length > 3 && <span className="up-more">+{items.length - 3}</span>}</span>} />
-          ))}
-        </Section>
-      )}
+      {view === 'month' && <div ref={dayRef} className="day-anchor"><DayTogether day={sel} onEvent={setEditEvent} onTask={setEditTask} onDay={pickDay} /></div>}
 
       <Section footer={t('gHow')}>
         <Row icon={<span style={{ fontWeight: 800, color: '#4285f4' }}>G</span>} title={t('connectGoogle')} chevron onClick={() => nav.settings('google')} />
@@ -158,6 +131,122 @@ export default function Calendar({ back }: { back?: boolean }) {
       {editEvent && <EventEditor event={editEvent} onClose={() => setEditEvent(null)} />}
       {editTask && <TaskEditor task={editTask} onClose={() => setEditTask(null)} />}
     </Screen>
+  )
+}
+
+const isWho = (x: Who, w: Who) => x === w
+
+/** One day of the two of us side by side: my column, what we do together, the partner's column, and when both are free. */
+export function DayTogether({ day, onEvent, onTask, onDay }: { day: string; onEvent: (e: CalEvent) => void; onTask: (k: Task) => void; onDay?: (d: string) => void }) {
+  const s = useApp()
+  const t = useT()
+  const nav = useNav()
+  const ag = dayAgenda(s, day)
+  const isPeriod = periodDays(s).has(day)
+  const d = today()
+  // For today only the hours still ahead count.
+  const now = `${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}`
+  const free = day < d ? null : bothFree(ag.events, day === d && now > '08:00' ? now : '08:00')
+  const cols: { who: Who; title: string }[] = [
+    { who: s.me, title: s.users[s.me].name }, { who: 'both', title: t('both') }, { who: other(s.me), title: s.users[other(s.me)].name },
+  ]
+  const add = (who: Who, time?: string, endTime?: string) => onEvent({ ...newEvent(s.me, day), who, time, endTime })
+  return (
+    <div className="duo">
+      <div className="duo-head">
+        {onDay && <button className="duo-nav" aria-label={t('cal.prevDay')} onClick={() => onDay(addDays(day, -1))}><Icon name="back" /></button>}
+        <b className="cap">{fmtDate(day, s.lang, { weekday: 'long', day: 'numeric', month: 'long' })}</b>
+        {onDay && <button className="duo-nav" aria-label={t('cal.nextDay')} onClick={() => onDay(addDays(day, 1))}><Icon name="fwd" /></button>}
+      </div>
+      {(isPeriod || ag.trips.length > 0 || ag.pet.length > 0) && <div className="duo-all">
+        {isPeriod && (s.me === 'j'
+          ? <button className="duo-wide" onClick={() => nav.open('cycle')}><span>🌸</span>{t('inPeriod')}</button>
+          : <div className="duo-wide still"><span>🌸</span>{t('periodNow', { name: s.users.j.name }).replace('🌸 ', '')}</div>)}
+        {ag.trips.map((tr) => <button key={tr.id} className="duo-wide" onClick={() => nav.push({ trip: tr.id })}><span>{tr.emoji || '✈️'}</span>{tr.title}</button>)}
+        {ag.pet.map((r) => <button key={r.id} className="duo-wide" onClick={() => nav.open('pet')}><span>{PET_EMOJI[r.kind]}</span>{r.title}</button>)}
+      </div>}
+      <div className="duo-cols">
+        {cols.map(({ who, title }) => {
+          const ev = ag.events.filter((e) => isWho(e.who, who)), ts = ag.tasks.filter((k) => isWho(k.assignee, who))
+          return (
+            <div key={who} className="duo-col" style={{ '--c': whoColor(who) } as CSSProperties}>
+              <div className="duo-title"><span>{who === 'both' ? '💞' : s.users[who].emoji}</span><b>{title}</b></div>
+              {ev.map((e) => (
+                <button key={e.id} className="duo-item" style={e.color ? { '--c': e.color } as CSSProperties : undefined} onClick={() => onEvent(e)}>
+                  <small>{!e.busy && <Em x={e} />}{e.time}{e.endTime ? `–${e.endTime}` : ''}</small>
+                  <span>{e.busy ? t('busy') : e.title} <Marks x={e} /></span>
+                </button>
+              ))}
+              {ts.map((k) => (
+                <div key={k.id} className={'duo-item task' + (k.done ? ' done' : '')}>
+                  <div className="duo-task"><Check on={k.done} onChange={() => toggleTask(k.id)} />{k.time && <small>{k.time}</small>}<Em x={k} /><Prio n={k.priority} /></div>
+                  <button onClick={() => onTask(k)}>{k.title} <Marks x={k} /></button>
+                </div>
+              ))}
+              <button className="duo-add" aria-label={`${t('newEvent')}: ${title}`} onClick={() => add(who)}><Icon name="plus" /></button>
+            </div>
+          )
+        })}
+      </div>
+      {day >= d && free !== null && (
+        <button className="duo-free" onClick={() => add('both', free?.from ?? '19:00', free ? undefined : '21:00')}>
+          <b>{!free ? t('cal.freeAll') : free.to === '23:00' ? t('cal.freeFrom', { h: free.from }) : t('cal.freeBetween', { a: free.from, b: free.to })}</b><span>{t('cal.plan')}</span>
+        </button>
+      )}
+      <button className="duo-task-add" onClick={() => onTask(newTask(s.me, { due: day }))}>+ {t('cal.addTask')}</button>
+    </div>
+  )
+}
+
+/** Seven days one under another with everything written out. */
+function WeekList({ day, onDay, open, onEvent, onTask }: { day: string; onDay: (d: string) => void; open: (d: string) => void; onEvent: (e: CalEvent) => void; onTask: (k: Task) => void }) {
+  const s = useApp()
+  const t = useT()
+  const nav = useNav()
+  const period = periodDays(s)
+  const from = addDays(day, -((fromISO(day).getDay() - s.prefs.weekStart + 7) % 7))
+  const days = Array.from({ length: 7 }, (_, i) => addDays(from, i))
+  const d = today()
+  const fmt = (x: string) => fmtDate(x, s.lang, { day: 'numeric', month: 'long' })
+  const range = from.slice(0, 7) === days[6].slice(0, 7) ? `${fromISO(from).getDate()}–${fmt(days[6])}` : `${fmt(from)} – ${fmt(days[6])}`
+  const start = useRef<{ x: number; y: number } | null>(null)
+  const shift = (n: number) => { haptic('select'); onDay(addDays(day, n * 7)) }
+  return (
+    <div className="week" style={{ touchAction: 'pan-y' }}
+      onPointerDown={(e) => { start.current = (e.target as HTMLElement).closest('.swipe') ? null : { x: e.clientX, y: e.clientY } }}
+      onPointerUp={(e) => {
+        const p = start.current; start.current = null
+        if (!p) return
+        const dx = e.clientX - p.x
+        if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(e.clientY - p.y) * 1.8) shift(dx < 0 ? 1 : -1)
+      }}>
+      <div className="duo-head">
+        <button className="duo-nav" aria-label={t('cal.prevWeek')} onClick={() => shift(-1)}><Icon name="back" /></button>
+        <b>{range}</b>
+        <button className="duo-nav" aria-label={t('cal.nextWeek')} onClick={() => shift(1)}><Icon name="fwd" /></button>
+      </div>
+      {days.map((x) => {
+        const a = dayAgenda(s, x)
+        const none = !a.events.length && !a.tasks.length && !a.trips.length && !a.pet.length
+        return (
+          <div key={x} className={'week-day' + (x === d ? ' now' : '') + (none ? ' none' : '')}>
+            <div className="week-head">
+              <button onClick={() => open(x)}><b className="cap">{fmtDate(x, s.lang, { weekday: 'short', day: 'numeric' })}</b>{x === d && <span>{t('today').toLowerCase()}</span>}{period.has(x) && <i aria-label={t('inPeriod')}>🌸</i>}{none && <small>{t('vw.focus.free').toLowerCase()}</small>}</button>
+              <button className="duo-nav" aria-label={`${t('newEvent')}, ${fmt(x)}`} onClick={() => onEvent(newEvent(s.me, x))}><Icon name="plus" /></button>
+            </div>
+            {!none && <div className="list">
+              {a.trips.map((tr) => <Row key={tr.id} icon={tr.emoji || '✈️'} title={tr.title} sub={tr.destination} chevron onClick={() => nav.push({ trip: tr.id })} />)}
+              {a.events.map((e) => (
+                <Row key={e.id} onClick={() => onEvent(e)} left={<div className="color-bar" style={{ '--c': e.color ?? whoColor(e.who) } as CSSProperties} />}
+                  title={<>{!e.busy && <Em x={e} />}{e.busy ? t('busy') : e.title} <Marks x={e} /></>} detail={e.time} right={<Avatar who={e.who} />} />
+              ))}
+              {a.pet.map((r) => <Row key={r.id} icon={PET_EMOJI[r.kind]} title={r.title} chevron onClick={() => nav.open('pet')} />)}
+              {a.tasks.map((k) => <TaskRow key={k.id} task={k} onOpen={onTask} />)}
+            </div>}
+          </div>
+        )
+      })}
+    </div>
   )
 }
 

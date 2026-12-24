@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { getState, update, useApp } from './store'
 import { moduleLabel, useT } from './i18n'
 import { consumeSkipLeave, setWideNav, useNav, type Route, type Tab } from './nav'
-import { ALL_MODULES, moduleOrder } from './defaults'
+import { liveModule, moduleOrder } from './defaults'
 import { Icon, Section, Sheet, TextRow, haptic, toast } from './ui'
 import { accentColors, applyDesign } from './theme'
 import type { ModuleId } from './types'
@@ -15,14 +15,14 @@ import Watch from './screens/Watch'
 import Music, { MiniPlayer } from './screens/Music'
 import Recipes from './screens/Recipes'
 import Pet from './screens/Pet'
-import Notes from './screens/Notes'
+import Later from './screens/Later'
 import Lists from './screens/Lists'
 import Places from './screens/Places'
-import Travel, { TripDetail } from './screens/Travel'
-import Photos from './screens/Photos'
+import Travel, { TripDays, TripDetail } from './screens/Travel'
 import Cycle from './screens/Cycle'
 import Wishlist from './screens/Wishlist'
 import Us, { Celebration, useLevelUp } from './screens/Us'
+import Couple from './screens/Couple'
 import More from './screens/More'
 import Settings from './screens/Settings'
 import Login from './screens/Login'
@@ -56,20 +56,20 @@ function moduleScreen(id: ModuleId, back: boolean): ReactNode {
     case 'music': return <Music back={back} />
     case 'recipes': return <Recipes back={back} />
     case 'pet': return <Pet back={back} />
-    case 'home': case 'inbox': case 'archive': return <Notes module={id} back={back} />
+    case 'inbox': return <Later back={back} />
     case 'lists': return <Lists back={back} />
     case 'dates': return <Places back={back} />
     case 'travel': return <Travel back={back} />
-    case 'photos': return <Photos back={back} />
     case 'cycle': return <Cycle back={back} />
     case 'wishlist': return <Wishlist back={back} />
     case 'us': return <Us back={back} />
+    case 'couple': return <Couple back={back} />
   }
 }
 
 function routeScreen(r: Route): ReactNode {
   if ('mod' in r) return moduleScreen(r.mod, true)
-  if ('trip' in r) return <TripDetail id={r.trip} />
+  if ('trip' in r) return r.day ? <TripDays key={r.day} id={r.trip} day={r.day} /> : <TripDetail id={r.trip} />
   if ('search' in r) return <Search />
   return <Settings page={r.settings} />
 }
@@ -254,7 +254,7 @@ export default function App() {
   useEffect(() => {
     if (sync.status !== 'ready') return
     const p = takeLaunchParams()
-    if (p.open && ALL_MODULES.includes(p.open)) nav.open(p.open)
+    if (p.open) nav.open(p.open)
     if (p.shared) setShared(p.shared)
   }, [sync.status]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -262,7 +262,7 @@ export default function App() {
   useEffect(() => {
     const on = (e: MessageEvent) => {
       if (typeof e.data?.goto !== 'string') return
-      try { const m = new URL(e.data.goto, location.href).searchParams.get('open') as ModuleId | null; if (m && ALL_MODULES.includes(m)) nav.open(m) } catch { /* not an address */ }
+      try { const m = liveModule(new URL(e.data.goto, location.href).searchParams.get('open')); if (m) nav.open(m) } catch { /* not an address */ }
     }
     navigator.serviceWorker?.addEventListener('message', on)
     return () => navigator.serviceWorker?.removeEventListener('message', on)

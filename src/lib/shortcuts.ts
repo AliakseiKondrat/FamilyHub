@@ -46,8 +46,8 @@ export const PRESETS: Preset[] = [
   {
     id: 'inbox', emoji: '📥', kind: 'share', route: 'add', fields: { list: 'inbox' }, input: { text: 'Входные данные команды' },
     text: {
-      ru: { title: 'Во входящие', desc: 'Любая ссылка или текст — во «Входящие», разберёте потом.', apps: 'Safari, Instagram, любые приложения', runFrom: 'Меню «Поделиться»' },
-      en: { title: 'To inbox', desc: 'Any link or text into the inbox, to sort later.', apps: 'Safari, Instagram, any app', runFrom: 'Share menu' },
+      ru: { title: 'Сделать позже', desc: 'Любая ссылка или текст попадёт в «Сделать позже», разберёте потом.', apps: 'Safari, Instagram, любые приложения', runFrom: 'Меню «Поделиться»' },
+      en: { title: 'Do later', desc: 'Any link or text goes to “Do later”, to sort when you have time.', apps: 'Safari, Instagram, any app', runFrom: 'Share menu' },
     },
   },
   {

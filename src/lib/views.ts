@@ -1,19 +1,15 @@
+import { useState } from 'react'
 import type { CalEvent, State, Task } from '../types'
 import { visible } from '../store'
 import { occursOn } from './date'
 
-/** Screens that can be shown in more than one way; the first of each is how it has always been. */
-export const VIEWS = {
-  today: ['blocks', 'focus', 'line'],
-  groceries: ['sections', 'shop', 'tiles'],
-  watch: ['posters', 'tonight', 'shelves'],
-} as const
-export type ViewScreen = keyof typeof VIEWS
-export type ViewOf<K extends ViewScreen> = (typeof VIEWS)[K][number]
-
-export function viewOf<K extends ViewScreen>(s: State, k: K): ViewOf<K> {
-  const v = s.prefs.views?.[k]
-  return ((VIEWS[k] as readonly string[]).includes(v ?? '') ? v : VIEWS[k][0]) as ViewOf<K>
+/** The tab or fold a screen was left on. Kept on this device only: a phone and an iPad may well differ. */
+const KEY = 'familyhub:view:'
+export function useView<T extends string>(screen: string, options: readonly T[]): [T, (v: T) => void] {
+  const [v, setV] = useState<T>(() => {
+    try { const x = localStorage.getItem(KEY + screen) as T | null; return x && options.includes(x) ? x : options[0] } catch { return options[0] }
+  })
+  return [options.includes(v) ? v : options[0], (x) => { setV(x); try { localStorage.setItem(KEY + screen, x) } catch { /* private mode */ } }]
 }
 
 export interface LineItem { id: string; at?: string; kind: 'late' | 'event' | 'task'; past: boolean; event?: CalEvent; task?: Task }
@@ -34,4 +30,29 @@ export function dayLine(s: State, day: string, now: string): LineItem[] {
 /** The one thing to do now: the nearest thing still ahead by the clock, else something overdue, else anything left for today. */
 export function mainThing(line: LineItem[]): LineItem | undefined {
   return line.find((x) => x.at && !x.past) ?? line.find((x) => x.kind === 'late') ?? line.find((x) => !x.past)
+}
+
+const mins = (hm: string) => +hm.slice(0, 2) * 60 + +hm.slice(3, 5)
+const hm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+
+/**
+ * When both of us are free on a day: the longest stretch between `from` and 23:00 with nothing in it for either.
+ * An event without an end counts as an hour; one that runs past midnight takes the rest of the day.
+ * undefined = nothing in the calendar with a time (the whole day is free), null = no stretch of at least an hour.
+ */
+export function bothFree(events: CalEvent[], from = '08:00'): { from: string; to: string } | null | undefined {
+  const start = mins(from), end = 23 * 60
+  const busy = events.filter((e) => e.time).map((e) => {
+    const a = mins(e.time!)
+    const b = e.endTime ? mins(e.endTime) : a + 60
+    return [a, b <= a ? end : b] as const
+  }).sort((x, y) => x[0] - y[0])
+  if (!busy.length) return undefined
+  let at = start, best: [number, number] = [0, 0]
+  for (const [a, b] of [...busy, [end, end] as const]) {
+    const until = Math.min(a, end)
+    if (until - at > best[1] - best[0]) best = [at, until]
+    at = Math.max(at, b)
+  }
+  return best[1] - best[0] >= 60 ? { from: hm(best[0]), to: hm(best[1]) } : null
 }

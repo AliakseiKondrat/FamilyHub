@@ -75,7 +75,7 @@
   .hero-big { font-size: clamp(38px, 12.4vw, 60px); font-weight: 900; letter-spacing: -0.05em; }
   .hero-num { font-weight: 900; font-size: 34px; letter-spacing: -1.4px; }
   .section { margin: 0 20px 26px; }
-  .list, .card, .banner, .cal, .us-card, .us-ritual, .more-group, .stat, .goal, .wish-card, .wish-note { background: transparent; box-shadow: none; border-top: 3px solid var(--label); border-radius: 0; }
+  .list, .card, .banner, .cal, .us-card, .more-group, .stat, .goal, .wish-card, .wish-note { background: transparent; box-shadow: none; border-top: 3px solid var(--label); border-radius: 0; }
   .list > .row, .list .row { background: transparent; padding-left: 0; padding-right: 0; }
   .swipe-content .row, .swipe-content { background: var(--bg); }
   .row.tap:active { background: var(--cell-hi); }
@@ -147,7 +147,7 @@
     background-size: 150% 120%; opacity: 0.62; animation: aurora 16s ease-in-out infinite alternate;
   }
   .large-title { font-weight: 700; text-shadow: 0 0 34px color-mix(in srgb, var(--a2) 70%, transparent); }
-  .list, .card, .banner, .cal, .us-card, .us-ritual, .more-group, .stat, .goal { background: color-mix(in srgb, var(--cell) 90%, transparent); }
+  .list, .card, .banner, .cal, .us-card, .more-group, .stat, .goal { background: color-mix(in srgb, var(--cell) 90%, transparent); }
   .list > .row, .list .row { background: transparent; }
   .swipe-content .row { background: var(--cell); }
   .row.tap:active { background: var(--cell-hi); }

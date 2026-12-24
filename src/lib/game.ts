@@ -4,7 +4,7 @@ import { QUEST_TX } from './quests-i18n'
 import { ITEMS } from './catalog'
 
 /*
- * The couple's daily ritual: a shared mascot (not the real pet!) and a relationship tree that grow from things done together.
+ * The couple's daily ritual: a shared mascot (not the real pet!) that grows from things done together.
  * Gentle by design — any joint action keeps the flame, missed days are covered by freezes, a pause
  * never breaks it, levels never go down, and growth is slow enough to last for months.
  */
@@ -13,11 +13,6 @@ import { ITEMS } from './catalog'
 export const XP: Record<Act['kind'], number> = {
   quest: 5, task: 3, grocery: 2, recipe: 12, watch: 10, wish: 20, date: 15, trip: 40,
   photo: 3, music: 2, goal: 6, event: 3, checkin: 15, note: 8, blind: 25, taps: 0,
-}
-/** Tree growth points: real things done together count, taps and quests barely. */
-const TREE: Record<Act['kind'], number> = {
-  quest: 1, task: 1, grocery: 1, recipe: 3, watch: 2, wish: 4, date: 4, trip: 10,
-  photo: 1, music: 1, goal: 1, event: 1, checkin: 3, note: 2, blind: 6, taps: 0,
 }
 export const FED_DAY_XP = 10
 export const TAPS_DAY_XP = 5
@@ -56,17 +51,6 @@ export const mascotStage = (level: number) => MASCOT_STAGES.reduce((s, x, i) => 
 
 /** Mascot kinds live in the collection (catalog.ts); which ones a couple may use is decided in unlocks.ts. */
 export const mascotEmoji = (kind: string) => ITEMS[`mascot:${kind}`]?.emoji ?? '🦊'
-
-/** The tree: twelve stages, the last ones take a year or more of life together. */
-export const TREE_STAGES = [
-  { at: 0, emoji: '🌰' }, { at: 8, emoji: '🌱' }, { at: 25, emoji: '🌿' }, { at: 60, emoji: '🪴' },
-  { at: 120, emoji: '🌳' }, { at: 220, emoji: '🌳' }, { at: 380, emoji: '🌳' }, { at: 600, emoji: '🌸' },
-  { at: 900, emoji: '🍎' }, { at: 1300, emoji: '🌳' }, { at: 1800, emoji: '🌲' }, { at: 2500, emoji: '✨' },
-] as const
-export function treeStage(points: number) {
-  const i = TREE_STAGES.reduce((s, x, k) => (points >= x.at ? k : s), 0)
-  return { index: i, next: TREE_STAGES[i + 1]?.at }
-}
 
 /* ---------- the record of joint actions ---------- */
 const actId = (kind: Act['kind'], ref: string) => `act:${kind}:${ref}`
@@ -115,7 +99,7 @@ export function deriveActs(prev: State, next: State) {
   if (next.events.some((e) => !events.has(e.id) && e.who === 'both' && !e.source && !e.example)) award(next, 'event', d)
 }
 
-/* ---------- streak, XP, tree ---------- */
+/* ---------- streak and XP ---------- */
 export interface Pause { from: string; to: string }
 
 /** Days the flame rests: pauses set by hand plus every shared trip (private trips and surprises don't count,
@@ -140,7 +124,7 @@ export interface Progress {
   fed: Set<string>; frozen: Set<string>; paused: Set<string>
   streak: number; best: number; todayFed: boolean; freezesLeft: number
   xp: number; level: number; from: number; to: number
-  treePoints: number; actions: number
+  actions: number
   /** XP counted today (capped) and how much the day would have brought without the cap. */
   dayXp: number; dayRaw: number; max: boolean
 }
@@ -150,7 +134,7 @@ export function progress(acts: Act[], pauses: Pause[], now = today()): Progress 
   const tapDays = new Map<string, { a: number; j: number }>()
   const perDay = new Map<string, number>()
   const add = (d: string, n: number) => perDay.set(d, (perDay.get(d) ?? 0) + n)
-  let treePoints = 0, actions = 0
+  let actions = 0
   for (const a of acts) {
     if (a.kind === 'taps') {
       const t = tapDays.get(a.date) ?? { a: 0, j: 0 }
@@ -160,7 +144,6 @@ export function progress(acts: Act[], pauses: Pause[], now = today()): Progress 
     }
     fed.add(a.date)
     add(a.date, XP[a.kind])
-    treePoints += TREE[a.kind]
     actions++
   }
   for (const [d, t] of tapDays) if (t.a >= TAP_GOAL && t.j >= TAP_GOAL) { fed.add(d); add(d, TAPS_DAY_XP) }
@@ -192,7 +175,7 @@ export function progress(acts: Act[], pauses: Pause[], now = today()): Progress 
   return {
     fed, frozen, paused: pausedDays, streak, best, todayFed: fed.has(now),
     freezesLeft: FREEZES_PER_MONTH - (used.get(now.slice(0, 7)) ?? 0),
-    xp, level, from, to, treePoints, actions, dayXp: Math.min(DAY_CAP, dayRaw), dayRaw, max,
+    xp, level, from, to, actions, dayXp: Math.min(DAY_CAP, dayRaw), dayRaw, max,
   }
 }
 

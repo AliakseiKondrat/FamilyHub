@@ -26,7 +26,8 @@ import { COMMUNITY_URL, inTelegram, telegramLinkCode, telegramPerks, telegramSta
 import { addDays, fmtDate, LOCALES, today } from '../lib/date'
 import { accentColors, DEFAULT_ACCENT, PRESETS, type Accent } from '../theme'
 import { catTitle } from '../lib/cats'
-import type { Category, Design, Lang, ModuleId, State, StatusPreset, Theme, TodayBlock, UserId } from '../types'
+import type { Category, Design, Lang, ModuleId, State, StatusPreset, Theme, UserId } from '../types'
+import { BLOCK_LABEL } from './TodaySetup'
 
 const setDesign = (patch: Partial<Design>) => update((st) => { st.design = { ...st.design, ...patch } })
 const setPrefs = (patch: Partial<State['prefs']>) => update((st) => { st.prefs = { ...st.prefs, ...patch } })
@@ -438,14 +439,6 @@ function TabsPage() {
 }
 
 /* ---------- Today ---------- */
-const BLOCK_LABEL: Record<TodayBlock, { emoji: string; key: TKey }> = {
-  ritual: { emoji: '🔥', key: 'block.ritual' },
-  thought: { emoji: '💗', key: 'block.thought' },
-  events: { emoji: '📅', key: 'todayEvents' }, tasks: { emoji: '✅', key: 'todayTasks' }, trip: { emoji: '✈️', key: 'mod.travel' },
-  budget: { emoji: '💰', key: 'mod.budget' }, pet: { emoji: '🐶', key: 'mod.pet' }, music: { emoji: '🎧', key: 'mod.music' },
-  memories: { emoji: '📸', key: 'onThisDay' }, dateIdea: { emoji: '💕', key: 'dateIdea' }, tomorrow: { emoji: '📆', key: 'tomorrow' },
-}
-
 function TodayPage() {
   const s = useApp()
   const t = useT()
@@ -1190,7 +1183,6 @@ function GamePage() {
       {g.enabled && <>
         <Section>
           <ToggleRow icon="🦊" label={t('game.mascot')} on={g.mascot} onChange={(mascot) => setGame({ mascot })} />
-          <ToggleRow icon="🌳" label={t('game.tree')} on={g.tree} onChange={(tree) => setGame({ tree })} />
           <ToggleRow icon="✔️" label={t('game.quests')} on={g.quests} onChange={(quests) => setGame({ quests })} />
           <ToggleRow icon="💗" label={t('game.taps')} on={g.taps} onChange={(taps) => setGame({ taps })} />
           <ToggleRow icon="💙" label={t('game.moodAlerts', { name: partner })} on={g.moodAlerts} onChange={(moodAlerts) => setGame({ moodAlerts })} />

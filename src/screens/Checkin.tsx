@@ -48,7 +48,7 @@ export function CheckinSection() {
       {!st.mine
         ? <Row icon="📝" title={st.theirs ? t('ci.yourTurn', { name: partner }) : t('ci.prompt')} sub={t('ci.promptSub')} chevron onClick={() => setOpen('answer')} />
         : !st.theirs
-          ? <Row icon="⏳" title={t('ci.waiting', { name: partner })} sub={t('ci.waitingSub')} chevron onClick={() => setOpen('answer')} />
+          ? <Row icon="⏳" title={t('ci.waiting', { name: partner })} sub={t('ci.waitingSub', { name: s.users[other(s.me)].name })} chevron onClick={() => setOpen('answer')} />
           : <Row icon="💞" title={t('ci.ready')} sub={t('ci.readySub')} chevron onClick={() => setOpen('results')} />}
       {history(s).length > 1 && <Trend s={s} />}
       {open === 'answer' && <AnswerSheet frozen={st.both} onClose={() => setOpen(null)} />}

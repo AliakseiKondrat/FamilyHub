@@ -1,4 +1,4 @@
-import type { Category, Design, GameSettings, ModuleId, Prefs, State, TodayBlock } from './types'
+import type { Category, Design, GameSettings, ModuleId, Prefs, State, TodayBlock, TodayStat } from './types'
 import { BUDGET_CATS, BUDGET_EMOJI, GROCERY_CATS, GROCERY_EMOJI } from './lib/categories'
 
 export const defaultDesign = (): Design => ({
@@ -8,6 +8,15 @@ export const defaultDesign = (): Design => ({
 
 /** Status presets added after release: offered once to people whose saved list predates them. */
 const NEW_PRESETS = ['rest']
+
+/** Sections that are gone, and where their things live now: old tabs, favourites, links and notifications go there. */
+const MOVED: Record<string, ModuleId> = { home: 'tasks', archive: 'inbox', photos: 'dates' }
+export function liveModule(m: string | null | undefined): ModuleId | undefined {
+  const x = m ? MOVED[m] ?? m : undefined
+  return ALL_MODULES.includes(x as ModuleId) ? x as ModuleId : undefined
+}
+/** The same list without removed sections and repeats. */
+const liveList = (list: ModuleId[]) => [...new Set(list.map(liveModule).filter((m): m is ModuleId => !!m))]
 
 /** Fill settings saved by an older app version with newer fields and newly added status presets. */
 export function upgradePrefs(saved: Partial<Prefs> | undefined): Prefs {
@@ -23,13 +32,27 @@ export function upgradePrefs(saved: Partial<Prefs> | undefined): Prefs {
   const fresh = NEW_BLOCKS.filter((b) => !known.has(b) && !p.todayBlocks.some((x) => x.id === b))
   if (fresh.length) p.todayBlocks = [...fresh.map((id) => ({ id, on: true })), ...p.todayBlocks]
   p.blocksAdded = NEW_BLOCKS
+  // Every block is in the list, so the setup mode of Today can offer it; the ones never seen wait switched off.
+  p.todayBlocks = [...p.todayBlocks.filter((b, i, all) => ALL_BLOCKS.includes(b.id) && all.findIndex((x) => x.id === b.id) === i),
+    ...ALL_BLOCKS.filter((id) => !p.todayBlocks.some((x) => x.id === id)).map((id) => ({ id, on: false }))]
+  const stats = (Array.isArray(p.todayStats) ? p.todayStats : []).filter((x, i, a) => ALL_STATS.includes(x) && a.indexOf(x) === i)
+  p.todayStats = [...stats, ...d.todayStats.filter((x) => !stats.includes(x))].slice(0, 3)
+  // Sections that were removed: a tab or a shortcut to one simply goes; the rest of the bar stays as it was.
+  const keep = (list: ModuleId[]) => [...new Set(list.filter((m) => ALL_MODULES.includes(m)))]
+  p.tabs = keep(p.tabs)
+  if (!p.tabs.length) p.tabs = d.tabs
+  p.todayActions = liveList(p.todayActions)
+  p.favorites = liveList(p.favorites)
+  if (p.order) p.order = keep(p.order)
+  p.startTab = liveModule(p.startTab) ?? 'today'
   return p
 }
 
 export const defaultPrefs = (): Prefs => ({
   tabs: ['today', 'calendar', 'tasks', 'groceries'],
-  todayActions: ['budget', 'music', 'photos', 'pet'],
-  todayBlocks: (['thought', 'ritual', 'events', 'tasks', 'trip', 'budget', 'pet', 'music', 'memories', 'dateIdea', 'tomorrow'] as const).map((id) => ({ id, on: true })),
+  todayActions: ['budget', 'music', 'dates', 'pet'],
+  todayBlocks: ALL_BLOCKS.map((id) => ({ id, on: BLOCKS_ON.includes(id) })),
+  todayStats: ['events', 'tasks', 'groceries'],
   blocksAdded: NEW_BLOCKS,
   weekStart: 1,
   startTab: 'today',
@@ -75,9 +98,13 @@ export function upgradeGame(g?: Partial<GameSettings>): GameSettings {
 }
 
 export const defaultGame = (): GameSettings => ({
-  enabled: true, mascot: true, tree: true, quests: true, taps: true, moodAlerts: true,
+  enabled: true, mascot: true, quests: true, taps: true, moodAlerts: true,
   mascotKind: 'fox', mascotName: '', questMode: 'all', pauses: [],
 })
+
+const BLOCKS_ON: TodayBlock[] = ['thought', 'ritual', 'events', 'tasks', 'trip', 'budget', 'pet', 'music', 'memories', 'dateIdea', 'tomorrow']
+export const ALL_BLOCKS: TodayBlock[] = [...BLOCKS_ON, 'groceries', 'dinner', 'watch', 'inbox', 'focus', 'line']
+export const ALL_STATS: TodayStat[] = ['events', 'tasks', 'groceries', 'spent', 'trip', 'together', 'flame', 'level', 'pet', 'inbox', 'watch', 'cycle']
 
 /** Today blocks added in newer versions: appended once to lists saved before them. */
 const NEW_BLOCKS: TodayBlock[] = ['ritual', 'thought']
@@ -91,7 +118,7 @@ export const PERSONAL_KEYS = ['lang', 'theme', 'design', 'prefs'] as const satis
 export const SHARED_KEYS = ['users', 'pet', 'modules', 'budgets', 'country', 'cycleLength', 'periodLength', 'groceryCats', 'budgetCats', 'splitA', 'game', 'since', 'couplePhoto', 'watchSites'] as const satisfies readonly (keyof State)[]
 
 /** Modules that can live in the tab bar or be opened from More. */
-export const ALL_MODULES: ModuleId[] = ['today', 'us', 'calendar', 'tasks', 'groceries', 'budget', 'music', 'photos', 'watch', 'wishlist', 'recipes', 'pet', 'home', 'travel', 'dates', 'lists', 'inbox', 'archive', 'cycle']
+export const ALL_MODULES: ModuleId[] = ['today', 'us', 'couple', 'calendar', 'tasks', 'groceries', 'budget', 'music', 'watch', 'wishlist', 'recipes', 'pet', 'travel', 'dates', 'lists', 'inbox', 'cycle']
 
 /** Every section in my order: my own order if I set one (sections added later go to the end), else tab bar sections first. */
 export function moduleOrder(s: Pick<State, 'prefs'>): ModuleId[] {

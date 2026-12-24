@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { base, update, useApp, visible } from '../store'
-import { moduleLabel, useT } from '../i18n'
-import { Empty, GlassButton, Icon, Screen } from '../ui'
+import { base, other, update, useApp, visible } from '../store'
+import { useT } from '../i18n'
+import { useNav } from '../nav'
+import { Empty, Icon, haptic } from '../ui'
 import { compress, deleteBlob, getBlob, putBlob } from '../lib/photos'
 import { ALBUMS } from '../lib/categories'
-import { fmtDate } from '../lib/date'
-import type { Photo } from '../types'
+import { fmtDate, today } from '../lib/date'
+import type { Photo, State } from '../types'
+import { NoteComposer } from './LoveNotes'
 
 /** Object URL for a stored blob, revoked on unmount. */
 export function useBlobUrl(key: string) {
@@ -25,16 +27,11 @@ export function PhotoThumb({ photo, onClick }: { photo: Photo; onClick: () => vo
   return <button className="photo" onClick={onClick}>{url && <img src={url} alt={photo.caption ?? ''} loading="lazy" />}</button>
 }
 
-export default function Photos({ back }: { back?: boolean }) {
+/** Hidden file field and the upload itself; `pick` opens the phone's own photo picker. */
+export function useUpload(album: string) {
   const s = useApp()
-  const t = useT()
-  const [album, setAlbum] = useState<string>('all')
   const [busy, setBusy] = useState(0)
-  const [open, setOpen] = useState<number | null>(null)
   const input = useRef<HTMLInputElement>(null)
-  const photos = visible(s.photos, s.me).filter((p) => album === 'all' || p.album === album)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-
   // The iOS picker hands over already-converted JPEGs; we keep a 2048px copy and a 400px thumbnail.
   const onFiles = async (files: FileList | null) => {
     if (!files?.length) return
@@ -53,22 +50,76 @@ export default function Photos({ back }: { back?: boolean }) {
     }
     if (input.current) input.current.value = ''
   }
+  return { busy, pick: () => input.current?.click(), field: <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => onFiles(e.target.files)} /> }
+}
 
+/** The photo of the day: this very day of an earlier year, else one of the older ones, the same until midnight. */
+export function memoryOf(s: State, d = today()): { photo: Photo; years: number } | undefined {
+  const all = visible(s.photos, s.me)
+  const same = all.filter((p) => p.createdAt.slice(5, 10) === d.slice(5) && p.createdAt.slice(0, 4) < d.slice(0, 4)).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  const n = Math.floor(Date.parse(d + 'T12:00:00Z') / 86400000)
+  if (same.length) return { photo: same[n % same.length], years: +d.slice(0, 4) - +same[0].createdAt.slice(0, 4) }
+  const old = all.filter((p) => p.createdAt.slice(0, 10) < d).sort((a, b) => a.id.localeCompare(b.id))
+  return old.length ? { photo: old[(n * 7) % old.length], years: 0 } : undefined
+}
+
+/** One photo, large, with where it comes from and a way to send it to the partner. */
+export function MemoryCard({ compact, onAll }: { compact?: boolean; onAll?: () => void }) {
+  const s = useApp()
+  const t = useT()
+  const nav = useNav()
+  const m = memoryOf(s)
+  const [open, setOpen] = useState(false)
+  const [send, setSend] = useState(false)
+  if (!m) return null
+  const same = m.photo.createdAt.slice(5, 10) === today().slice(5)
+  const years = +today().slice(0, 4) - +m.photo.createdAt.slice(0, 4)
+  // On Today only a real anniversary is worth a block; the daily pick lives in Dates.
+  if (compact && !same) return null
   return (
-    <Screen title={moduleLabel(s, 'photos').title} back={back} accent="photos"
-      subtitle={busy ? t('uploading') + ` (${busy})` : `${photos.length} 📷`}
-      right={<GlassButton icon="plus" label={t('addPhotos')} onClick={() => input.current?.click()} />}
-      head={<div className="chips" style={{ paddingTop: 0 }}>
+    <div className="section">
+      <div className="list memory">
+        <button className="memory-pic" onClick={() => setOpen(true)} aria-label={t('ph.open')}><BigPhoto id={m.photo.id} /></button>
+        <div className="memory-cap">
+          <b>{same ? years === 1 ? t('ph.yearAgo') : t('ph.yearsAgo', { n: years }) : t('ph.fromPast')}</b>
+          <span>{fmtDate(m.photo.createdAt.slice(0, 10), s.lang, { day: 'numeric', month: 'long', year: 'numeric' })}{m.photo.caption ? ` · ${m.photo.caption}` : ''}</span>
+        </div>
+        <div className="step-btns">
+          <button className="step-btn go" onClick={() => { haptic('tap'); setSend(true) }}>💌 {t('ph.send', { name: s.users[other(s.me)].name })}</button>
+          <button className="step-btn" onClick={onAll ?? (() => nav.open('dates'))}>{t('ph.all')}</button>
+        </div>
+      </div>
+      {open && <Viewer photos={[m.photo]} index={0} onIndex={() => {}} onClose={() => setOpen(false)} />}
+      {send && <NoteComposer photo={m.photo.id} onClose={() => setSend(false)} />}
+    </div>
+  )
+}
+
+/** The full copy if this device has it, else the thumbnail, else a quiet placeholder while it loads. */
+export function BigPhoto({ id }: { id: string }) {
+  const full = useBlobUrl(id + ':full'), thumb = useBlobUrl(id + ':thumb')
+  const url = full ?? thumb
+  return url ? <img src={url} alt="" /> : <span className="memory-wait">📷</span>
+}
+
+/** All our photos by album. */
+export function Album({ album, setAlbum, onPick }: { album: string; setAlbum: (a: string) => void; onPick: () => void }) {
+  const s = useApp()
+  const t = useT()
+  const [open, setOpen] = useState<number | null>(null)
+  const photos = visible(s.photos, s.me).filter((p) => album === 'all' || p.album === album).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  return (
+    <>
+      <div className="chips album-chips">
         <button className={'chip' + (album === 'all' ? ' on' : '')} onClick={() => setAlbum('all')}>{t('all')}</button>
         {ALBUMS.map((a) => <button key={a} className={'chip' + (album === a ? ' on' : '')} onClick={() => setAlbum(a)}>{t(`alb.${a}`)}</button>)}
-      </div>}>
-      <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => onFiles(e.target.files)} />
+      </div>
       {photos.length === 0
-        ? <button style={{ border: 0, background: 'none', width: '100%' }} onClick={() => input.current?.click()}><Empty emoji="📸" text={t('noPhotos')} /></button>
+        ? <button style={{ border: 0, background: 'none', width: '100%' }} onClick={onPick}><Empty emoji="📸" text={t('noPhotos')} /></button>
         : <div className="photos">{photos.map((p, i) => <PhotoThumb key={p.id} photo={p} onClick={() => setOpen(i)} />)}</div>}
       <div className="section-footer" style={{ textAlign: 'center' }}>{t('photoHint')}</div>
       {open != null && photos[open] && <Viewer photos={photos} index={open} onIndex={setOpen} onClose={() => setOpen(null)} />}
-    </Screen>
+    </>
   )
 }
 

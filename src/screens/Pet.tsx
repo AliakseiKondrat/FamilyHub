@@ -1,10 +1,19 @@
 import { useState } from 'react'
 import { base, uid, update, useApp, visible } from '../store'
 import { useT } from '../i18n'
-import { DateRow, GlassButton, Row, Screen, Section, SelectRow, Sheet, Swipe, TextRow } from '../ui'
+import { DateRow, Empty, GlassButton, Row, Screen, Section, Segmented, SelectRow, Sheet, Swipe, TextRow, haptic, toast } from '../ui'
+import { useAdd } from '../nav'
+import { useView } from '../lib/views'
 import { addDays, diffDays, fmtDate, today } from '../lib/date'
 import { PET_EMOJI, PET_INTERVAL } from '../lib/categories'
-import type { PetKind, PetRecord } from '../types'
+import type { PetKind, PetRecord, State, Weight } from '../types'
+
+/** «3 years 2 months» from the birthday. */
+function ageOf(s: State, t: ReturnType<typeof useT>) {
+  if (!s.pet.birthday) return ''
+  const months = Math.max(0, Math.floor(diffDays(today(), s.pet.birthday) / 30.44))
+  return (months >= 12 ? `${Math.floor(months / 12)} ${t('years')} ${months % 12 ? `${months % 12} ${t('months')}` : ''}` : `${months} ${t('months')}`).trim()
+}
 
 const KINDS: PetKind[] = ['vaccine', 'parasite', 'vet', 'groom', 'other']
 
@@ -12,7 +21,7 @@ export default function Pet({ back }: { back?: boolean }) {
   const s = useApp()
   const t = useT()
   const [edit, setEdit] = useState<PetRecord | null>(null)
-  const [weight, setWeight] = useState(false)
+  const [weight, setWeight] = useState<Weight | null>(null)
   const [profile, setProfile] = useState(false)
   const d = today()
   const recs = visible(s.petRecords, s.me)
@@ -21,11 +30,10 @@ export default function Pet({ back }: { back?: boolean }) {
   const weights = [...s.weights].sort((a, b) => a.date.localeCompare(b.date))
   const lastW = weights[weights.length - 1]
 
-  let age = ''
-  if (s.pet.birthday) {
-    const months = Math.floor(diffDays(d, s.pet.birthday) / 30.44)
-    age = months >= 12 ? `${Math.floor(months / 12)} ${t('years')} ${months % 12 ? `${months % 12} ${t('months')}` : ''}` : `${months} ${t('months')}`
-  }
+  const age = ageOf(s, t)
+  const [view, setView] = useView('pet', ['log', 'card'])
+  const blank = (): PetRecord => ({ ...base(s.me), kind: 'vaccine', title: '', date: d, nextDue: addDays(d, 365) })
+  useAdd('pet', () => setEdit(blank()))
 
   // "Done": log today's record and roll the reminder forward.
   const markDone = (r: PetRecord) => update((st) => {
@@ -37,7 +45,7 @@ export default function Pet({ back }: { back?: boolean }) {
 
   return (
     <Screen title={s.pet.name || t('pet')} back={back} accent="pet"
-      right={<GlassButton icon="plus" label={t('add')} onClick={() => setEdit({ ...base(s.me), kind: 'vaccine', title: '', date: d, nextDue: addDays(d, 365) })} />}
+      right={<GlassButton icon="plus" label={t('add')} onClick={() => setEdit(blank())} />}
       hero={<div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
         <span className="circle lg" style={{ width: 76, height: 76, fontSize: 42 }}>{s.pet.emoji}</span>
         <div>
@@ -46,10 +54,13 @@ export default function Pet({ back }: { back?: boolean }) {
         </div>
       </div>}
       actions={[
-        { icon: '💉', label: t('add'), onClick: () => setEdit({ ...base(s.me), kind: 'vaccine', title: '', date: d, nextDue: addDays(d, 365) }) },
-        { icon: '⚖️', label: t('weight'), onClick: () => setWeight(true) },
+        { icon: '💉', label: t('add'), onClick: () => setEdit(blank()) },
+        { icon: '⚖️', label: t('weight'), onClick: () => setWeight({ id: uid(), date: d, kg: 0 }) },
         { icon: '✏️', label: t('edit'), onClick: () => setProfile(true) },
-      ]}>
+      ]}
+      head={<Segmented value={view} onChange={setView} options={[{ value: 'log', label: `📋 ${t('pet.log')}` }, { value: 'card', label: `🩺 ${t('pet.card')}` }]} />}>
+      {view === 'card' && <HealthCard onWeight={() => setWeight({ id: uid(), date: d, kg: 0 })} onRecord={setEdit} onAdd={(kind) => setEdit({ ...blank(), kind, title: t(`pk.${kind}`), nextDue: PET_INTERVAL[kind] ? addDays(d, PET_INTERVAL[kind]!) : undefined })} onProfile={() => setProfile(true)} />}
+      {view === 'log' && <>
 
       {upcoming.length > 0 && (
         <Section big header={t('upcoming')}>
@@ -64,10 +75,12 @@ export default function Pet({ back }: { back?: boolean }) {
         </Section>
       )}
 
-      <Section big header={t('weight')} action={<button onClick={() => setWeight(true)}>{t('addWeight')}</button>}>
+      <Section big header={t('weight')} action={<button onClick={() => setWeight({ id: uid(), date: d, kg: 0 })}>{t('addWeight')}</button>}>
         <div style={{ padding: '12px 16px' }}><Sparkline points={weights.map((w) => w.kg)} /></div>
         {[...weights].reverse().slice(0, 3).map((w) => (
-          <Row key={w.id} title={`${w.kg} ${t('kg')}`} detail={fmtDate(w.date, s.lang)} />
+          <Swipe key={w.id} onDelete={() => update((st) => { st.weights = st.weights.filter((x) => x.id !== w.id) })}>
+            <Row title={`${w.kg} ${t('kg')}`} detail={fmtDate(w.date, s.lang)} onClick={() => setWeight(w)} />
+          </Swipe>
         ))}
       </Section>
 
@@ -77,10 +90,12 @@ export default function Pet({ back }: { back?: boolean }) {
             <Row icon={PET_EMOJI[r.kind]} title={r.title} sub={r.notes} detail={fmtDate(r.date, s.lang, { day: 'numeric', month: 'short', year: '2-digit' })} onClick={() => setEdit(r)} />
           </Swipe>
         ))}
+        {!history.length && <Row title={<span style={{ color: 'var(--label2)' }}>{t('empty')}</span>} />}
       </Section>
+      </>}
 
       {edit && <RecordEditor rec={edit} onClose={() => setEdit(null)} />}
-      {weight && <WeightSheet onClose={() => setWeight(false)} />}
+      {weight && <WeightSheet weight={weight} onClose={() => setWeight(null)} />}
       {profile && <ProfileSheet onClose={() => setProfile(false)} />}
     </Screen>
   )
@@ -129,16 +144,88 @@ function RecordEditor({ rec, onClose }: { rec: PetRecord; onClose: () => void })
   )
 }
 
-function WeightSheet({ onClose }: { onClose: () => void }) {
+function WeightSheet({ weight, onClose }: { weight: Weight; onClose: () => void }) {
+  const s = useApp()
   const t = useT()
-  const [v, setV] = useState('')
+  const isNew = !s.weights.some((w) => w.id === weight.id)
+  const [v, setV] = useState(weight.kg ? String(weight.kg) : '')
+  const [date, setDate] = useState(weight.date)
   const kg = parseFloat(v.replace(',', '.'))
   return (
-    <Sheet title={t('addWeight')} onClose={onClose} doneDisabled={!(kg > 0)}
-      onDone={() => update((st) => { st.weights.push({ id: uid(), date: today(), kg }) })}>
-      <input className="amount-input" inputMode="decimal" placeholder="0.0" value={v} data-autofocus onChange={(e) => setV(e.target.value.replace(/[^\d.,]/g, ''))} />
-      <div style={{ textAlign: 'center', marginTop: -14, color: 'var(--label2)' }}>{t('kg')}</div>
+    <Sheet title={isNew ? t('addWeight') : t('weight')} onClose={onClose} doneDisabled={!(kg > 0)}
+      onDone={() => update((st) => { const w = { id: weight.id, date, kg }; if (isNew) st.weights.push(w); else st.weights = st.weights.map((x) => (x.id === w.id ? w : x)) })}>
+      <input className="amount-input" inputMode="decimal" placeholder="0.0" value={v} data-autofocus={isNew || undefined} onChange={(e) => setV(e.target.value.replace(/[^\d.,]/g, ''))} />
+      <div style={{ textAlign: 'center', marginTop: -14, marginBottom: 16, color: 'var(--label2)' }}>{t('kg')}</div>
+      <Section><DateRow label={`📅 ${t('date')}`} value={date} clearable={false} onChange={(x) => x && setDate(x)} /></Section>
+      {!isNew && <Section><button className="row tap destructive" onClick={() => { update((st) => { st.weights = st.weights.filter((x) => x.id !== weight.id) }); onClose() }}>{t('delete')}</button></Section>}
     </Sheet>
+  )
+}
+
+/** Everything a vet asks about on one page: who, vaccinations, parasites, weight and visits. */
+function HealthCard({ onWeight, onRecord, onAdd, onProfile }: { onWeight: () => void; onRecord: (r: PetRecord) => void; onAdd: (k: PetKind) => void; onProfile: () => void }) {
+  const s = useApp()
+  const t = useT()
+  const [vet, setVet] = useState(false)
+  const d = today()
+  const recs = visible(s.petRecords, s.me)
+  const weights = [...s.weights].sort((a, b) => a.date.localeCompare(b.date))
+  const lastW = weights[weights.length - 1]
+  // Against roughly three months ago, when there is something to compare with.
+  const old = [...weights].reverse().find((w) => lastW && diffDays(lastW.date, w.date) >= 60) ?? weights[0]
+  const diff = lastW && old && old !== lastW ? Math.round((lastW.kg - old.kg) * 10) / 10 : null
+  const rows = (['vaccine', 'parasite', 'vet'] as const).map((k) => {
+    const mine = recs.filter((r) => r.kind === k)
+    const last = [...mine].sort((a, b) => b.date.localeCompare(a.date))[0]
+    const next = mine.filter((r) => r.nextDue).sort((a, b) => a.nextDue!.localeCompare(b.nextDue!))[0]
+    const n = next ? diffDays(next.nextDue!, d) : null
+    return { k, last, next, n, state: !last ? 'none' : n == null ? 'ok' : n < 0 ? 'late' : n <= 14 ? 'soon' : 'ok' }
+  })
+  const long = (x: string) => fmtDate(x, s.lang, { day: 'numeric', month: 'long', year: 'numeric' })
+  return (
+    <>
+      <Section>
+        <Row icon={s.pet.emoji} title={s.pet.name || t('pet')} sub={[s.pet.breed, ageOf(s, t)].filter(Boolean).join(' · ') || t('pet.fill')} chevron onClick={onProfile} />
+      </Section>
+      <div className="health-grid">
+        {rows.map((r) => (
+          <button key={r.k} className={'health ' + r.state} onClick={() => (r.next ?? r.last ? onRecord((r.next ?? r.last)!) : onAdd(r.k))}>
+            <span className="h-emoji">{PET_EMOJI[r.k]}</span>
+            <b>{t(`pk.${r.k}`)}</b>
+            <span>{r.last ? r.last.title !== t(`pk.${r.k}`) ? `${r.last.title}, ${fmtDate(r.last.date, s.lang)}` : fmtDate(r.last.date, s.lang) : t('pet.noRecord')}</span>
+            <em>{r.state === 'none' ? t('add') : r.n == null ? t('pet.ok') : r.n < 0 ? t('pet.late', { n: -r.n }) : r.n === 0 ? t('today') : t('inDays', { n: r.n })}</em>
+          </button>
+        ))}
+        <button className="health ok" onClick={onWeight}>
+          <span className="h-emoji">⚖️</span><b>{t('weight')}</b>
+          <span>{lastW ? `${lastW.kg} ${t('kg')}, ${fmtDate(lastW.date, s.lang)}` : t('pet.noRecord')}</span>
+          <em>{diff == null ? t('addWeight') : diff === 0 ? t('pet.stable') : `${diff > 0 ? '+' : '−'}${Math.abs(diff)} ${t('kg')}`}</em>
+        </button>
+      </div>
+      {weights.length > 1 && <Section big header={t('pet.chart')}>
+        <div style={{ padding: '12px 16px 4px' }}><Sparkline points={weights.map((w) => w.kg)} /></div>
+        <div className="chart-ends"><span>{fmtDate(weights[0].date, s.lang)} · {weights[0].kg}</span><span>{fmtDate(lastW.date, s.lang)} · {lastW.kg} {t('kg')}</span></div>
+      </Section>}
+      <div className="wide-btn"><button onClick={() => { haptic('tap'); setVet(true) }}>🩺 {t('pet.showVet')}</button></div>
+      {vet && (
+        <Sheet title={t('pet.forVet')} onClose={() => setVet(false)}>
+          <div className="vet-page">
+            <h2>{s.pet.emoji} {s.pet.name || t('pet')}</h2>
+            <p>{[s.pet.breed, ageOf(s, t), s.pet.birthday && long(s.pet.birthday), lastW && `${lastW.kg} ${t('kg')}`].filter(Boolean).join(' · ')}</p>
+            {KINDS.map((k) => {
+              const l = recs.filter((r) => r.kind === k).sort((a, b) => b.date.localeCompare(a.date))
+              return l.length > 0 && <div key={k}><h3>{PET_EMOJI[k]} {t(`pk.${k}`)}</h3><ul>{l.slice(0, 8).map((r) => <li key={r.id}><b>{long(r.date)}</b> {r.title}{r.nextDue ? ` → ${long(r.nextDue)}` : ''}{r.notes ? <small>{r.notes}</small> : null}</li>)}</ul></div>
+            })}
+            {weights.length > 0 && <div><h3>⚖️ {t('weight')}</h3><ul>{[...weights].reverse().slice(0, 6).map((w) => <li key={w.id}><b>{long(w.date)}</b> {w.kg} {t('kg')}</li>)}</ul></div>}
+            {!recs.length && !weights.length && <Empty emoji="🩺" text={t('pet.vetEmpty')} />}
+          </div>
+          <Section><button className="row tap accent" onClick={async () => {
+            const text = document.querySelector<HTMLElement>('.vet-page')?.innerText ?? ''
+            try { if (navigator.share) await navigator.share({ title: s.pet.name || t('pet'), text }); else { await navigator.clipboard.writeText(text); toast(t('copied')) } } catch { /* closed without sharing */ }
+          }}>📤 {t('pet.share')}</button></Section>
+        </Sheet>
+      )}
+    </>
   )
 }
 

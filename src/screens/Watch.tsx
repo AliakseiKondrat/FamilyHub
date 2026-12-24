@@ -2,9 +2,8 @@ import { useEffect, useState } from 'react'
 import { safeUrl } from '../lib/link'
 import { base, other, update, useApp, visible } from '../store'
 import { moduleLabel, useT } from '../i18n'
-import { Empty, GlassButton, Marks, Row, Screen, Section, Segmented, Sheet, Stars, TextRow, VisibilityFields, haptic, toast } from '../ui'
-import { viewOf } from '../lib/views'
-import { ShelvesView, TonightView, ViewButton } from './Views'
+import { Empty, GlassButton, Marks, Row, Screen, Section, Segmented, Sheet, Stars, TextRow, VisibilityFields, haptic } from '../ui'
+import { useAdd } from '../nav'
 import type { UserId, WatchItem, WatchLink, WatchStatus } from '../types'
 import { CoverBox, CoverPicker } from '../cover'
 
@@ -94,6 +93,7 @@ export default function Watch({ back }: { back?: boolean }) {
   const all = visible(s.watch, s.me)
   const list = all.filter((w) => w.status === tab)
   const chooser = chooserOf(all)
+  const blank = (status: WatchStatus): WatchItem => ({ ...base(s.me), title: '', kind: 'movie', status, links: [] })
 
   // Fetch posters for titles that have never been looked up.
   useEffect(() => {
@@ -103,11 +103,7 @@ export default function Watch({ back }: { back?: boolean }) {
     })
   }, [all.length]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const view = viewOf(s, 'watch')
-  const change = (w: WatchItem, f: (x: WatchItem) => WatchItem) => update((st) => { st.watch = st.watch.map((x) => (x.id === w.id ? f(x) : x)) })
-  const viewProps = { all, ep: (w: WatchItem) => epLabel(w, t), kindEmoji: KIND_EMOJI, onEdit: setEdit,
-    start: (w: WatchItem) => { change(w, (x) => startWatching(x, s.me)); toast(t('vw.tonight.started', { x: w.title })) },
-    next: (w: WatchItem) => change(w, nextEpisode), finish: (w: WatchItem) => change(w, (x) => ({ ...x, status: 'done' })) }
+  useAdd('watch', () => setEdit(blank('want')))
 
   const random = () => {
     const pool = all.filter((w) => w.status === 'want')
@@ -116,19 +112,17 @@ export default function Watch({ back }: { back?: boolean }) {
 
   return (
     <Screen title={moduleLabel(s, 'watch').title} back={back} accent="watch"
-      right={<><ViewButton screen="watch" /><GlassButton icon="plus" label={t('add')} onClick={() => setEdit({ ...base(s.me), title: '', kind: 'movie', status: view === 'posters' ? tab : 'want', links: [] })} /></>}
-      actions={view === 'tonight' ? undefined : [{ icon: '🎲', label: t('whatToWatch'), onClick: random }]}
-      head={view === 'posters' && <Segmented value={tab} onChange={setTab} options={(['want', 'watching', 'done'] as WatchStatus[]).map((x) => ({ value: x, label: `${t(`ws.${x}`)} · ${all.filter((w) => w.status === x).length}` }))} />}>
-      {view === 'shelves' && <ShelvesView {...viewProps} />}
-      {(view === 'tonight' || (view === 'posters' && tab === 'want')) && all.length > 0 && (
+      right={<GlassButton icon="plus" label={t('add')} onClick={() => setEdit(blank(tab))} />}
+      actions={[{ icon: '🎲', label: t('whatToWatch'), onClick: random }]}
+      head={<Segmented value={tab} onChange={setTab} options={(['want', 'watching', 'done'] as WatchStatus[]).map((x) => ({ value: x, label: `${t(`ws.${x}`)} · ${all.filter((w) => w.status === x).length}` }))} />}>
+      {tab === 'want' && all.length > 0 && (
         <Section footer={t('wt.turnHint')}>
           <Row icon="🎯" title={chooser ? t('wt.turn', { name: s.users[chooser].name }) : t('wt.turnAny')}
             detail={chooser === s.me ? t('wt.you') : undefined} />
         </Section>
       )}
-      {view === 'tonight' && <TonightView {...viewProps} />}
-      {view === 'posters' && list.length === 0 && <Empty emoji="🍿" text={t('empty')} />}
-      {view === 'posters' && <div className="poster-grid">
+      {list.length === 0 && <Empty emoji="🍿" text={t('empty')} />}
+      <div className="poster-grid">
         {list.map((w) => (
           <button key={w.id} className="poster" onClick={() => setEdit(w)}>
             <CoverBox className="poster-img" src={w.poster} fallback={KIND_EMOJI[w.kind]}>
@@ -143,7 +137,7 @@ export default function Watch({ back }: { back?: boolean }) {
             </div>
           </button>
         ))}
-      </div>}
+      </div>
 
       {pick && (
         <Sheet title={t('randomPick')} onClose={() => setPick(null)}>

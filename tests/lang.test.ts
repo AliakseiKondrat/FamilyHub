@@ -8,7 +8,7 @@ beforeAll(async () => { await Promise.all(OTHERS.map(loadLang)) })
 describe('languages', () => {
   it('each one arrives from its own file', () => {
     for (const l of OTHERS) expect(Object.keys(DICTS[l]!).length, l).toBeGreaterThan(1000)
-    expect(translate('en', 'vw.tonight.yes')).toBe('Watch it')
+    expect(translate('en', 'ask.h.buy')).toBe('What to buy?')
   })
   it('placeholders are the same as in Russian, so no number or name goes missing', () => {
     const vars = (x: string) => [...new Set(x.match(/\{\w+\}/g) ?? [])].sort().join()
