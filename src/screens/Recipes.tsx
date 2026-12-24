@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { safeUrl } from '../lib/link'
 import { createPortal } from 'react-dom'
 import { base, update, useApp, visible } from '../store'
 import { moduleLabel, useT } from '../i18n'
@@ -145,7 +146,7 @@ function RecipeEditor({ recipe, onClose, onCook }: { recipe: Recipe; onClose: ()
           <button className="row tap accent" onClick={() => setCooked(true)}>
             ✅ {t('rc.cooked')} {(live?.cooked ?? 0) > 0 && <span style={{ color: 'var(--label2)', marginLeft: 'auto' }}>{t('cooked', { n: live!.cooked })}</span>}
           </button>
-          {v.url && <a className="row tap accent" href={v.url} target="_blank" rel="noreferrer">🔗 {t('open_link')}</a>}
+          {v.url && <a className="row tap accent" href={safeUrl(v.url)} target="_blank" rel="noreferrer">🔗 {t('open_link')}</a>}
         </Section>
       )}
       {last?.note && <Section header={`📝 ${t('rc.lastTime')}`}><div className="row thought">{last.note}</div></Section>}

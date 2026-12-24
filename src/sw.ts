@@ -5,7 +5,8 @@ import { clientsClaim } from 'workbox-core'
 declare const self: ServiceWorkerGlobalScope
 
 // Offline app shell.
-precacheAndRoute(self.__WB_MANIFEST)
+// Shortcuts, widgets and shared links open «./?open=…»: the same page, so the address after «?» is ignored when looking in the cache.
+precacheAndRoute(self.__WB_MANIFEST, { ignoreURLParametersMatching: [/.*/] })
 cleanupOutdatedCaches()
 self.skipWaiting()
 clientsClaim()
@@ -29,7 +30,7 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil((async () => {
     const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
     const open = all.find((c) => c.url.startsWith(self.registration.scope))
-    if (open) return open.focus()
+    if (open) { open.postMessage({ goto: url }); return open.focus() }
     return self.clients.openWindow(url)
   })())
 })

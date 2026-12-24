@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import type { Base, Repeat, UserId, Who } from './types'
+import type { Base, Repeat, State, UserId, Who } from './types'
 import { getState, other, update, useApp } from './store'
-import { translate, useT } from './i18n'
+import { translate, useT, type TKey } from './i18n'
 import { popWithoutAnimation, useNav } from './nav'
 import { today } from './lib/date'
 import { accentStyle, type Accent } from './theme'
@@ -402,13 +402,14 @@ export function ask(text: string, o: { ok?: string; danger?: boolean } = {}): Pr
     no.focus({ preventScroll: true })
   })
 }
-// Every "Delete" button in an editor is a .row.destructive labelled with the translated word;
+// Every button that deletes a record is a .row.destructive labelled with one of these words;
 // catch them in one place instead of wiring each editor.
+const DELETE_WORDS: TKey[] = ['delete', 'ls.delete']
 let confirmed: Element | null = null
 if (typeof document !== 'undefined') {
   document.addEventListener('click', (e) => {
     const el = (e.target as HTMLElement).closest?.('.row.destructive')
-    if (!el || el.textContent?.trim() !== translate(getState().lang, 'delete')) return
+    if (!el || !DELETE_WORDS.some((k) => el.textContent?.trim() === translate(getState().lang, k))) return
     if (getState().prefs.confirmDelete && confirmed !== el) {
       // Hold the press, ask, and press it again for the person once they agree.
       e.stopPropagation(); e.preventDefault()
@@ -660,6 +661,13 @@ export function offerUndo(prev: object) {
       toast(translate(lang, 'restored'))
     },
   }, 4500)
+}
+
+/** For things inside a record (a line of a list, a weight): «Deleted · Undo» with its own way back. */
+export function undoToast(back: (st: State) => void) {
+  const lang = getState().lang
+  haptic('delete')
+  toast(translate(lang, 'deletedN'), { label: translate(lang, 'undo'), onClick: () => { update(back); toast(translate(lang, 'restored')) } }, 4500)
 }
 
 export function Stars({ value, onChange }: { value?: number; onChange?: (v: number) => void }) {

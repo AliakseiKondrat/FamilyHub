@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { base, uid, update, useApp, visible } from '../store'
 import { moduleLabel, useT, type TKey } from '../i18n'
-import { Check, Empty, GlassButton, Row, Screen, Section, Sheet, TextRow, VisibilityFields, haptic, toast } from '../ui'
+import { Check, Empty, GlassButton, Row, Screen, Section, Sheet, TextRow, VisibilityFields, haptic, toast, undoToast } from '../ui'
 import type { ListItem, Note } from '../types'
 
 /*
@@ -73,6 +73,15 @@ function ListSheet({ list, onClose }: { list: Note; onClose: () => void }) {
     if (!n) { n = { ...list, title: title.trim() || t('ls.untitled'), emoji: emoji || undefined, items: [] }; st.notes.unshift(n) }
     fn(n)
   })
+  // Lines go away at once, but can be brought back to where they were.
+  const drop = (gone: (i: ListItem) => boolean) => {
+    const lost = items.map((item, at) => ({ item, at })).filter((x) => gone(x.item))
+    save((n) => { n.items = n.items!.filter((y) => !gone(y)) })
+    undoToast((st) => {
+      const n = st.notes.find((x) => x.id === list.id)
+      if (n) for (const x of lost) if (!n.items?.some((y) => y.id === x.item.id)) (n.items ??= []).splice(x.at, 0, x.item)
+    })
+  }
   const add = () => {
     const parts = draft.split(',').map((x) => x.trim()).filter(Boolean)
     if (!parts.length) return
@@ -101,7 +110,7 @@ function ListSheet({ list, onClose }: { list: Note; onClose: () => void }) {
         {items.map((i) => (
           <Row key={i.id} left={<Check on={!!i.done} onChange={() => save((n) => { const x = n.items!.find((y) => y.id === i.id)!; x.done = !x.done })} />}
             title={i.text} dim={i.done}
-            right={<button className="ls-del" aria-label={t('delete')} onClick={(e) => { e.stopPropagation(); save((n) => { n.items = n.items!.filter((y) => y.id !== i.id) }) }}>×</button>}
+            right={<button className="ls-del" aria-label={t('delete')} onClick={(e) => { e.stopPropagation(); drop((y) => y.id === i.id) }}>×</button>}
             onClick={() => save((n) => { const x = n.items!.find((y) => y.id === i.id)!; x.done = !x.done })} />
         ))}
         <div className="row">
@@ -110,7 +119,7 @@ function ListSheet({ list, onClose }: { list: Note; onClose: () => void }) {
           <button className="chip" onClick={add} disabled={!draft.trim()}>＋</button>
         </div>
         {items.some((i) => i.done) && (
-          <button className="row tap" onClick={() => save((n) => { n.items = n.items!.filter((y) => !y.done) })}>🧹 {t('ls.clearDone')}</button>
+          <button className="row tap" onClick={() => drop((y) => !!y.done)}>🧹 {t('ls.clearDone')}</button>
         )}
       </Section>
       <VisibilityFields value={vis} onChange={setVis} allowPrivate />

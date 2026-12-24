@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { base, update, useApp, visible } from '../store'
 import { moduleLabel, useT } from '../i18n'
-import { Check, EmojiField, Em, QuickAdd, Row, Screen, Section, Sheet, Swipe, TextRow, VisibilityFields, Marks } from '../ui'
+import { Check, EmojiField, Em, QuickAdd, Row, Screen, Section, Sheet, Swipe, TextRow, VisibilityFields, Marks, haptic, offerUndo } from '../ui'
 import { guessCategory } from '../lib/categories'
 import { catEmoji, catTitle } from '../lib/cats'
 import { today } from '../lib/date'
@@ -72,7 +72,7 @@ export default function Groceries({ back }: { back?: boolean }) {
             <button className="chip" onClick={() => update((st) => { st.prefs.groceryHideBought = !st.prefs.groceryHideBought })}>
               {hideBought ? `👁️ ${t('showBought')}` : `🙈 ${t('hideBought')}`} · {bought.length}
             </button>
-            <button className="chip" onClick={() => update((st) => { st.groceries = st.groceries.filter((g) => !g.done || !visible([g], st.me).length) })}>🧹 {t('clearBought')}</button>
+            <button className="chip" onClick={() => { const prev = s; haptic('delete'); update((st) => { st.groceries = st.groceries.filter((g) => !g.done || !visible([g], st.me).length) }); offerUndo(prev) }}>🧹 {t('clearBought')}</button>
           </div>
         )}
       </>}>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { safeUrl } from '../lib/link'
 import { base, update, useApp, visible } from '../store'
 import { moduleLabel, useT } from '../i18n'
 import {
@@ -124,7 +125,7 @@ function NoteEditor({ note, onClose }: { note: Note; onClose: () => void }) {
       {v.module === 'dates' && (
         <Section><Row left={<Check on={!!v.done} onChange={() => setV({ ...v, done: !v.done })} color="var(--pink)" />} title={t('been')} /></Section>
       )}
-      {v.url && <Section><a className="row tap accent" href={v.url} target="_blank" rel="noreferrer">🔗 {t('open_link')}</a></Section>}
+      {v.url && <Section><a className="row tap accent" href={safeUrl(v.url)} target="_blank" rel="noreferrer">🔗 {t('open_link')}</a></Section>}
       {!v.cover && <EmojiField value={v} onChange={setV} />}
       <VisibilityFields value={v} onChange={setV} allowPrivate={v.module === 'archive' || v.module === 'inbox' || v.module === 'home'} />
       {!isNew && (
@@ -137,6 +138,11 @@ function NoteEditor({ note, onClose }: { note: Note; onClose: () => void }) {
               onClose()
             }} />
           })}
+        </Section>
+      )}
+      {!isNew && (
+        <Section>
+          <button className="row tap destructive" onClick={() => { update((st) => { st.notes = st.notes.filter((n) => n.id !== v.id) }); onClose() }}>{t('delete')}</button>
         </Section>
       )}
     </Sheet>

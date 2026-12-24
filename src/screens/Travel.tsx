@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from 'react'
+import { safeUrl } from '../lib/link'
 import { base, uid, update, useApp, visible } from '../store'
 import { moduleLabel, useT, type TKey } from '../i18n'
 import { useNav } from '../nav'
@@ -179,7 +180,7 @@ function DocSheet({ doc, onClose, onSave }: { doc: DocLink; onClose: () => void;
         <TextRow value={v.title} onChange={(title) => setV({ ...v, title })} placeholder={t('caption')} autoFocus={!doc.title} />
         <TextRow value={v.url} onChange={(url) => setV({ ...v, url, ...relink(v, url) })} placeholder={`🔗 ${t('link')}`} />
       </Section>
-      {isUrl(v.url) && <Section><a className="row tap accent" href={v.url} target="_blank" rel="noreferrer">🔗 {t('open_link')}</a></Section>}
+      {isUrl(v.url) && <Section><a className="row tap accent" href={safeUrl(v.url)} target="_blank" rel="noreferrer">🔗 {t('open_link')}</a></Section>}
     </Sheet>
   )
 }
@@ -273,7 +274,7 @@ function CostSheet({ trip, cost, onClose, onSave }: { trip: Trip; cost: TripCost
         <ToggleRow icon="✓" label={t('tr.booked')} on={!!v.booked} onChange={(booked) => setV((x) => ({ ...x, booked }))} />
         <ToggleRow icon="💰" label={t('tr.toBudget')} on={toBudget} onChange={(on) => !v.expenseId && setToBudget(on)} />
       </Section>
-      {v.url && <Section><a className="row tap accent" href={v.url} target="_blank" rel="noreferrer">🔗 {t('open_link')}</a></Section>}
+      {v.url && <Section><a className="row tap accent" href={safeUrl(v.url)} target="_blank" rel="noreferrer">🔗 {t('open_link')}</a></Section>}
     </Sheet>
   )
 }

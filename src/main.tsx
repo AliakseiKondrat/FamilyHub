@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import App from './App'
 import { initSync } from './sync'
+import { loadLang } from './i18n'
+import { getState } from './store'
 import './styles.css'
 import './skins.css'
 import './moods.css'
@@ -26,8 +28,10 @@ if (vv) {
   vv.addEventListener('scroll', onViewport)
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+// Russian is built in; another language gets a moment to arrive, so the first screen doesn't flash in Russian.
+void Promise.race([loadLang(getState().lang), new Promise((r) => setTimeout(r, 2500))]).then(() =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  ))

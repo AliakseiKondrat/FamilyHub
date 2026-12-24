@@ -57,6 +57,12 @@ export function replaceState(s: State) {
   listeners.forEach((l) => l())
 }
 
+/** Draw everything again without changing any data (a language file has just arrived). */
+export function refresh() {
+  state = { ...state }
+  listeners.forEach((l) => l())
+}
+
 export const getState = () => state
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l) } }
 export const useApp = () => useSyncExternalStore(subscribe, getState)

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
+import { safeUrl } from '../lib/link'
 import { base, getState, other, update, useApp, visible } from '../store'
 import { moduleLabel, useT } from '../i18n'
 import { Avatar, Empty, GlassButton, Icon, Row, Screen, Section, Sheet, TextRow, VisibilityFields, toast } from '../ui'
@@ -277,7 +278,7 @@ function TrackSheet({ track, onClose }: { track: Track; onClose: () => void }) {
       )}
       {live.url && live.service !== 'apple' && (
         <div style={{ margin: '0 14px 16px' }}>
-          <a className={`svc-btn ${live.service === 'youtube' ? 'youtube' : 'spotify'}`} href={live.url} target="_blank" rel="noreferrer" style={{ width: '100%' }}>
+          <a className={`svc-btn ${live.service === 'youtube' ? 'youtube' : 'spotify'}`} href={safeUrl(live.url)} target="_blank" rel="noreferrer" style={{ width: '100%' }}>
             ▶︎ {live.service === 'youtube' ? 'YouTube' : 'Spotify'}
           </a>
         </div>

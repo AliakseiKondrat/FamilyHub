@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { safeUrl } from '../lib/link'
 import { base, update, useApp, visible } from '../store'
 import { moduleLabel, useT } from '../i18n'
 import { DateRow, Empty, GlassButton, Marks, Row, Screen, Section, Segmented, Sheet, Stars, Swipe, TextRow, ToggleRow, VisibilityFields, haptic, toast, Em, EmojiField } from '../ui'
@@ -142,7 +143,7 @@ function PlaceEditor({ place, onClose }: { place: Note; onClose: () => void }) {
       </Section>
       {(v.url || v.cover) && <CoverPicker id={v.id} url={v.url} cover={v.cover} title={v.title} emoji="💕" onChange={(p) => setV((x) => ({ ...x, ...p }))} />}
       {(v.address || v.title) && <Section><a className="row tap accent" href={mapUrl(v)} target="_blank" rel="noreferrer">🗺️ {t('pl.onMap')}</a>
-        {v.url && <a className="row tap accent" href={v.url} target="_blank" rel="noreferrer">🔗 {t('open_link')}</a>}</Section>}
+        {v.url && <a className="row tap accent" href={safeUrl(v.url)} target="_blank" rel="noreferrer">🔗 {t('open_link')}</a>}</Section>}
       {!isNew && (
         <Section header={`✓ ${t('pl.visits')}`} action={<button onClick={() => setVisit({ id: base(s.me).id, date: today(), by: s.me })}>+ {t('pl.markVisit')}</button>}>
           {visits.length === 0 && <Row title={<span style={{ color: 'var(--label2)', fontWeight: 400 }}>{t('pl.noVisits')}</span>} />}
@@ -154,6 +155,7 @@ function PlaceEditor({ place, onClose }: { place: Note; onClose: () => void }) {
       )}
       {!v.cover && <EmojiField value={v} onChange={setV} />}
       <VisibilityFields value={v} onChange={setV} />
+      {s.notes.some((n) => n.id === place.id) && (<Section><button className="row tap destructive" onClick={() => { update((st) => { st.notes = st.notes.filter((n) => n.id !== place.id) }); onClose() }}>{t('delete')}</button></Section>)}
       {visit && <VisitSheet placeId={place.id} visit={visit} onClose={() => setVisit(null)} />}
     </Sheet>
   )

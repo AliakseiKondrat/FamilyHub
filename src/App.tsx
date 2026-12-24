@@ -256,6 +256,16 @@ export default function App() {
     if (p.shared) setShared(p.shared)
   }, [sync.status]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // A notification was tapped while the app was already open: the service worker says where to go.
+  useEffect(() => {
+    const on = (e: MessageEvent) => {
+      if (typeof e.data?.goto !== 'string') return
+      try { const m = new URL(e.data.goto, location.href).searchParams.get('open') as ModuleId | null; if (m && ALL_MODULES.includes(m)) nav.open(m) } catch { /* not an address */ }
+    }
+    navigator.serviceWorker?.addEventListener('message', on)
+    return () => navigator.serviceWorker?.removeEventListener('message', on)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
   if (sync.status === 'loading') return <div className="loading">❤️</div>
   if (sync.status !== 'ready') return <Login />
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { safeUrl } from '../lib/link'
 import { base, other, update, useApp, visible } from '../store'
 import { moduleLabel, useT } from '../i18n'
 import { Empty, GlassButton, Marks, Row, Screen, Section, Segmented, Sheet, Stars, TextRow, VisibilityFields, haptic, toast } from '../ui'
@@ -196,7 +197,7 @@ function WatchEditor({ item, onClose }: { item: WatchItem; onClose: () => void }
             {(Object.keys(SERVICES) as ServiceId[]).map((id) => {
               const l = linkOf(id)
               return (
-                <a key={id} className={`svc-btn ${id}`} href={l?.url ?? SERVICES[id].search(q)} target="_blank" rel="noreferrer">
+                <a key={id} className={`svc-btn ${id}`} href={safeUrl(l?.url) ?? SERVICES[id].search(q)} target="_blank" rel="noreferrer">
                   {l ? '▶︎' : '🔎'} {SERVICES[id].name}{!l && <small>{t('searchOn', { s: '' }).replace(/[:\s]+$/, '')}</small>}
                 </a>
               )
@@ -204,7 +205,7 @@ function WatchEditor({ item, onClose }: { item: WatchItem; onClose: () => void }
             {(s.watchSites ?? []).map((x, i) => (
               <a key={`site${i}`} className="svc-btn custom" href={siteSearch(x.url, v.title)} target="_blank" rel="noreferrer">🔎 {x.name}</a>
             ))}
-            {custom && <a className="svc-btn custom" href={custom.url} target="_blank" rel="noreferrer">▶︎ {custom.label ?? t('customSite')}</a>}
+            {custom && <a className="svc-btn custom" href={safeUrl(custom.url)} target="_blank" rel="noreferrer">▶︎ {custom.label ?? t('customSite')}</a>}
             <button className="svc-btn custom" onClick={() => setSites(true)}>＋ {t('wt.mySite')}</button>
           </div>
         </>

@@ -120,6 +120,11 @@ function RecordEditor({ rec, onClose }: { rec: PetRecord; onClose: () => void })
         <DateRow label={`⏰ ${t('nextDue')}`} value={v.nextDue} onChange={(nextDue) => setV({ ...v, nextDue })} />
       </Section>
       <Section><TextRow value={v.notes ?? ''} onChange={(notes) => setV({ ...v, notes })} placeholder={t('notes')} multiline /></Section>
+      {!isNew && (
+        <Section>
+          <button className="row tap destructive" onClick={() => { update((st) => { st.petRecords = st.petRecords.filter((r) => r.id !== v.id) }); onClose() }}>{t('delete')}</button>
+        </Section>
+      )}
     </Sheet>
   )
 }
