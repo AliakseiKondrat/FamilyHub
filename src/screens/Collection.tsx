@@ -1,13 +1,13 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { update, useApp } from '../store'
 import { useT, type TKey } from '../i18n'
-import { anchorsOf } from '../lib/anchors'
+import { Critter } from './Critter'
 import { useNav } from '../nav'
 import { Row, Screen, Section, Segmented, SelectRow, Sheet, ToggleRow, haptic, toast } from '../ui'
 import { SYNC_ENABLED } from '../config'
 import { fmtDate } from '../lib/date'
 import { FONTS, loadFont } from '../theme'
-import { CARDS, CATALOG, DEFAULTS, FLAMES, FRAMES, HATS, ITEMS, TG_PERKS, KINDS, METRICS, PIGGIES, SCENES, isCulture, itemName, type Item, type Kind, type Metric, type Rule, type Tier } from '../lib/catalog'
+import { CARDS, CATALOG, DEFAULTS, FLAMES, FRAMES, ITEMS, TG_PERKS, KINDS, METRICS, PIGGIES, SCENES, isCulture, itemName, type Item, type Kind, type Metric, type Rule, type Tier } from '../lib/catalog'
 import { marathonOf, nextWeekOf } from '../lib/marathon'
 import {
   activeCard, activeFlame, activeFrame, activeHat, activeLook, activeMascot, activePiggy, devGrant, devGrants, devHouseholds, devRevoke, devSetFreeForAll, devSetRule,
@@ -88,9 +88,9 @@ function ItemPreview({ item, big }: { item: Item; big?: boolean }) {
     case 'theme': case 'atmo':
       return <div className={cls}><ThemePreview id={item.id} /></div>
     case 'mascot':
-      return <div className={cls}>{item.emoji}</div>
+      return <div className={cls}><Critter kind={item.key} still={!big} size={big ? 168 : 84} /></div>
     case 'scene':
-      return <SceneView id={item.id} className={cls} scale={big ? 1 : 0.55}><span style={{ fontSize: big ? 64 : 34, position: 'relative' }}>{ITEMS[activeMascot(s)].emoji}</span></SceneView>
+      return <SceneView id={item.id} className={cls} scale={big ? 1 : 0.55}><span style={{ position: 'relative', alignSelf: 'end' }}><Critter kind={ITEMS[activeMascot(s)].key} still={!big} size={big ? 130 : 66} /></span></SceneView>
     case 'card':
       return <div className={cls} style={{ padding: big ? 14 : 8, display: 'block', background: 'var(--fill)' }}><Postcard id={item.id} text={t('col.sample')} small={!big} /></div>
     case 'piggy':
@@ -100,7 +100,7 @@ function ItemPreview({ item, big }: { item: Item; big?: boolean }) {
     case 'frame':
       return <div className={cls}><FramedAvatars id={item.id} /></div>
     case 'hat':
-      return <div className={cls}><span className="mascot-view still" style={{ '--mascot': `${big ? 96 : 52}px` } as CSSProperties}><span className="mascot-emoji">{ITEMS[activeMascot(s)].emoji}</span><HatOn id={item.id} /></span></div>
+      return <div className={cls}><span style={{ alignSelf: 'end' }}><Critter kind={ITEMS[activeMascot(s)].key} hat={item.key} still={!big} size={big ? 156 : 82} /></span></div>
   }
 }
 
@@ -548,14 +548,4 @@ function FramedAvatars({ id }: { id: string }) {
       {fr.deco && <><i className="frame-deco d1">{fr.deco}</i><i className="frame-deco d2">{fr.deco}</i></>}
     </span>
   )
-}
-/** What the mascot wears, placed over a .mascot-view (sizes follow --mascot). */
-export function HatOn({ id }: { id?: string }) {
-  const s = useApp()
-  const h = HATS[ITEMS[id ?? activeHat(s)]?.key ?? 'none']
-  if (!h?.glyph) return null
-  // Placed on this mascot's head / eyes / neck (anchors.ts); the glyph sits centred in a 1.25 × 1.15 box.
-  const [x, y, size, rot = 0] = anchorsOf(ITEMS[activeMascot(s)]?.key ?? 'fox')[h.pos]
-  const style = { left: `calc(var(--mascot) * ${0.125 + x})`, top: `calc(var(--mascot) * ${0.075 + y})`, fontSize: `calc(var(--mascot) * ${size})`, transform: `translate(-50%, -50%) rotate(${rot}deg)` }
-  return <span className="mascot-hat" style={style}>{h.glyph}</span>
 }

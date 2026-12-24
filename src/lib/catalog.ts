@@ -231,17 +231,6 @@ export const FRAMES: Record<string, { ring?: string; glow?: string; spin?: boole
   candy: { ring: 'repeating-linear-gradient(45deg, #f472b6 0 6px, #ffffff 6px 12px)' },
   booster: { ring: 'conic-gradient(from var(--fa, 0deg), #229ed9, #7dd3fc, #a855f7, #229ed9)', glow: 'rgba(34, 158, 217, 0.6)', spin: true, deco: '⚡' },
 }
-/** Something the mascot wears: on its head, over the eyes or round its neck. */
-export const HATS: Record<string, { glyph?: string; pos: 'top' | 'eyes' | 'neck' }> = {
-  none: { pos: 'top' },
-  bow: { glyph: '🎀', pos: 'top' }, flower: { glyph: '🌸', pos: 'top' }, cap: { glyph: '🧢', pos: 'top' },
-  tophat: { glyph: '🎩', pos: 'top' }, grad: { glyph: '🎓', pos: 'top' }, crown: { glyph: '👑', pos: 'top' },
-  sunflower: { glyph: '🌻', pos: 'top' }, party: { glyph: '🎉', pos: 'top' }, headphones: { glyph: '🎧', pos: 'top' },
-  helmet: { glyph: '⛑️', pos: 'top' }, clover: { glyph: '🍀', pos: 'top' }, star: { glyph: '⭐', pos: 'top' },
-  rainbow: { glyph: '🌈', pos: 'top' }, shades: { glyph: '🕶️', pos: 'eyes' }, glasses: { glyph: '👓', pos: 'eyes' },
-  scarf: { glyph: '🧣', pos: 'neck' }, medal: { glyph: '🏅', pos: 'neck' },
-  rocket: { glyph: '🚀', pos: 'top' },
-}
 
 /* ---------- the catalog ---------- */
 const item = (kind: Kind, key: string, emoji: string, name: Record<Lang, string>, rule?: Rule): Item => ({ id: `${kind}:${key}`, kind, key, emoji, name, rule })

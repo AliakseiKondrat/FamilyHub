@@ -13,7 +13,7 @@
 [data-mood='calm'] .sheet:not(.closing) { animation-name: calm-sheet; }
 [data-mood='calm'] :is(.card, .banner, .chip, .glass-btn, .tab, .poster, .goal, .more-item, .recipe-card, .track-card, .wish-card):active { transform: none; opacity: 0.62; }
 [data-mood='calm'] .check.on, [data-mood='calm'] .tab-lens > i.squish { animation: none; }
-[data-mood='calm'] :is(.mascot-emoji, .frame-deco) { animation-duration: 7s; }
+[data-mood='calm'] :is(.critter:not(.still), .frame-deco) { animation-duration: 7s; }
 @keyframes calm-in { from { opacity: 0; transform: translateX(14px); } }
 @keyframes calm-out { to { opacity: 0; transform: translateX(14px); } }
 @keyframes calm-sheet { from { opacity: 0; transform: translateY(28px); } }
@@ -105,7 +105,7 @@
 [data-layout='wide'] .lk-moods { grid-template-columns: repeat(4, 1fr); }
 
 /* ---------- the living mascot ---------- */
-.mascot-body { position: absolute; inset: 0; display: grid; place-items: center; transform-origin: 50% 88%; }
+.mascot-body { position: absolute; inset: 0; display: grid; grid-template: 100% / 100%; place-items: center; transform-origin: 50% 88%; }
 .act-hop { animation: act-hop 0.7s var(--ease); }
 .act-look { animation: act-look 0.9s ease-in-out; }
 .act-tilt { animation: act-tilt 0.9s ease-in-out; }
@@ -135,3 +135,36 @@
 .joy-peek .say { background: var(--cell); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); margin-bottom: 30px; border-bottom-right-radius: 5px; }
 @keyframes joy-in { 0% { transform: translateX(120%); } 14%, 84% { transform: none; opacity: 1; } 100% { transform: translateX(120%); opacity: 0; } }
 [data-layout='wide'] .joy-peek { bottom: 28px; right: 28px; }
+
+/* ---------- the drawn mascot is alive: breathes, blinks, wags, looks about, moves its mouth ---------- */
+.critter .cr-talk { display: none; }
+.critter:not(.still) { animation: cr-breathe 3.4s ease-in-out infinite; }
+.critter:not(.still).is-sleep { animation-duration: 5.2s; }
+.critter:not(.still) .cr-eyes { transform-box: fill-box; transform-origin: center; animation: cr-blink 5.3s linear infinite; }
+.critter:not(.still) .cr-tail { transform-origin: 134px 174px; animation: cr-tail 3s ease-in-out infinite; }
+.critter:not(.still) .cr-tail.wag { animation-duration: 0.9s; }
+.critter:not(.still) .cr-tail.l { transform-origin: 66px 160px; animation-direction: reverse; }
+.critter:not(.still).is-glad .cr-tail { animation-duration: 0.6s; }
+.critter:not(.still):is(.is-sleep, .is-sad) .cr-tail { animation-duration: 6s; }
+.critter:not(.still) .cr-ear { transform-box: fill-box; transform-origin: 70% 100%; animation: cr-ear 6.7s ease-in-out infinite; }
+.critter:not(.still) .cr-wing { transform-origin: 66px 142px; animation: cr-wing 2.6s ease-in-out infinite; }
+.critter:not(.still) .cr-spout { transform-origin: 100px 60px; animation: cr-spout 2.2s ease-in-out infinite; }
+.critter:not(.still) .cr-fire { transform-origin: 0 28px; animation: cr-fire 0.34s ease-in-out infinite alternate; }
+.critter:not(.still) .cr-zzz path { animation: cr-zzz 2.8s ease-in-out infinite; }
+.critter:not(.still) .cr-zzz path + path { animation-delay: 0.7s; }
+.act-look .cr-pupil { animation: cr-look 0.9s ease-in-out; }
+.act-tilt .cr-head { transform-origin: 100px 132px; animation: cr-tilt 0.9s ease-in-out; }
+.act-talk .cr-smile { display: none; }
+.act-talk .cr-talk { display: inline; transform-box: fill-box; transform-origin: 50% 0; animation: cr-talk 0.21s ease-in-out 6 alternate; }
+@keyframes cr-breathe { 50% { transform: scale(1.012, 0.982); } }
+@keyframes cr-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.08); } }
+@keyframes cr-tail { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(5deg); } }
+@keyframes cr-ear { 0%, 88%, 96%, 100% { transform: rotate(0); } 91% { transform: rotate(-7deg); } 94% { transform: rotate(4deg); } }
+@keyframes cr-wing { 50% { transform: rotate(7deg) scaleY(0.94); } }
+@keyframes cr-spout { 50% { transform: scaleY(1.14); } }
+@keyframes cr-fire { to { transform: scaleY(1.22); } }
+@keyframes cr-zzz { 0% { opacity: 0; transform: translateY(5px); } 40%, 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-7px); } }
+@keyframes cr-look { 20%, 50% { transform: translateX(-3.2px); } 75% { transform: translateX(3.2px); } }
+@keyframes cr-tilt { 40%, 65% { transform: rotate(7deg); } }
+@keyframes cr-talk { from { transform: scaleY(0.35); } to { transform: scaleY(1.1); } }
+@media (prefers-reduced-motion: reduce) { .critter, .critter * { animation: none !important; } }

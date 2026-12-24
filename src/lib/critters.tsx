@@ -14,14 +14,19 @@ export interface Critter {
   mouth?: { y: number; w?: number }
   blush?: { dx: number; y: number; c?: string }
   /** Crown of the head: where a hat's brim sits, and how big the hat is. */
-  top: { y: number; s: number; x?: number; rot?: number }
+  top: { y: number; s: number; aside?: { x: number; y: number; s: number; rot: number } }
   /** By the ear: a bow, a flower, a clip. */
   side: { x: number; y: number; s: number }
-  neck: { y: number; w: number; straps?: boolean }
+  neck: { y: number; w: number; straps?: { y: number; w: number } }
+  /** Where the rocket shows from behind the back. */
+  pack?: { x: number; y: number; rot: number }
+  /** Red fur: a scarf and straps of another colour, or they get lost. */
+  red?: boolean
   /** Half-width of the head at the ears and their height: headphones, the arms of glasses. */
   ears: { dx: number; y: number; top: number }
   back?: (g: Paint) => ReactNode
-  body: (g: Paint) => ReactNode
+  /** `chest`: something hangs over the chest, leave room for it. */
+  body: (g: Paint, chest?: boolean) => ReactNode
   behind?: (g: Paint) => ReactNode
   head: (g: Paint) => ReactNode
   /** Over the hat: a horn. */
@@ -167,7 +172,7 @@ export const CRITTERS: Record<string, Critter> = {
     a: ['#fdeacb', '#f2d0a0', '#d9a970'], b: ['#a5784f', '#7b5232', '#55351d'], w: ['#fffaf0', '#fdeed4', '#ecd3ab'],
     eyes: { dx: 18, y: 97, r: 7.8 }, mouth: { y: 118 }, blush: { dx: 30, y: 113 },
     top: { y: 46, s: 0.95 }, side: { x: 134, y: 60, s: 0.95 }, neck: { y: 138, w: 60 }, ears: { dx: 54, y: 97, top: 36 },
-    back: (g) => <><path d={quills(100, 150, 44, 58, 19, -40, 220)} fill="#5f3d22" /><ellipse cx="100" cy="150" rx="47" ry="42" fill={g.b} /></>,
+    back: (g) => <><path d={quills(100, 138, 42, 55, 19, -40, 220)} fill="#5f3d22" /><ellipse cx="100" cy="142" rx="47" ry="42" fill={g.b} /></>,
     body: (g) => <Sit g={g} />,
     behind: (g) => <><path d={quills(100, 90, 50, 65, 19, 142, 398)} fill="#5f3d22" /><path d={quills(100, 90, 42, 56, 17, 148, 392)} fill="#8a6040" /><circle cx="100" cy="91" r="46" fill={g.b} />
       <path d={quills(100, 96, 33, 47, 13, 180, 360)} fill="#9d7350" /></>,
@@ -213,7 +218,7 @@ export const CRITTERS: Record<string, Critter> = {
   parrot: {
     a: ['#ff7b6b', '#e5392f', '#b01d1f'], b: ['#5fb4ff', '#2277e0', '#134fa8'], w: ['#ffffff', '#fff8f0', '#eadccd'],
     eyes: { dx: 22, y: 86, r: 7.6 }, blush: { dx: 34, y: 103, c: '#ffb3a8' },
-    top: { y: 47, s: 0.94 }, side: { x: 130, y: 54, s: 0.95 }, neck: { y: 121, w: 82 }, ears: { dx: 48, y: 87, top: 42 },
+    top: { y: 47, s: 0.94 }, side: { x: 130, y: 54, s: 0.95 }, neck: { y: 121, w: 82 }, red: true, ears: { dx: 48, y: 87, top: 42 },
     back: (g) => <g className="cr-tail"><path d="M112 164L150 196C141 200 130 198 122 192L98 176Z" fill={g.b} /><path d="M108 168L134 199C126 201 117 199 112 194L96 176Z" fill="#ffca3a" /></g>,
     body: (g) => <><Mirror><path d="M76 188c0-7 3-10 6-10s4 3 4 6c0-3 2-6 5-6s5 3 5 10Z" fill="#5a5560" /></Mirror>
       <path d="M100 80C132 80 145 116 144 146C143 172 124 184 100 184C76 184 57 172 56 146C55 116 68 80 100 80Z" fill={g.a} />
@@ -227,7 +232,7 @@ export const CRITTERS: Record<string, Critter> = {
   flamingo: {
     a: ['#ffc1d6', '#ff8db4', '#e75f92'], b: ['#ff8db4', '#ee5f93', '#c43e72'], w: ['#ffffff', '#fff0f5', '#fbd3e1'],
     eyes: { dx: 15, y: 60, r: 6.2 }, blush: { dx: 25, y: 73, c: '#ff5f8f' },
-    top: { y: 30, s: 0.72 }, side: { x: 122, y: 37, s: 0.75 }, neck: { y: 105, w: 34, straps: false }, ears: { dx: 35, y: 60, top: 25 },
+    top: { y: 30, s: 0.72 }, side: { x: 122, y: 37, s: 0.75 }, neck: { y: 105, w: 34, straps: { y: 118, w: 62 } }, ears: { dx: 35, y: 60, top: 25 },
     back: (g) => <><path d="M106 150C108 162 108 174 107 187" stroke="#e75f92" strokeWidth="5" fill="none" strokeLinecap="round" /><path d="M107 187h14" stroke="#e75f92" strokeWidth="6" strokeLinecap="round" />
       <path d="M92 150C92 160 84 166 92 172C96 174 102 173 106 171" stroke="#d9517f" strokeWidth="5" fill="none" strokeLinecap="round" />
       <g className="cr-tail"><path d="M134 138C152 130 164 116 168 106C172 120 166 136 158 144C166 142 172 142 176 144C168 156 150 160 134 154Z" fill={g.b} /></g></>,
@@ -255,7 +260,7 @@ export const CRITTERS: Record<string, Critter> = {
   octopus: {
     a: ['#d9a8ff', '#ab6be8', '#7d3fc0'], w: ['#f8e8ff', '#e8caff', '#c79af0'],
     eyes: { dx: 22, y: 98, r: 9.2 }, mouth: { y: 116, w: 8 }, blush: { dx: 38, y: 113, c: '#ff8fc4' },
-    top: { y: 36, s: 1 }, side: { x: 134, y: 52, s: 1 }, neck: { y: 137, w: 84, straps: false }, ears: { dx: 53, y: 90, top: 30 },
+    top: { y: 36, s: 1 }, side: { x: 134, y: 52, s: 1 }, neck: { y: 137, w: 84, straps: { y: 142, w: 70 } }, pack: { x: 30, y: 96, rot: -14 }, ears: { dx: 53, y: 90, top: 30 },
     back: (g) => <><path className="cr-tail" d="M140 144C166 146 178 160 172 176C168 184 158 180 160 172" fill="none" stroke="#8a4bcd" strokeWidth="15" strokeLinecap="round" /><path className="cr-tail l" d="M60 144C34 146 22 160 28 176C32 184 42 180 40 172" fill="none" stroke="#8a4bcd" strokeWidth="15" strokeLinecap="round" /><path d="M66 130H134V160H66Z" fill={g.a} /></>,
     body: (g) => <><Mirror><path d="M74 142C60 150 48 168 56 180C62 188 74 184 71 175" fill="none" stroke={g.a} strokeWidth="17" strokeLinecap="round" /><path d="M91 146C88 158 78 172 86 183" fill="none" stroke={g.a} strokeWidth="17" strokeLinecap="round" />
       <circle cx="58" cy="166" r="3" fill="#f3d9ff" /><circle cx="57" cy="176" r="2.6" fill="#f3d9ff" /><circle cx="86" cy="164" r="3" fill="#f3d9ff" /><circle cx="83" cy="174" r="2.6" fill="#f3d9ff" /></Mirror><path d="M62 124H138V146C124 158 76 158 62 146Z" fill={g.a} /></>,
@@ -265,7 +270,7 @@ export const CRITTERS: Record<string, Critter> = {
   whale: {
     a: ['#8fd0ff', '#4a9fe6', '#2470b8'], w: ['#ffffff', '#eef7ff', '#c4dff5'],
     eyes: { dx: 33, y: 112, r: 8.4 }, mouth: { y: 127, w: 13 }, blush: { dx: 47, y: 127 },
-    top: { y: 63, s: 1.05 }, side: { x: 143, y: 78, s: 1.05 }, neck: { y: 153, w: 136, straps: false }, ears: { dx: 72, y: 112, top: 57 },
+    top: { y: 63, s: 1.05 }, side: { x: 143, y: 78, s: 1.05 }, neck: { y: 146, w: 140, straps: { y: 152, w: 92 } }, pack: { x: 40, y: 62, rot: -24 }, ears: { dx: 72, y: 112, top: 57 },
     back: (g) => <g className="cr-tail"><path d="M138 160C164 154 172 132 170 104" fill="none" stroke={g.a} strokeWidth="24" strokeLinecap="round" /><path d="M170 108C156 104 144 90 146 76C160 74 169 82 172 90C174 80 184 72 196 76C198 92 186 106 170 108Z" fill={g.a} /></g>,
     body: (g) => <><path d="M100 60C146 60 174 90 174 126C174 164 142 188 100 188C58 188 26 164 26 126C26 90 54 60 100 60Z" fill={g.a} />
       <path d="M28 138C48 150 152 150 172 138C166 168 138 188 100 188C62 188 34 168 28 138Z" fill={g.w} />
@@ -278,7 +283,7 @@ export const CRITTERS: Record<string, Critter> = {
   unicorn: {
     a: ['#ffffff', '#f7f2fc', '#d6c8e6'], b: ['#ff9fd0', '#c78bf5', '#7fb2ff'], w: ['#ffeaf3', '#ffd7e6', '#f3b6cd'],
     eyes: { dx: 22, y: 93, r: 8.8, ring: '#8a62d6' }, mouth: { y: 122 }, blush: { dx: 37, y: 110, c: '#ff9ec4' },
-    top: { y: 50, s: 0.86 }, side: { x: 133, y: 62, s: 0.95 }, neck: NECK, ears: EARS,
+    top: { y: 50, s: 0.86, aside: { x: 126, y: 60, s: 0.66, rot: 17 } }, side: { x: 133, y: 62, s: 0.95 }, neck: NECK, ears: EARS,
     back: () => <g className="cr-tail"><path d="M132 172C164 178 176 156 168 132" fill="none" stroke="#ff9fd0" strokeWidth="9" strokeLinecap="round" /><path d="M134 178C172 188 188 160 178 136" fill="none" stroke="#c78bf5" strokeWidth="9" strokeLinecap="round" /><path d="M134 184C178 198 200 166 188 144" fill="none" stroke="#7fb2ff" strokeWidth="8" strokeLinecap="round" /></g>,
     body: (g) => <><Sit g={g} belly="#fff" foot="#c9b3e6" pad="#a88acb" /><path d="M66 158C64 164 68 168 73 166" stroke="#c9b3e6" strokeWidth="0" fill="none" /></>,
     behind: (g) => <><path d="M60 62C36 70 28 98 38 124C34 132 40 142 50 140C62 136 60 120 56 108Z" fill="#c78bf5" /><path d="M66 58C46 68 38 92 46 116C54 126 62 116 60 104Z" fill="#ff9fd0" />
@@ -300,24 +305,24 @@ export const CRITTERS: Record<string, Critter> = {
     bare: (g) => <path d="M88 55L92 40L98 50L102 34L107 50L113 41L113 56C105 60 95 60 88 55Z" fill={g.b} />,
   },
   camel: {
-    a: ['#efc48c', '#d29a56', '#a86f30'], b: ['#a56d38', '#7e4d20', '#573010'], w: ['#fff0d8', '#f7dcb2', '#dfb67d'],
-    eyes: { dx: 21, y: 84, r: 8 }, mouth: { y: 122, w: 11 }, blush: { dx: 36, y: 102 },
-    top: { y: 48, s: 0.9 }, side: { x: 129, y: 55, s: 0.95 }, neck: { y: 139, w: 56 }, ears: { dx: 45, y: 86, top: 42 },
-    back: (g) => <><path className="cr-tail" d="M146 168C160 168 166 176 164 186" fill="none" stroke={g.a} strokeWidth="6" strokeLinecap="round" /><path d="M58 178C28 172 30 134 48 120C62 114 72 132 74 150Z" fill={g.a} /><path d="M142 178C172 172 170 134 152 120C138 114 128 132 126 150Z" fill={g.a} />
-      <path d="M38 134C40 124 50 114 60 124C54 126 52 132 46 130C46 136 40 138 38 134Z" fill={g.b} /><path d="M162 134C160 124 150 114 140 124C146 126 148 132 154 130C154 136 160 138 162 134Z" fill={g.b} /></>,
-    body: (g) => <Sit g={g} pad="#7e4d20" />,
-    behind: (g) => <Mirror><g className="cr-ear"><path d="M62 68C48 66 38 56 38 46C50 44 64 50 72 60Z" fill={g.a} /><path d="M59 62C51 60 46 55 45 51C52 51 60 55 64 60Z" fill="#e8a189" /></g></Mirror>,
-    head: (g) => <><path d="M100 44C128 44 145 60 145 82C145 92 141 98 137 104C136 126 122 141 100 141C78 141 64 126 63 104C59 98 55 92 55 82C55 60 72 44 100 44Z" fill={g.a} />
-      <path d="M100 99C121 99 134 108 132 121C130 134 117 141 100 141C83 141 70 134 68 121C66 108 79 99 100 99Z" fill={g.w} /><Mirror><path d="M85 109q4-4 8 0" fill="none" stroke="#7e4d20" strokeWidth="3" strokeLinecap="round" /><path d="M68 77l-6-4M71 73l-4-6" stroke={INK} strokeWidth="2.4" strokeLinecap="round" /></Mirror><Shine y={56} /></>,
-    bare: (g) => <path d="M80 50C78 38 88 32 94 34C96 26 108 28 108 35C118 32 124 42 119 51C108 58 90 58 80 50Z" fill={g.b} />,
+    a: ['#f0c78f', '#d59f5b', '#b07a3a'], b: ['#a56d38', '#7e4d20', '#573010'], w: ['#fff3dd', '#f9e1ba', '#e2bd86'],
+    eyes: { dx: 20, y: 62, r: 7.4 }, mouth: { y: 101, w: 10 }, blush: { dx: 32, y: 78 },
+    top: { y: 33, s: 0.76 }, side: { x: 124, y: 38, s: 0.85 }, neck: { y: 122, w: 48 }, ears: { dx: 39, y: 64, top: 25 },
+    back: (g) => <><path className="cr-tail" d="M150 172C166 170 174 178 170 188" fill="none" stroke={g.a} strokeWidth="6" strokeLinecap="round" />
+      <Mirror><path d="M98 188C56 192 26 182 27 158C28 136 36 112 48 100C55 94 64 95 70 104H98Z" fill={g.a} /><path d="M37 120C39 108 47 95 56 97C64 99 68 108 71 116C65 114 62 121 56 116C52 124 43 126 37 120Z" fill={g.b} /></Mirror></>,
+    body: (g) => <><Sit g={g} pad="#7e4d20" /><path d="M76 84H124C122 112 122 126 130 142C120 152 80 152 70 142C78 126 78 112 76 84Z" fill={g.a} /><path d="M84 141C88 150 92 146 94 152C97 147 99 150 101 154C104 148 107 151 108 146C112 148 114 145 116 140C106 146 94 146 84 141Z" fill={g.b} opacity="0.85" /></>,
+    behind: (g) => <Mirror><g className="cr-ear"><path d="M70 48C58 46 48 38 47 29C58 27 72 32 78 42Z" fill={g.a} /><path d="M67 43C60 41 55 37 53 33C60 33 67 36 71 41Z" fill="#e8a189" /></g></Mirror>,
+    head: (g) => <><path d="M100 28C124 28 139 42 139 61C139 73 133 80 130 88C133 108 121 119 100 119C79 119 67 108 70 88C67 80 61 73 61 61C61 42 76 28 100 28Z" fill={g.a} />
+      <path d="M100 78C118 78 131 87 130 99C129 112 116 119 100 119C84 119 71 112 70 99C69 87 82 78 100 78Z" fill={g.w} /><Mirror><ellipse cx="89" cy="90" rx="2.6" ry="4" fill="#6b421c" transform="rotate(32 89 90)" /><path d="M71 57l-7-2M73 52l-5-5" stroke={INK} strokeWidth="2.4" strokeLinecap="round" /></Mirror><path d="M100 92V100" stroke="#6b421c" strokeOpacity="0.55" strokeWidth="2" strokeLinecap="round" /><Shine x={82} y={41} rx={13} ry={5} /></>,
+    bare: (g) => <path d="M80 36C76 25 86 18 92 21C93 12 106 12 107 20C116 16 125 25 119 35C109 42 90 42 80 36Z" fill={g.b} />,
   },
   kangaroo: {
     a: ['#dba476', '#b97945', '#8b5023'], w: ['#fff3e0', '#f7dfbd', '#ddb98a'],
     eyes: { dx: 20, y: 91, r: 8.2 }, mouth: { y: 118 }, blush: { dx: 34, y: 108 },
     top: { y: 57, s: 0.82 }, side: { x: 130, y: 64, s: 0.92 }, neck: { y: 131, w: 54 }, ears: { dx: 45, y: 93, top: 52 },
     back: (g) => <path className="cr-tail" d="M124 172C158 194 186 184 192 160" fill="none" stroke={g.a} strokeWidth="17" strokeLinecap="round" />,
-    body: (g) => <><path d={PEAR} fill={g.a} /><path d="M100 126C116 126 127 142 127 160C127 178 116 187 100 187C84 187 73 178 73 160C73 142 84 126 100 126Z" fill={g.w} />
-      <g><path d="M90 146C86 138 86 132 89 129C93 131 95 137 96 142ZM110 146C114 138 114 132 111 129C107 131 105 137 104 142Z" fill="#b97945" /><path d="M100 139C110 139 115 145 115 152C115 160 108 164 100 164C92 164 85 160 85 152C85 145 90 139 100 139Z" fill="#c98a57" /><circle cx="94" cy="151" r="2.3" fill={INK} /><circle cx="106" cy="151" r="2.3" fill={INK} /><ellipse cx="100" cy="155" rx="2.6" ry="1.9" fill={INK} /></g>
+    body: (g, chest) => <><path d={PEAR} fill={g.a} /><path d="M100 126C116 126 127 142 127 160C127 178 116 187 100 187C84 187 73 178 73 160C73 142 84 126 100 126Z" fill={g.w} />
+      {!chest && <g><path d="M90 146C86 138 86 132 89 129C93 131 95 137 96 142ZM110 146C114 138 114 132 111 129C107 131 105 137 104 142Z" fill="#b97945" /><path d="M100 139C110 139 115 145 115 152C115 160 108 164 100 164C92 164 85 160 85 152C85 145 90 139 100 139Z" fill="#c98a57" /><circle cx="94" cy="151" r="2.3" fill={INK} /><circle cx="106" cy="151" r="2.3" fill={INK} /><ellipse cx="100" cy="155" rx="2.6" ry="1.9" fill={INK} /></g>}
       <path d="M74 157C88 164 112 164 126 157C128 176 118 187 100 187C82 187 72 176 74 157Z" fill={g.a} /><path d="M75 158.5C88 165 112 165 125 158.5" fill="none" stroke="#8b5023" strokeWidth="2.4" strokeLinecap="round" />
       <Mirror><path d="M52 188C46 188 45 180 52 178L82 173C90 172 92 188 84 189Z" fill={g.a} /><path d="M56 183h6" stroke="#8b5023" strokeWidth="2" strokeLinecap="round" /><g className="cr-arm"><path d="M72 134C63 140 60 149 65 156C70 160 77 157 78 151C78 145 81 141 83 137Z" fill="#8b5023" /></g></Mirror></>,
     behind: (g) => <Mirror><g className="cr-ear"><path d="M66 74C48 56 44 26 52 10C70 16 86 40 88 62Z" fill={g.a} /><path d="M68 62C56 48 54 30 57 21C68 28 78 44 80 58Z" fill="#f2b6a4" /></g></Mirror>,

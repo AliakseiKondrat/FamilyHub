@@ -13,6 +13,7 @@ import { SUPABASE_URL, SYNC_ENABLED } from '../config'
 import { signOut, useSync } from '../sync'
 import { useNav, type SettingsPage } from '../nav'
 import { ALL_MODULES, defaultDesign, moduleOrder } from '../defaults'
+import { Critter } from './Critter'
 import { MASCOT_STAGES, pausesOf, progress } from '../lib/game'
 import Collection, { DevPage, openCollection } from './Collection'
 import { itemsOf, realTier, statusOf } from '../lib/unlocks'
@@ -1203,7 +1204,7 @@ function GamePage() {
               return (
                 <button key={k.id} className={'cat-btn' + (g.mascotKind === k.key ? ' on' : '')}
                   style={locked ? { opacity: 0.45 } : undefined} onClick={() => (locked ? openCollection(nav, 'mascot') : setGame({ mascotKind: k.key }))}>
-                  <span className="ce">{k.emoji}</span>{locked ? `🔒 ${itemName(k, s.lang)}` : itemName(k, s.lang)}
+                  <Critter kind={k.key} still size={64} />{locked ? `🔒 ${itemName(k, s.lang)}` : itemName(k, s.lang)}
                 </button>
               )
             })}

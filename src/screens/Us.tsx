@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { base, other, update, useApp } from '../store'
 import { useT, type TKey } from '../i18n'
@@ -11,8 +11,9 @@ import {
 } from '../lib/game'
 import type { State } from '../types'
 import { ITEMS } from '../lib/catalog'
-import { activeLook, activeMascot, activeScene, lookOf } from '../lib/unlocks'
-import { FlameGlyph, HatOn, SceneView, openCollection } from './Collection'
+import { activeHat, activeLook, activeMascot, activeScene, lookOf } from '../lib/unlocks'
+import { FlameGlyph, SceneView, openCollection } from './Collection'
+import { Critter } from './Critter'
 import { FirstSteps, Tiles } from './UsHub'
 import { LoveNotesSection, notesOf } from './LoveNotes'
 import { CheckinSection } from './Checkin'
@@ -70,16 +71,21 @@ function MascotView({ big, onTap }: { big?: boolean; onTap?: () => void }) {
   const voice = useVoice()
   const { act, play } = useAlive(mood !== 'sleeping')
   const [hearts, setHearts] = useState(0)
+  // It laughs for a moment after being petted.
+  const [joy, setJoy] = useState(false)
+  const calm = useRef<ReturnType<typeof setTimeout>>()
+  useEffect(() => () => clearTimeout(calm.current), [])
   // Petted it answers; left alone it says how it is.
   const line = !big || !voice ? null : hearts > 0 ? voice.say('tap', hearts) : mood === 'happy' ? voice.say('glad', new Date().getDate()) : voice.say(mood)
   const REPLY: Act[] = ['jump', 'wiggle', 'spin']
   const st = MASCOT_STAGES[stage]
-  const size = big ? st.size * 1.6 : st.size * 0.62
+  // Grows with the couple, but always fits its room together with a tall hat.
+  const size = big ? Math.min(128, 104 + (st.size - 64) * 0.3) : Math.min(76, st.size * 0.85)
   return (<>
     {line && <span className="say mascot-say" key={line}>{line}</span>}
     <button className={`mascot-view mascot-${mood}`} style={{ '--mascot': `${size}px` } as CSSProperties}
-      onClick={() => { onTap?.(); setHearts((n) => n + 1); play(REPLY[hearts % 3]); haptic(hearts % 5 === 4 ? 'reward' : 'tap') }} aria-label={mascotName(s, t)}>
-      <span className={'mascot-body act-' + act}><span className="mascot-emoji">{ITEMS[activeMascot(s)].emoji}</span><HatOn /></span>
+      onClick={() => { onTap?.(); setHearts((n) => n + 1); setJoy(true); clearTimeout(calm.current); calm.current = setTimeout(() => setJoy(false), 1800); play(REPLY[hearts % 3]); haptic(hearts % 5 === 4 ? 'reward' : 'tap') }} aria-label={mascotName(s, t)}>
+      <span className={'mascot-body act-' + act}><Critter kind={ITEMS[activeMascot(s)].key} hat={ITEMS[activeHat(s)]?.key} mood={mood} glad={joy} /></span>
       {hearts > 0 && <span key={hearts} className="mascot-hearts">💗💕💗</span>}
     </button>
   </>)

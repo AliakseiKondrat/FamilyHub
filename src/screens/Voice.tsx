@@ -3,10 +3,10 @@ import { createPortal } from 'react-dom'
 import { useApp } from '../store'
 import { useT } from '../i18n'
 import { ITEMS } from '../lib/catalog'
-import { activeMascot } from '../lib/unlocks'
+import { activeHat, activeMascot } from '../lib/unlocks'
 import { joy } from '../lib/feel'
 import { say, type Line } from '../lib/voice'
-import { HatOn } from './Collection'
+import { Critter } from './Critter'
 
 /** The couple's mascot as the app's voice: its name and lines, or null when the mascot is switched off. */
 export function useVoice() {
@@ -43,13 +43,14 @@ export function useAlive(on: boolean) {
   return { act, play }
 }
 
-/** The mascot's face with its hat, without the badge: beside a tip, in a corner. */
+/** The mascot in its clothes, small: beside a tip, in a corner. */
 export function MascotFace({ size, act = '' }: { size: number; act?: Act }) {
   const v = useVoice()
+  const hat = ITEMS[activeHat(useApp())]?.key
   if (!v) return null
   return (
     <span className="mascot-view still voice-face" style={{ '--mascot': `${size}px` } as CSSProperties} aria-hidden>
-      <span className={'mascot-body act-' + act}><span className="mascot-emoji">{v.emoji}</span><HatOn /></span>
+      <span className={'mascot-body act-' + act}><Critter kind={v.kind} hat={hat} glad={act === 'jump'} still={size < 40} /></span>
     </span>
   )
 }

@@ -3,7 +3,7 @@ import { critterOf, type Critter as Spec } from '../lib/critters'
 import { Straps, WEAR } from '../lib/wear'
 
 export type CritterMood = 'happy' | 'waiting' | 'missing' | 'sleeping' | 'vacation'
-/** What the face does: open eyes, laughing, sad, asleep. */
+/** What the face does: open eyes, laughing, missed you (raised brows and a shy smile: it is glad you are back), asleep. */
 type Face = 'open' | 'glad' | 'sad' | 'sleep'
 const INK = '#33232b'
 
@@ -27,7 +27,7 @@ function Mouth({ c, face }: { c: Spec; face: Face }) {
   const { y, w = 8 } = c.mouth
   const line = { fill: 'none', stroke: INK, strokeWidth: 2.6, strokeLinecap: 'round' as const }
   if (face === 'glad') return <><path d={`M${100 - w} ${y}H${100 + w}Q${100 + w - 1} ${y + 12} 100 ${y + 12}Q${100 - w + 1} ${y + 12} ${100 - w} ${y}Z`} fill="#7d2836" stroke={INK} strokeWidth="1.8" strokeLinejoin="round" /><ellipse cx="100" cy={y + 9} rx={w * 0.55} ry="2.8" fill="#ff8a9b" /></>
-  if (face === 'sad') return <path d={`M${100 - w * 0.75} ${y + 6}q${w * 0.75} -6 ${w * 1.5} 0`} {...line} />
+  if (face === 'sad') return <path d={`M${100 - w * 0.6} ${y + 1}q${w * 0.6} 5 ${w * 1.2} 0`} {...line} />
   if (face === 'sleep') return <ellipse cx="100" cy={y + 3} rx="3" ry="2.6" fill="#7d2836" />
   return <><path className="cr-smile" d={w > 9 ? `M${100 - w} ${y}q${w} ${w * 0.8} ${w * 2} 0` : `M${100 - w} ${y}q${w / 2} 6 ${w} 0q${w / 2} 6 ${w} 0`} {...line} />
     <ellipse className="cr-talk" cx="100" cy={y + 4} rx={w * 0.6} ry="5" fill="#7d2836" /></>
@@ -38,6 +38,7 @@ export const Critter = memo(function Critter({ kind, hat = 'none', mood = 'happy
   const id = 'cr' + useId().replace(/[^a-zA-Z0-9]/g, '')
   const c = critterOf(kind)
   const wear = WEAR[hat]
+  const top = (wear?.solid && c.top.aside) || { x: 100, rot: 0, ...c.top }
   const face: Face = glad ? 'glad' : mood === 'sleeping' ? 'sleep' : mood === 'missing' ? 'sad' : mood === 'vacation' ? 'glad' : 'open'
   const g = { a: `url(#${id}a)`, b: `url(#${id}b)`, w: `url(#${id}w)` }
   const Grad = ({ k, t }: { k: string; t?: [string, string, string] }) => t
@@ -47,9 +48,9 @@ export const Critter = memo(function Critter({ kind, hat = 'none', mood = 'happy
       <defs>{Grad({ k: 'a', t: c.a })}{Grad({ k: 'b', t: c.b })}{Grad({ k: 'w', t: c.w })}</defs>
       <ellipse cx="100" cy="190" rx="56" ry="6.5" fill="#000" opacity="0.13" />
       <g className="cr-all">
-        {wear?.at === 'back' && wear.draw(c)}
         {c.back?.(g)}
-        {c.body(g)}
+        {wear?.at === 'back' && wear.draw(c)}
+        {c.body(g, wear?.at === 'neck')}
         {wear?.at === 'neck' && wear.draw(c)}
         {wear?.at === 'back' && <Straps c={c} />}
         <g className="cr-head">
@@ -60,7 +61,7 @@ export const Critter = memo(function Critter({ kind, hat = 'none', mood = 'happy
           <Eyes c={c} face={face} />
           {(!wear || wear.at !== 'top') && hat !== 'headphones' && c.bare?.(g)}
           {wear?.at === 'fit' && wear.draw(c)}
-          {wear?.at === 'top' && <g transform={`translate(${c.top.x ?? 100} ${c.top.y}) rotate(${c.top.rot ?? 0}) scale(${c.top.s})`}>{wear.draw(c)}</g>}
+          {wear?.at === 'top' && <g transform={`translate(${top.x} ${top.y}) rotate(${top.rot}) scale(${top.s})`}>{wear.draw(c)}</g>}
           {wear?.at === 'side' && <g transform={`translate(${c.side.x} ${c.side.y}) scale(${c.side.s})`}>{wear.draw(c)}</g>}
           {c.front?.(g)}
         </g>
