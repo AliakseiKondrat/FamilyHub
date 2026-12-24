@@ -5,6 +5,8 @@ import { Check, EmojiField, Em, QuickAdd, Row, Screen, Section, Sheet, Swipe, Te
 import { guessCategory } from '../lib/categories'
 import { catEmoji, catTitle } from '../lib/cats'
 import { today } from '../lib/date'
+import { viewOf } from '../lib/views'
+import { ShopView, TilesView, ViewButton } from './Views'
 import type { Grocery, State } from '../types'
 
 const cap = (x: string) => x[0].toUpperCase() + x.slice(1)
@@ -54,8 +56,10 @@ export default function Groceries({ back }: { back?: boolean }) {
   })
 
   const { title } = moduleLabel(s, 'groceries')
+  const view = viewOf(s, 'groceries')
+  const viewProps = { todo, bought, catOf, toggle, onEdit: setEdit }
   return (
-    <Screen title={title} back={back} accent="groceries" subtitle={todo.length ? `${todo.length} ${t('groceriesLeft')}` : undefined}
+    <Screen title={title} back={back} accent="groceries" subtitle={todo.length ? `${todo.length} ${t('groceriesLeft')}` : undefined} right={<ViewButton screen="groceries" />}
       head={<>
         <QuickAdd placeholder={t('gro.placeholder')} onAdd={(text) => update((st) => addItems(st, text))} />
         {s.prefs.groceryQuickChips && frequent.length > 0 && (
@@ -73,7 +77,9 @@ export default function Groceries({ back }: { back?: boolean }) {
         )}
       </>}>
 
-      {cats.map((c) => {
+      {view === 'shop' && <ShopView {...viewProps} />}
+      {view === 'tiles' && <TilesView {...viewProps} />}
+      {view === 'sections' && cats.map((c) => {
         const items = todo.filter((g) => catOf(g) === c.id)
         // Bought items stay in their category, struck through, below what's still to buy.
         const done = hideBought ? [] : bought.filter((g) => catOf(g) === c.id)

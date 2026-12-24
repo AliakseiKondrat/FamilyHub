@@ -328,6 +328,8 @@ export interface Prefs {
   guidesSeen?: string[]
   /** The cycle line on Today folded behind an eye (not everyone wants it on screen every day). */
   hideCycle?: boolean
+  /** Which way each screen is shown (lib/views.ts); unset = as it has always been. */
+  views?: Record<string, string>
   /** Show a screen's tips the first time it opens (default on). */
   guides?: boolean
 }

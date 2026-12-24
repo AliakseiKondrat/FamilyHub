@@ -10,13 +10,15 @@ import { cycleDay, nextStart, periodDays } from '../lib/cycle'
 import { PET_EMOJI } from '../lib/categories'
 import type { CalEvent, ModuleId, Task, TodayBlock } from '../types'
 import { dayAgenda, EventEditor, newEvent } from './Calendar'
-import { newTask, TaskEditor, TaskRow } from './Tasks'
+import { newTask, TaskEditor, TaskRow, toggleTask } from './Tasks'
 import { PhotoThumb } from './Photos'
 import { currencyOf, monthSpending } from './Budget'
 import { Cover, player } from './Music'
 import { StatusChips } from './Statuses'
 import { RitualCard } from './Us'
 import { findDeviceUrl, usePlatform } from '../lib/platform'
+import { dayLine, mainThing, viewOf, type LineItem } from '../lib/views'
+import { FocusView, LineView, ViewButton } from './Views'
 
 export default function Today({ back }: { back?: boolean }) {
   const s = useApp()
@@ -166,6 +168,15 @@ export default function Today({ back }: { back?: boolean }) {
     ),
   }
 
+  const view = viewOf(s, 'today')
+  const now = `${String(h).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}`
+  const line = view === 'blocks' ? [] : dayLine(s, d, now)
+  const dayProps = {
+    line, now, main: mainThing(line), tomorrow: blocks.tomorrow(),
+    open: (x: LineItem) => { if (x.event) setEditEvent(x.event); else if (x.task) setEditTask(x.task) },
+    tick: (x: LineItem) => { if (x.task) toggleTask(x.task.id) },
+  }
+
   return (
     <Screen title={t(greet as 'greet.day', { name: me.name })} accent="today" back={back}
       subtitle={<span className="cap" style={{ display: 'block' }}>{fmtDate(d, s.lang, { weekday: 'long', day: 'numeric', month: 'long' })}</span>}
@@ -196,7 +207,10 @@ export default function Today({ back }: { back?: boolean }) {
         </div>
       </>}
       actions={actions}>
-      {s.prefs.todayBlocks.filter((b) => b.on).map((b) => blocks[b.id]?.())}
+      {view === 'focus' && <FocusView {...dayProps} />}
+      {view === 'line' && <LineView {...dayProps} />}
+      {view === 'blocks' && s.prefs.todayBlocks.filter((b) => b.on).map((b) => blocks[b.id]?.())}
+      <ViewButton screen="today" row />
       {editTask && <TaskEditor task={editTask} onClose={() => setEditTask(null)} />}
       {editEvent && <EventEditor event={editEvent} onClose={() => setEditEvent(null)} />}
     </Screen>
