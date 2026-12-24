@@ -6,6 +6,7 @@ import { useNav, type Route } from '../nav'
 import { ALL_MODULES } from '../defaults'
 import { usePlatform } from '../lib/platform'
 import { haptic } from '../ui'
+import { MascotFace, useVoice } from './Voice'
 import { inTelegram } from '../lib/telegram'
 import type { Lang, ModuleId, State } from '../types'
 
@@ -136,6 +137,7 @@ export default function Tour({ onClose, guide }: { onClose: () => void; guide?: 
   const t = useT()
   const nav = useNav()
   const platform = usePlatform()
+  const voice = useVoice()
   getPlatform = () => platform
   const steps = guide ? guideSteps(guide) : STEPS.filter((x) => !x.skip?.(s))
   const [i, setI] = useState(0)
@@ -147,7 +149,7 @@ export default function Tour({ onClose, guide }: { onClose: () => void; guide?: 
   const [bubble, setBubble] = useState<DOMRect | null>(null)
 
   const done = () => { if (guide) { markGuide(guide); onClose(); return } finishTour(); onClose(); nav.setTab(getState().prefs.tabs[0] ?? 'today') }
-  const go = (d: number) => { haptic(); setI((x) => Math.max(0, Math.min(steps.length - 1, x + d))) }
+  const go = (d: number) => { haptic('select'); setI((x) => Math.max(0, Math.min(steps.length - 1, x + d))) }
 
   // Open the step's screen, then find its control, bring it into view and keep measuring it.
   useEffect(() => {
@@ -219,6 +221,8 @@ export default function Tour({ onClose, guide }: { onClose: () => void; guide?: 
 
   const key = step.text?.() ?? step.key
   const name = s.users[s.me].name
+  // The mascot leads the way in its own words; the exact instruction stays plain below.
+  const lead = voice && (i === 0 && !guide ? voice.say('hello') : last && !guide ? voice.say('glad', i) : voice.say('lead', i + (guide?.length ?? 0)))
   return createPortal(
     <div className="coach" onClick={(e) => { if (e.target === e.currentTarget && box) go(1) }}>
       {box && ready
@@ -239,6 +243,12 @@ export default function Tour({ onClose, guide }: { onClose: () => void; guide?: 
           <span className="coach-count">{guide ? `💡 ${t('guide.tip')} · ` : ''}{i + 1} / {steps.length}</span>
           {!last && <button className="coach-skip" onClick={done}>{t('tour.skip')}</button>}
         </div>
+        {voice && (
+          <div className="coach-speaker">
+            <MascotFace size={44} act={ready ? 'talk' : ''} />
+            <div><b>{voice.name}</b>{lead && <span className="lead">{lead}</span>}</div>
+          </div>
+        )}
         <div className="coach-title"><span className="coach-emoji">{step.emoji}</span>{t(`${guide ? 'guide' : 'coach'}.${key}` as TKey, { name })}</div>
         <p className="coach-body">{t(`${guide ? 'guide' : 'coach'}.${key}Body` as TKey, { name })}</p>
         {step.key === 'welcome' && (

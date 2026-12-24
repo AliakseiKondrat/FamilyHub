@@ -19,6 +19,7 @@ import { CheckinSection } from './Checkin'
 import { BlindSection } from './BlindDate'
 import { MarathonCard, RewardTrack } from './Progress'
 import { titleOf } from '../lib/progression'
+import { useAlive, useVoice, type Act } from './Voice'
 
 /** Everything the ritual screens show, computed once per state change. */
 export function useGame() {
@@ -65,19 +66,25 @@ export function setMood(value: number) {
 /* ---------- pieces ---------- */
 function MascotView({ big, onTap }: { big?: boolean; onTap?: () => void }) {
   const s = useApp()
+  const t = useT()
   const { stage, mood } = useGame()
+  const voice = useVoice()
+  const { act, play } = useAlive(mood !== 'sleeping')
   const [hearts, setHearts] = useState(0)
+  // Petted it answers; left alone it says how it is.
+  const line = !big || !voice ? null : hearts > 0 ? voice.say('tap', hearts) : mood === 'happy' ? voice.say('glad', new Date().getDate()) : voice.say(mood)
+  const REPLY: Act[] = ['jump', 'wiggle', 'spin']
   const st = MASCOT_STAGES[stage]
   const size = big ? st.size * 1.6 : st.size * 0.62
-  return (
+  return (<>
+    {line && <span className="say mascot-say" key={line}>{line}</span>}
     <button className={`mascot-view mascot-${mood}`} style={{ '--mascot': `${size}px` } as CSSProperties}
-      onClick={() => { onTap?.(); setHearts((n) => n + 1); haptic() }} aria-label="mascot">
-      <span className="mascot-emoji">{ITEMS[activeMascot(s)].emoji}</span>
-      <HatOn />
+      onClick={() => { onTap?.(); setHearts((n) => n + 1); play(REPLY[hearts % 3]); haptic(hearts % 5 === 4 ? 'reward' : 'tap') }} aria-label={mascotName(s, t)}>
+      <span className={'mascot-body act-' + act}><span className="mascot-emoji">{ITEMS[activeMascot(s)].emoji}</span><HatOn /></span>
       <span className="mascot-badge">{mood === 'sleeping' ? '💤' : mood === 'vacation' ? '🏖️' : st.badge}</span>
       {hearts > 0 && <span key={hearts} className="mascot-hearts">💗💕💗</span>}
     </button>
-  )
+  </>)
 }
 
 function TreeView({ big }: { big?: boolean }) {
@@ -142,8 +149,10 @@ export function RitualCard() {
   const s = useApp()
   const t = useT()
   const nav = useNav()
-  const { g, p, marks, quests } = useGame()
+  const { g, p, marks, quests, mood } = useGame()
+  const voice = useVoice()
   if (!g.enabled || (!g.mascot && !g.tree && !g.quests)) return null
+  const said = voice && (mood === 'happy' ? voice.say('glad', new Date().getDate()) : voice.say(mood))
   const done = quests.filter((q) => marks.has(q.id)).length
   return (
     <div className="section">
@@ -152,7 +161,7 @@ export function RitualCard() {
         <div className="rc-visual">{g.mascot ? <MascotView onTap={() => nav.open('us')} /> : <TreeView />}</div>
         <div className="rc-info">
           <div className="rc-line"><b>{g.mascot ? mascotName(s, t) : t('us.tree')}</b><Flame /></div>
-          <span className="rc-sub">{p.todayFed ? t('us.fedToday') : t('us.notYet')}</span>
+          {said ? <span className="rc-say">«{said}»</span> : <span className="rc-sub">{p.todayFed ? t('us.fedToday') : t('us.notYet')}</span>}
           <XpBar compact />
           {g.quests && <span className="rc-sub">✔︎ {t('us.quests')}: {done}/{quests.length}</span>}
           {notesOf(s).unread.length > 0 && <span className="rc-sub rc-note">💌 {t('note.newFrom', { name: s.users[notesOf(s).unread[0].createdBy].name })}</span>}

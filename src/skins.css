@@ -56,7 +56,7 @@
 
 /* ========== Magazine: big type, rules instead of boxes ========== */
 :root[data-skin='magazine'] {
-  --bg: #ffffff; --cell: #ffffff; --cell-hi: #f0f0f0; --blue: #e6321a; --radius: 0px;
+  --bg: #ffffff; --cell: #ffffff; --cell-hi: #f0f0f0; --blue: #d42a12; --radius: 0px;
   --label: #0a0a0a; --label2: rgba(10, 10, 10, 0.64); --label3: rgba(10, 10, 10, 0.32); --sep: rgba(10, 10, 10, 0.16);
   --fill: rgba(10, 10, 10, 0.06); --fill2: rgba(10, 10, 10, 0.12); --card-shadow: none; --lens: var(--blue); --seg-on: var(--label);
   --display: 'Helvetica Neue', 'SF Pro Display', -apple-system, Roboto, 'Arial', sans-serif; --tab-bottom: 0px;
@@ -170,7 +170,7 @@
 /* ========== Clay: puffy things that press in ========== */
 :root[data-skin='clay'] {
   --bg: #ebe5f6; --cell: #f8f5fd; --cell-hi: #e9e2f5; --blue: #6d43d9; --radius: 30px;
-  --label: #2d2342; --label2: rgba(58, 44, 92, 0.72); --label3: rgba(58, 44, 92, 0.34); --sep: rgba(100, 75, 160, 0.13);
+  --label: #2d2342; --label2: rgba(58, 44, 92, 0.8); --label3: rgba(58, 44, 92, 0.34); --sep: rgba(100, 75, 160, 0.13);
   --fill: rgba(110, 80, 190, 0.1); --fill2: rgba(110, 80, 190, 0.2); --seg-on: var(--cell);
   --puff-hi: rgba(255, 255, 255, 0.95); --puff-lo: color-mix(in srgb, var(--label) 17%, transparent);
   --puff: inset 0 3px 4px var(--puff-hi), inset 0 -5px 8px var(--puff-lo), 0 10px 18px -8px color-mix(in srgb, var(--label) 34%, transparent);
@@ -226,7 +226,7 @@
 /* ========== Nordic: flat, quiet, a line of hills ========== */
 :root[data-skin='nordic'] {
   --bg: #eef0ea; --cell: #f9faf6; --cell-hi: #e6e9e0; --blue: #2f6655; --radius: 16px;
-  --label: #20302b; --label2: rgba(38, 58, 51, 0.72); --label3: rgba(38, 58, 51, 0.34); --sep: rgba(38, 58, 51, 0.12);
+  --label: #20302b; --label2: rgba(38, 58, 51, 0.8); --label3: rgba(38, 58, 51, 0.34); --sep: rgba(38, 58, 51, 0.12);
   --fill: rgba(56, 86, 75, 0.08); --fill2: rgba(56, 86, 75, 0.16); --card-shadow: none; --lens: transparent; --seg-on: var(--cell);
   --display: 'Avenir Next', 'Avenir', 'Segoe UI Variable Display', 'SF Pro Display', Roboto, sans-serif; --tab-bottom: 0px;
 }

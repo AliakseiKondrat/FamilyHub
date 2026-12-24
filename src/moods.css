@@ -103,3 +103,35 @@
 .lk-mood.on { box-shadow: inset 0 0 0 2.5px var(--blue); }
 [data-layout='wide'] .screen-body > :is(.lk-row, .lk-moods) { column-span: all; }
 [data-layout='wide'] .lk-moods { grid-template-columns: repeat(4, 1fr); }
+
+/* ---------- the living mascot ---------- */
+.mascot-body { position: absolute; inset: 0; display: grid; place-items: center; transform-origin: 50% 88%; }
+.act-hop { animation: act-hop 0.7s var(--ease); }
+.act-look { animation: act-look 0.9s ease-in-out; }
+.act-tilt { animation: act-tilt 0.9s ease-in-out; }
+.act-stretch { animation: act-stretch 0.9s ease-in-out; }
+.act-jump { animation: act-jump 0.8s cubic-bezier(0.3, 0.7, 0.4, 1); }
+.act-spin { animation: act-spin 0.75s cubic-bezier(0.4, 0, 0.2, 1); }
+.act-wiggle { animation: act-wiggle 0.7s ease-in-out; }
+.act-talk { animation: act-talk 0.42s ease-in-out 3; }
+@keyframes act-hop { 35% { transform: translateY(-9%) scale(0.97, 1.05); } 70% { transform: scale(1.06, 0.93); } }
+@keyframes act-look { 25%, 55% { transform: translateX(-6%) rotate(-5deg); } 80% { transform: translateX(5%) rotate(4deg); } }
+@keyframes act-tilt { 40%, 65% { transform: rotate(12deg); } }
+@keyframes act-stretch { 35% { transform: scale(1.12, 0.86); } 65% { transform: scale(0.93, 1.12); } }
+@keyframes act-jump { 15% { transform: scale(1.14, 0.82); } 45% { transform: translateY(-34%) scale(0.94, 1.1); } 75% { transform: scale(1.12, 0.86); } }
+@keyframes act-spin { 20% { transform: scale(1.08, 0.9); } 60% { transform: translateY(-18%) rotate(300deg); } 100% { transform: rotate(360deg); } }
+@keyframes act-wiggle { 20%, 60% { transform: rotate(-11deg); } 40%, 80% { transform: rotate(11deg); } }
+@keyframes act-talk { 50% { transform: translateY(-4%) scale(1.03, 0.97); } }
+/* What it says: a soft bubble with a tail pointing at the speaker. */
+.say { position: relative; display: inline-block; max-width: 270px; padding: 9px 14px; border-radius: 18px; background: var(--fill); color: var(--label); font-size: 15px; font-weight: 600; line-height: 1.3; text-align: center; }
+.mascot-say { margin: 2px auto 10px; animation: pop-in calc(0.35s * var(--pace)) var(--spring); }
+.mascot-say::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 12px; height: 12px; margin-left: -6px; background: inherit; border-radius: 0 0 4px 0; transform: rotate(45deg); clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.rc-say { font-size: 14px; font-weight: 600; color: var(--label); line-height: 1.3; }
+.coach-speaker { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; }
+.coach-speaker .voice-face { flex: none; }
+.coach-speaker b { display: block; font-size: 13px; color: var(--label2); font-weight: 600; }
+.coach-speaker span.lead { display: block; font-size: 16px; font-weight: 700; line-height: 1.25; }
+.joy-peek { position: fixed; right: 14px; bottom: calc(var(--tab-h) + var(--tab-bottom) + 14px); z-index: 70; display: flex; align-items: flex-end; gap: 6px; pointer-events: none; animation: joy-in 2.6s var(--ease) both; }
+.joy-peek .say { background: var(--cell); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); margin-bottom: 30px; border-bottom-right-radius: 5px; }
+@keyframes joy-in { 0% { transform: translateX(120%); } 14%, 84% { transform: none; opacity: 1; } 100% { transform: translateX(120%); opacity: 0; } }
+[data-layout='wide'] .joy-peek { bottom: 28px; right: 28px; }

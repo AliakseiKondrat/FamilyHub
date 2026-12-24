@@ -35,6 +35,7 @@ import { takeInviteParams } from './screens/Pairing'
 import { inTelegram, loadTelegram, paintTelegram, telegramBack, telegramLink } from './lib/telegram'
 import { useDevice } from './lib/platform'
 import { ms } from './lib/feel'
+import { JoyPeek } from './screens/Voice'
 
 // ?join=CODE and ?ref=hN must survive the sign-up round trip.
 takeInviteParams()
@@ -311,6 +312,7 @@ export default function App() {
       ))}
       <MiniPlayer />
       <Ambient />
+      <JoyPeek />
       {celebration.milestone > 0 && <Celebration n={celebration.milestone} onClose={celebration.dismiss} />}
       <TryOnBar />
       <GiftNotice />

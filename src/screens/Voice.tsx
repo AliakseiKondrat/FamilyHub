@@ -1,0 +1,84 @@
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { createPortal } from 'react-dom'
+import { useApp } from '../store'
+import { useT } from '../i18n'
+import { ITEMS } from '../lib/catalog'
+import { activeMascot } from '../lib/unlocks'
+import { joy } from '../lib/feel'
+import { say, type Line } from '../lib/voice'
+import { HatOn } from './Collection'
+
+/** The couple's mascot as the app's voice: its name and lines, or null when the mascot is switched off. */
+export function useVoice() {
+  const s = useApp()
+  const t = useT()
+  if (!s.game.enabled || !s.game.mascot) return null
+  const item = ITEMS[activeMascot(s)]
+  return {
+    kind: item.key, emoji: item.emoji, name: s.game.mascotName || t('us.mascotDefault'),
+    say: (line: Line, n = 0) => say(item.key, line, s.lang, n),
+  }
+}
+
+/** Little things a living creature does while nobody looks. */
+const IDLE = ['hop', 'look', 'tilt', 'stretch'] as const
+export type Act = (typeof IDLE)[number] | 'jump' | 'spin' | 'wiggle' | 'talk' | ''
+export function useAlive(on: boolean) {
+  const [act, setAct] = useState<Act>('')
+  const off = useRef<ReturnType<typeof setTimeout>>()
+  const play = (a: Act, len = 900) => {
+    clearTimeout(off.current)
+    setAct('')
+    // A frame in between, so the same movement can play twice in a row.
+    requestAnimationFrame(() => setAct(a))
+    off.current = setTimeout(() => setAct(''), len)
+  }
+  useEffect(() => {
+    if (!on) return
+    let id: ReturnType<typeof setTimeout>
+    const next = () => { id = setTimeout(() => { if (!document.hidden) play(IDLE[Math.floor(Math.random() * IDLE.length)]); next() }, 4500 + Math.random() * 6000) }
+    next()
+    return () => { clearTimeout(id); clearTimeout(off.current) }
+  }, [on]) // eslint-disable-line react-hooks/exhaustive-deps
+  return { act, play }
+}
+
+/** The mascot's face with its hat, without the badge: beside a tip, in a corner. */
+export function MascotFace({ size, act = '' }: { size: number; act?: Act }) {
+  const v = useVoice()
+  if (!v) return null
+  return (
+    <span className="mascot-view still voice-face" style={{ '--mascot': `${size}px` } as CSSProperties} aria-hidden>
+      <span className={'mascot-body act-' + act}><span className="mascot-emoji">{v.emoji}</span><HatOn /></span>
+    </span>
+  )
+}
+
+/** Cozy character: the mascot peeks in and is glad when something gets done; at most once in 12 seconds. */
+export function JoyPeek() {
+  const v = useVoice()
+  const [n, setN] = useState(0)
+  const [on, setOn] = useState(false)
+  const last = useRef(0)
+  const has = !!v
+  useEffect(() => {
+    if (!has) return
+    let id: ReturnType<typeof setTimeout>
+    const f = () => {
+      if (Date.now() - last.current < 12_000) return
+      last.current = Date.now()
+      setN((x) => x + 1); setOn(true)
+      clearTimeout(id)
+      id = setTimeout(() => setOn(false), 2600)
+    }
+    joy.addEventListener('joy', f)
+    return () => { joy.removeEventListener('joy', f); clearTimeout(id) }
+  }, [has])
+  if (!v || !on) return null
+  const line = v.say('glad', n)
+  return createPortal(
+    <div className="joy-peek" key={n} role="status">
+      {line && <span className="say">{line}</span>}
+      <MascotFace size={58} act="jump" />
+    </div>, document.body)
+}

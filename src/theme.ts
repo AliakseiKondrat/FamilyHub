@@ -3,6 +3,7 @@ import type { Look } from './lib/catalog'
 import type { ModuleId, State } from './types'
 import { getState } from './store'
 import { activeLook, lookOf } from './lib/unlocks'
+import { readable } from './lib/contrast'
 
 export type Accent = ModuleId | 'more' | 'settings'
 
@@ -36,11 +37,14 @@ export const DEFAULT_ACCENT: Record<Accent, string> = {
   photos: 'orchid', cycle: 'bloom', wishlist: 'peach', us: 'peach', music: 'music', more: 'graphite', settings: 'graphite',
 }
 
+const ORDER = Object.keys(DEFAULT_ACCENT) as Accent[]
 /** A section's header colours: the person's own pick for that section, else the theme's single gradient, else the default. */
 export function accentColors(a: Accent, s: State = getState()): [string, string] {
   const own = s.design?.accents?.[a]
   if (own && PRESETS[own]) return PRESETS[own]
-  return lookOf(activeLook(s)).headers ?? PRESETS[DEFAULT_ACCENT[a]]
+  const look = lookOf(activeLook(s))
+  if (look.family) return look.family[Math.max(0, ORDER.indexOf(a)) % look.family.length]
+  return look.headers ?? PRESETS[DEFAULT_ACCENT[a]]
 }
 
 export const accentStyle = (a: Accent) => {
@@ -81,7 +85,7 @@ export function applyLook(s: State, theme: 'light' | 'dark') {
     el.style.setProperty('--bg', pal[0])
     el.style.setProperty('--cell', pal[1])
     el.style.setProperty('--cell-hi', pal[2])
-    el.style.setProperty('--blue', pal[3])
+    el.style.setProperty('--blue', readable(pal[3], pal[1]))
   }
   const wall = look.wall?.[theme === 'dark' ? 1 : 0]
   if (wall) el.style.setProperty('--wall', wall)

@@ -1,4 +1,5 @@
 import type { Lang } from '../types'
+import { CHARACTER } from './themes'
 import { CULTURES, cultureCharacter, cultureWall, culturePalette, mix, patternWall } from './cultures'
 
 /*
@@ -43,6 +44,8 @@ export interface Look {
   light: Pal; dark: Pal
   /** One gradient for every section header (the classic theme keeps each section's own colours). */
   headers?: [string, string]
+  /** Relatives of `headers`: sections take turns, so they differ without leaving the theme. */
+  family?: [string, string][]
   /** A wallpaper behind the screens: [light, dark] CSS backgrounds. */
   wall?: [string, string]
   /** Atmospheres: what drifts through the air, the mascot's scene and the couple card's decoration. */
@@ -124,6 +127,8 @@ export const LOOKS: Record<string, Look> = {
     ambient: { glyphs: ['✦'], motion: 'streak', color: '#fde68a', glow: '#fef3c7', count: 8 }, scene: 'space', decor: '🌠',
   },
 }
+
+for (const [k, v] of Object.entries(CHARACTER)) LOOKS[k] = { ...LOOKS[k], ...v }
 
 /* ---------- the mascot's scene ---------- */
 /** A background plus a few emoji placed around the mascot: [glyph, left %, top %, size px]. */
