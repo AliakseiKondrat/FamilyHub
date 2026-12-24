@@ -100,6 +100,8 @@ function Sidebar() {
   const s = useApp()
   const t = useT()
   const nav = useNav()
+  // Settings and search open over a section: only the one on top is lit.
+  const over = nav.stack.some((r) => 'search' in r || 'settings' in r)
   const mods = moduleOrder(s)
     .filter((m) => (!s.modules[m]?.hidden || s.prefs.tabs.includes(m)) && (m !== 'cycle' || s.me === 'j'))
   return (
@@ -116,7 +118,7 @@ function Sidebar() {
           const l = moduleLabel(s, m)
           const [c1, c2] = accentColors(m, s)
           return (
-            <button key={m} title={l.title} className={'sb-item' + (nav.tab === m ? ' on' : '') + (!s.prefs.order?.length && i === s.prefs.tabs.length - 1 ? ' sep' : '')}
+            <button key={m} title={l.title} className={'sb-item' + (nav.tab === m && !over ? ' on' : '') + (!s.prefs.order?.length && i === s.prefs.tabs.length - 1 ? ' sep' : '')}
               onClick={() => (nav.tab === m && nav.stack.length ? history.go(-nav.stack.length) : nav.setTab(m))}>
               <span className="sb-ico" style={{ background: `linear-gradient(135deg, ${c1}, ${c2})` }}>{l.emoji}</span>
               <span>{l.title}</span>
