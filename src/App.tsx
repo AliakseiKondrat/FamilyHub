@@ -27,6 +27,7 @@ import More from './screens/More'
 import Settings from './screens/Settings'
 import Login from './screens/Login'
 import Search from './screens/Search'
+import AddHost from './screens/AddMenu'
 import { ShareSheet, takeLaunchParams, type Shared } from './screens/Share'
 import { getHousehold, useSync } from './sync'
 import Tour, { guideKeyOf, tourBus } from './screens/Tour'
@@ -70,7 +71,7 @@ function moduleScreen(id: ModuleId, back: boolean): ReactNode {
 function routeScreen(r: Route): ReactNode {
   if ('mod' in r) return moduleScreen(r.mod, true)
   if ('trip' in r) return r.day ? <TripDays key={r.day} id={r.trip} day={r.day} /> : <TripDetail id={r.trip} />
-  if ('search' in r) return <Search />
+  if ('search' in r) return <Search from={r.from} />
   return <Settings page={r.settings} />
 }
 
@@ -110,7 +111,7 @@ function Sidebar() {
         <span className="sb-logo">❤️</span>
         <div><b>Family Hub</b><span>{s.users[s.me].emoji} {s.users[s.me].name}</span></div>
       </div>
-      <button title={t('search')} className={'sb-item' + (nav.stack.some((r) => 'search' in r) ? ' on' : '')} onClick={nav.search} style={{ marginBottom: 8 }}>
+      <button title={t('search')} className={'sb-item' + (nav.stack.some((r) => 'search' in r) ? ' on' : '')} onClick={() => { const top = nav.stack[nav.stack.length - 1]; nav.search(!top ? nav.tab : 'mod' in top ? top.mod : undefined) }} style={{ marginBottom: 8 }}>
         <span className="sb-ico" style={{ background: 'var(--fill2)' }}><Icon name="search" style={{ width: 16, height: 16 }} /></span><span>{t('search')}</span>
       </button>
       <div className="sb-list">
@@ -332,6 +333,7 @@ export default function App() {
       <UnlockBanner />
       {tour && <Tour onClose={() => setTour(false)} />}
       {guide && !tour && <Tour key={guide} guide={guide} onClose={() => setGuide(null)} />}
+      <AddHost />
       {shared && <ShareSheet shared={shared} onClose={() => setShared(null)} />}
     </>
   )

@@ -2,11 +2,12 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { other, useApp, visible } from '../store'
 import { moduleLabel, useT, type TKey } from '../i18n'
 import { useNav } from '../nav'
+import { moduleOrder } from '../defaults'
 import { Empty, Icon, Row, Screen, Section, Segmented, haptic } from '../ui'
 import { diffDays, fmtDate, fmtMoney, today } from '../lib/date'
 import { useView } from '../lib/views'
 import { ask, setBalance, type Said } from '../lib/ask'
-import { AddButton } from './AddMenu'
+import { openRecord, type RecordKind } from '../lib/adding'
 import { useVoice, MascotFace } from './Voice'
 import { catEmoji, catTitle } from '../lib/cats'
 import { balance, currencyOf } from './Budget'
@@ -16,7 +17,7 @@ setBalance((s) => balance(s, s.me))
 /** Where a note lives now: sections that are gone keep their records in «Do later». */
 const HOME: Record<NoteModule, ModuleId> = { inbox: 'inbox', home: 'inbox', archive: 'inbox', dates: 'dates', lists: 'lists', dream: 'travel' }
 
-interface Hit { id: string; module: ModuleId; title: string; sub?: string; icon?: ReactNode; trip?: string }
+interface Hit { id: string; module: ModuleId; /** Which form opens it, when it is not the section's own one; null = only the section itself. */ kind?: RecordKind | null; title: string; sub?: string; icon?: ReactNode; trip?: string }
 
 /** Every searchable record, flattened: what it's called, where it lives, and a short detail line. */
 function index(s: State): Hit[] {
@@ -28,15 +29,15 @@ function index(s: State): Hit[] {
     ...visible(s.groceries, me).map((x) => ({ id: x.id, module: 'groceries' as const, title: x.title, icon: catEmoji(s, 'grocery', x.category) })),
     ...visible(s.events, me).map((x) => ({ id: x.id, module: 'calendar' as const, title: x.title, sub: [date(x.date), x.time, x.notes].filter(Boolean).join(' · '), icon: '📅' })),
     ...visible(s.expenses, me).filter((x) => !x.settlement).map((x) => ({ id: x.id, module: 'budget' as const, title: x.title, sub: `${money(x.amount)} · ${date(x.date)}`, icon: catEmoji(s, 'budget', x.category) })),
-    ...visible(s.goals, me).map((x) => ({ id: x.id, module: 'budget' as const, title: x.title, sub: `${money(x.saved)} / ${money(x.target)}`, icon: x.emoji })),
-    ...visible(s.recurring, me).map((x) => ({ id: x.id, module: 'budget' as const, title: x.title, sub: money(x.amount), icon: '🔁' })),
+    ...visible(s.goals, me).map((x) => ({ id: x.id, module: 'budget' as const, kind: 'goal' as const, title: x.title, sub: `${money(x.saved)} / ${money(x.target)}`, icon: x.emoji })),
+    ...visible(s.recurring, me).map((x) => ({ id: x.id, module: 'budget' as const, kind: 'recurring' as const, title: x.title, sub: money(x.amount), icon: '🔁' })),
     ...visible(s.watch, me).map((x) => ({ id: x.id, module: 'watch' as const, title: x.title, sub: x.notes, icon: x.kind === 'series' ? '📺' : '🎬' })),
     ...visible(s.wishes, me).map((x) => ({ id: x.id, module: 'wishlist' as const, title: x.title, sub: [x.notes, x.site].filter(Boolean).join(' · '), icon: x.kind === 'dream' ? '✨' : '🎁' })),
     ...visible(s.music, me).map((x) => ({ id: x.id, module: 'music' as const, title: x.title, sub: [x.artist, x.note].filter(Boolean).join(' · '), icon: '🎵' })),
     ...visible(s.recipes, me).map((x) => ({ id: x.id, module: 'recipes' as const, title: x.title, sub: [...x.tags, ...x.ingredients].join(', '), icon: '🍳' })),
-    ...visible(s.notes, me).map((x) => ({ id: x.id, module: HOME[x.module] ?? 'inbox', title: x.title, sub: [x.notes, x.url, ...(x.tags ?? []), ...(x.items ?? []).map((i) => i.text)].filter(Boolean).join(' · '), icon: x.url ? '🔗' : undefined })),
+    ...visible(s.notes, me).map((x) => ({ id: x.id, module: HOME[x.module] ?? 'inbox', kind: x.module === 'dream' ? null : undefined, title: x.title, sub: [x.notes, x.url, ...(x.tags ?? []), ...(x.items ?? []).map((i) => i.text)].filter(Boolean).join(' · '), icon: x.url ? '🔗' : undefined })),
     ...visible(s.trips, me).map((x) => ({ id: x.id, module: 'travel' as const, title: x.title, sub: [x.destination, ...x.plan.map((p) => p.title), ...x.docs.map((d) => d.title)].filter(Boolean).join(' · '), icon: '✈️', trip: x.id })),
-    ...visible(s.meals, me).map((x) => ({ id: x.id, module: 'recipes' as const, title: x.title, sub: date(x.date), icon: '🍽️' })),
+    ...visible(s.meals, me).map((x) => ({ id: x.id, module: 'recipes' as const, kind: null, title: x.title, sub: date(x.date), icon: '🍽️' })),
     ...visible(s.petRecords, me).map((x) => ({ id: x.id, module: 'pet' as const, title: x.title, sub: [date(x.date), x.notes].filter(Boolean).join(' · '), icon: '🐾' })),
   ]
 }
@@ -47,7 +48,7 @@ function Highlight({ text, q }: { text: string; q: string }) {
   return <>{text.slice(0, i)}<mark className="result-hl">{text.slice(i, i + q.length)}</mark>{text.slice(i + q.length)}</>
 }
 
-export default function Search() {
+export default function Search({ from }: { from?: string }) {
   const s = useApp()
   const t = useT()
   const nav = useNav()
@@ -57,13 +58,18 @@ export default function Search() {
   const all = useMemo(() => index(s), [s])
   const needle = q.trim().toLowerCase()
   const hits = needle ? all.filter((h) => `${h.title} ${h.sub ?? ''}`.toLowerCase().includes(needle)) : []
-  // Group by section, biggest groups first.
+  // The section the search was opened from comes first, then the biggest groups.
   const groups = [...new Set(hits.map((h) => h.module))]
     .map((m) => ({ m, items: hits.filter((h) => h.module === m) }))
-    .sort((a, b) => b.items.length - a.items.length)
+    .sort((a, b) => Number(b.m === from) - Number(a.m === from) || b.items.length - a.items.length)
+  const [all12, setAll12] = useState<string[]>([])
+  // Sections and settings themselves can be looked up by name too.
+  const places = needle ? moduleOrder(s).filter((m) => (!s.modules[m]?.hidden || s.prefs.tabs.includes(m)) && (m !== 'cycle' || s.me === 'j') && moduleLabel(s, m).title.toLowerCase().includes(needle)) : []
+  /** A found record opens right here, over the search; a trip and a section open as a screen with a way back. */
+  const show = (h: Hit) => { haptic('select'); if (h.trip) nav.push({ trip: h.trip }); else if (h.kind === null) nav.push({ mod: h.module }); else openRecord(h.kind ?? h.module, h.id) }
 
   return (
-    <Screen title={t('search')} back accent="more" searchable={false} right={<AddButton />}
+    <Screen title={t('search')} back accent="more" tools="add"
       head={<>
       <Segmented value={view} onChange={setView} options={[{ value: 'find', label: `🔎 ${t('ask.find')}` }, { value: 'ask', label: `💬 ${t('ask.ask')}` }]} />
       {view === 'find' && <div className="quick lg">
@@ -73,18 +79,20 @@ export default function Search() {
       </div>}</>}>
       {view === 'ask' && <Chat first={first} />}
       {view === 'find' && !needle && <Empty emoji="🔎" text={t('searchHint')} />}
-      {view === 'find' && needle && hits.length === 0 && <><Empty emoji="🤷" text={t('noResults')} />
+      {view === 'find' && needle && hits.length === 0 && places.length === 0 && <><Empty emoji="🤷" text={t('noResults')} />
         <div className="wide-btn"><button onClick={() => { haptic('select'); setFirst(q.trim()); setView('ask') }}>💬 {t('ask.askThis', { q: q.trim() })}</button></div></>}
+      {view === 'find' && places.length > 0 && <Section>{places.map((m) => <Row key={m} icon={moduleLabel(s, m).emoji} title={<Highlight text={moduleLabel(s, m).title} q={needle} />} sub={t('find.section')} chevron onClick={() => nav.push({ mod: m })} />)}</Section>}
       {view === 'find' && groups.map(({ m, items }) => {
         const l = moduleLabel(s, m)
         return (
-          <Section key={m} big header={`${l.emoji} ${l.title} · ${items.length}`}>
-            {items.slice(0, 12).map((h) => (
+          <Section key={m} big header={`${l.emoji} ${l.title} · ${items.length}`} action={<button onClick={() => nav.push({ mod: m })}>{t('open')} ›</button>}>
+            {(all12.includes(m) ? items : items.slice(0, 12)).map((h) => (
               <Row key={h.id} icon={h.icon ?? l.emoji} chevron
                 title={<Highlight text={h.title} q={needle} />}
                 sub={h.sub ? <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}><Highlight text={h.sub} q={needle} /></span> : undefined}
-                onClick={() => (h.trip ? nav.push({ trip: h.trip }) : nav.open(m))} />
+                onClick={() => show(h)} />
             ))}
+            {items.length > 12 && !all12.includes(m) && <button className="row tap accent" onClick={() => setAll12([...all12, m])}>{t('find.all', { n: items.length })}</button>}
           </Section>
         )
       })}

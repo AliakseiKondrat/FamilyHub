@@ -2,9 +2,8 @@ import { useState } from 'react'
 import { safeUrl } from '../lib/link'
 import { base, getState, update, useApp, visible } from '../store'
 import { moduleLabel, useT } from '../i18n'
-import { useAdd } from '../nav'
 import {
-  Empty, GlassButton, Marks, QuickAdd, Row, Screen, Section, Segmented, Sheet, Swipe, TextRow, VisibilityFields, toast, Em, EmojiField,
+  Empty, Marks, QuickAdd, Row, Screen, Section, Segmented, Sheet, Swipe, TextRow, VisibilityFields, toast, Em, EmojiField,
 } from '../ui'
 import { recordEmoji } from '../lib/emoji'
 import { diffDays, fmtDate, today } from '../lib/date'
@@ -49,8 +48,6 @@ export default function Later({ back }: { back?: boolean }) {
   const [view, setView] = useView('later', ['list', 'sort'])
   const list = laterNotes(s)
   const d = today()
-  const blank = (): Note => ({ ...base(s.me), module: 'inbox', title: '' })
-  useAdd('inbox', () => setEdit(blank()))
   useAutoCovers(list, (id, p) => update((st) => { const x = st.notes.find((k) => k.id === id); if (x) Object.assign(x, fromPreview(x, p)) }))
 
   const age = (n: Note) => { const k = diffDays(d, n.createdAt.slice(0, 10)); return k <= 0 ? t('today') : k === 1 ? t('yesterday') : t('daysAgo', { n: k }) }
@@ -70,7 +67,6 @@ export default function Later({ back }: { back?: boolean }) {
   })
   return (
     <Screen title={moduleLabel(s, 'inbox').title} back={back} accent="inbox" subtitle={list.length ? t('later.n', { n: list.length }) : undefined}
-      right={<GlassButton icon="plus" label={t('add')} onClick={() => setEdit(blank())} />}
       head={<>
         <Segmented value={view} onChange={setView} options={[{ value: 'list', label: `📋 ${t('later.list')}` }, { value: 'sort', label: `🧹 ${t('later.sort')}` }]} />
         {view === 'list' && <div style={{ marginTop: 12 }}><QuickAdd placeholder={t('later.placeholder')} onAdd={add} /></div>}
@@ -99,7 +95,7 @@ export default function Later({ back }: { back?: boolean }) {
   )
 }
 
-function LaterEditor({ note, onClose }: { note: Note; onClose: () => void }) {
+export function LaterEditor({ note, onClose }: { note: Note; onClose: () => void }) {
   const s = useApp()
   const t = useT()
   const [v, setV] = useState(note)

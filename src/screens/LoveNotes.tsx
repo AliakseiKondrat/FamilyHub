@@ -42,12 +42,12 @@ function randomMoment() {
 const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 
 /* ---------- writing ---------- */
-export function NoteComposer({ onClose, photo }: { onClose: () => void; /** A photo of ours to go with the words. */ photo?: string }) {
+export function NoteComposer({ onClose, photo, start }: { onClose: () => void; /** Words already written on the + sheet. */ start?: string; /** A photo of ours to go with the words. */ photo?: string }) {
   const s = useApp()
   const t = useT()
   const nav = useNav()
   const partner = s.users[other(s.me)].name
-  const [text, setText] = useState(photo ? t('ph.text') : '')
+  const [text, setText] = useState(photo ? t('ph.text') : start ?? '')
   const [card, setCard] = useState(activeCard(s))
   const [mode, setMode] = useState<LoveNote['mode']>(photo ? 'now' : 'random')
   const [at, setAt] = useState(() => localInput(new Date(Date.now() + 3 * 3600000)))

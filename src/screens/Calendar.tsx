@@ -7,7 +7,7 @@ import {
 import { addDays, fmtDate, fromISO, LOCALES, occursOn, toISO, today, weekdayNames } from '../lib/date'
 import { periodDays } from '../lib/cycle'
 import { PET_EMOJI } from '../lib/categories'
-import { useAdd, useNav } from '../nav'
+import { useNav } from '../nav'
 import { bothFree, useView } from '../lib/views'
 import type { CalEvent, State, Task, Who } from '../types'
 import { newTask, Prio, TaskEditor, TaskRow, toggleTask } from './Tasks'
@@ -43,7 +43,6 @@ export default function Calendar({ back }: { back?: boolean }) {
   const [view, setView] = useView('calendar', ['month', 'week'])
   const dayRef = useRef<HTMLDivElement>(null)
   const period = periodDays(s)
-  useAdd('calendar', () => setEditEvent(newEvent(s.me, sel)))
 
   // Monday-first grid covering the whole month.
   const first = fromISO(month + '-01')
@@ -74,10 +73,7 @@ export default function Calendar({ back }: { back?: boolean }) {
   const { title } = moduleLabel(s, 'calendar')
   return (
     <Screen title={title} back={back} accent="calendar"
-      right={<>
-        <GlassButton label={t('today')} onClick={goToday} />
-        <GlassButton icon="plus" label={t('newEvent')} onClick={() => setEditEvent(newEvent(s.me, sel))} />
-      </>}
+      right={<GlassButton label={t('today')} onClick={goToday} />} add={{ seed: { date: sel } }}
       head={<Segmented value={view} onChange={setView} options={[{ value: 'month', label: `🗓️ ${t('cal.month')}` }, { value: 'week', label: `📃 ${t('cal.week')}` }]} />}>
       {view === 'week' && <WeekList day={sel} onDay={setSel} open={(day) => { setView('month'); setMonth(day.slice(0, 7)); setSel(day) }} onEvent={setEditEvent} onTask={setEditTask} />}
       {view === 'month' && <div className="cal">

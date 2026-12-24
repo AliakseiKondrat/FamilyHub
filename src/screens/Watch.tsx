@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
 import { safeUrl } from '../lib/link'
-import { base, other, update, useApp, visible } from '../store'
+import { other, update, useApp, visible } from '../store'
 import { moduleLabel, useT } from '../i18n'
-import { Empty, GlassButton, Marks, Row, Screen, Section, Segmented, Sheet, Stars, TextRow, VisibilityFields, haptic } from '../ui'
-import { useAdd } from '../nav'
+import { Empty, Marks, Row, Screen, Section, Segmented, Sheet, Stars, TextRow, VisibilityFields, haptic } from '../ui'
 import type { UserId, WatchItem, WatchLink, WatchStatus } from '../types'
 import { CoverBox, CoverPicker } from '../cover'
 
@@ -93,7 +92,6 @@ export default function Watch({ back }: { back?: boolean }) {
   const all = visible(s.watch, s.me)
   const list = all.filter((w) => w.status === tab)
   const chooser = chooserOf(all)
-  const blank = (status: WatchStatus): WatchItem => ({ ...base(s.me), title: '', kind: 'movie', status, links: [] })
 
   // Fetch posters for titles that have never been looked up.
   useEffect(() => {
@@ -103,7 +101,6 @@ export default function Watch({ back }: { back?: boolean }) {
     })
   }, [all.length]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  useAdd('watch', () => setEdit(blank('want')))
 
   const random = () => {
     const pool = all.filter((w) => w.status === 'want')
@@ -112,7 +109,7 @@ export default function Watch({ back }: { back?: boolean }) {
 
   return (
     <Screen title={moduleLabel(s, 'watch').title} back={back} accent="watch"
-      right={<GlassButton icon="plus" label={t('add')} onClick={() => setEdit(blank(tab))} />}
+      add={{ seed: { status: tab } }}
       actions={[{ icon: '🎲', label: t('whatToWatch'), onClick: random }]}
       head={<Segmented value={tab} onChange={setTab} options={(['want', 'watching', 'done'] as WatchStatus[]).map((x) => ({ value: x, label: `${t(`ws.${x}`)} · ${all.filter((w) => w.status === x).length}` }))} />}>
       {tab === 'want' && all.length > 0 && (
@@ -156,7 +153,7 @@ export default function Watch({ back }: { back?: boolean }) {
   )
 }
 
-function WatchEditor({ item, onClose }: { item: WatchItem; onClose: () => void }) {
+export function WatchEditor({ item, onClose }: { item: WatchItem; onClose: () => void }) {
   const s = useApp()
   const t = useT()
   const [v, setV] = useState<WatchItem>({ ...item, links: item.links ?? (item.url ? [detectService(item.url)] : []) })

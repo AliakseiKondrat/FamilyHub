@@ -404,9 +404,6 @@ a { color: var(--blue); text-decoration: none; }
 .sc-who { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, 0.25); font-size: 13px; flex: none; }
 .sc-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sc-ago { font-size: 12px; opacity: 0.7; font-weight: 500; flex: none; }
-.search-hide { display: none !important; }
-.searching .cat-card .cat-body { grid-template-rows: 1fr; }
-.screen-search { animation: toast-in calc(0.35s * var(--pace)) var(--spring); }
 .result-hl { background: color-mix(in srgb, var(--yellow) 45%, transparent); border-radius: 4px; padding: 0 1px; }
 .embed { margin: 0 14px 16px; border-radius: 18px; overflow: hidden; background: var(--fill); }
 .embed iframe { display: block; width: 100%; border: 0; }
@@ -547,8 +544,6 @@ a { color: var(--blue); text-decoration: none; }
 [data-glass='off'] .navbar .lg, [data-glass='off'] .head .lg, [data-glass='off'] .action .lg, [data-glass='off'] .on-accent { background: rgba(255, 255, 255, 0.22); }
 [data-glass='strong'] .lg { -webkit-backdrop-filter: blur(34px) saturate(220%); backdrop-filter: blur(34px) saturate(220%); }
 [data-glass='strong'] .lg::after { opacity: 0.9; }
-[data-glass='strong'] .tabbar.lg { background: linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.25)); }
-[data-theme='dark'][data-glass='strong'] .tabbar.lg { background: linear-gradient(180deg, rgba(70, 70, 76, 0.45), rgba(30, 30, 34, 0.35)); }
 [data-header='solid'] .aura { background: var(--a1); }
 [data-header='mesh'] .aura {
   background:
@@ -738,7 +733,6 @@ a { color: var(--blue); text-decoration: none; }
 .mascot-view { position: relative; border: 0; background: none; padding: 0; cursor: pointer; width: calc(var(--mascot) * 1.25); height: calc(var(--mascot) * 1.15);
   display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
 .mascot-emoji { font-size: var(--mascot); line-height: 1; display: block; }
-.mascot-badge { position: absolute; right: 2%; bottom: 4%; font-size: calc(var(--mascot) * 0.3); }
 .mascot-happy .mascot-emoji { animation: mascot-bounce 2.4s ease-in-out infinite; }
 .mascot-waiting .mascot-emoji { animation: mascot-sway 3.2s ease-in-out infinite; }
 .mascot-missing .mascot-emoji { filter: saturate(0.5); transform: rotate(-6deg); }
@@ -1777,3 +1771,31 @@ textarea.cap, .title .cap, .large-title .cap { display: inline-block; }
   .sorter-btns { gap: 8px; }
   .mini-cal span { width: 34px; height: 34px; }
 }
+
+/* The + over any screen, and the basket of the shopping list. */
+.key-primer { position: fixed; top: 0; left: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; font-size: 16px; pointer-events: none; }
+.add-field { background: var(--cell); color: var(--label); box-shadow: inset 0 0 0 1.5px var(--sep); }
+.add-field:focus-within { box-shadow: inset 0 0 0 2px var(--blue); }
+.add-field::before, .add-field::after { display: none; }
+.add-field > span { font-size: 22px; line-height: 1; }
+.add-field input::placeholder { color: var(--label2); }
+.add-field .plus { background: var(--blue); color: #fff; }
+.add-when { margin: 10px 30px 0; font-size: 15px; font-weight: 600; color: var(--label2); }
+.add-kinds .chip { min-height: 40px; }
+.sheet .wide-btn.add-go { margin-top: 2px; }
+.shop-top { width: calc(100% - 28px); margin: 4px 14px 16px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; border: 0; border-radius: min(var(--radius), 22px); background: var(--cell); color: var(--label); box-shadow: var(--card-shadow); text-align: left; }
+.shop-top:active { background: var(--fill); }
+.shop-basket { font-size: 30px; line-height: 1; flex: none; }
+.shop-count { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.shop-count small { font-size: 13.5px; color: var(--label2); }
+.shop-count .progress { margin-top: 5px; }
+.shop-top > svg { width: 18px; height: 18px; flex: none; color: var(--label3); }
+.basket-left { text-align: center; margin: -8px 14px 14px; }
+
+/* What floats over the lists has text of its own: it must cover the words under it, not mix with them. */
+:is(.tabbar, .toast, .unlock-banner, .mini-player, .tryon-bar).lg { background: color-mix(in srgb, var(--cell) 97%, transparent); }
+[data-glass='strong'] :is(.tabbar, .toast, .unlock-banner, .mini-player, .tryon-bar).lg { background: color-mix(in srgb, var(--cell) 93%, transparent); }
+/* A long sum or a long word on a narrow phone shrinks instead of running off the edge. */
+[data-layout='phone'] .hero-big.money { font-size: clamp(28px, 11.5vw, 50px); }
+[data-layout='phone'] .action span:last-child { font-size: clamp(10px, 3.1vw, 12px); }
+[data-layout='phone'] .stat b { font-size: clamp(12px, 4.1vw, 17px); letter-spacing: -0.5px; }

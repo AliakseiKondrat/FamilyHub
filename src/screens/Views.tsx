@@ -1,8 +1,9 @@
-import { useEffect, type CSSProperties } from 'react'
-import { useApp } from '../store'
+import { useEffect, useState, type CSSProperties } from 'react'
+import { getState, update, useApp } from '../store'
 import { useT } from '../i18n'
-import { Check, Em, Empty, Marks, Swipe, celebrate, haptic } from '../ui'
+import { Check, Em, Empty, Icon, Marks, Section, Sheet, Swipe, celebrate, haptic, offerUndo, toast } from '../ui'
 import { catEmoji, catTitle } from '../lib/cats'
+import { today } from '../lib/date'
 import { termOf } from '../lib/terms'
 import type { LineItem } from '../lib/views'
 import type { Grocery } from '../types'
@@ -24,15 +25,22 @@ export function ShopView({ todo, bought, catOf, toggle, remove, onEdit }: GroPro
     document.addEventListener('visibilitychange', ask)
     return () => { gone = true; document.removeEventListener('visibilitychange', ask); lock?.release().catch(() => {}) }
   }, [])
-  const all = todo.length + bought.length
+  const [basket, setBasket] = useState(false)
+  // The basket is today's shopping; what was bought before waits in it separately and does not count.
+  const now = bought.filter(boughtToday), all = todo.length + now.length
   const cats = s.groceryCats.filter((c) => !c.hidden)
-  if (!all) return <Empty emoji="🛒" text={t('empty')} />
+  if (!all && !bought.length) return <Empty emoji="🛒" text={t('empty')} />
   return (
     <>
-      <div className="shop-top" role="status">
-        <b>{todo.length ? t('vw.shop.left', { n: bought.length, all }) : t('vw.shop.done')}</b>
-        <span className="progress"><i style={{ width: `${(bought.length / all) * 100}%`, '--c': 'var(--green)' } as CSSProperties} /></span>
-      </div>
+      <button className="shop-top" onClick={() => { haptic('select'); setBasket(true) }} aria-label={`${t('vw.shop.basket')}: ${now.length}. ${t('vw.shop.look')}`}>
+        <span className="shop-basket" aria-hidden>🧺</span>
+        <span className="shop-count">
+          <b>{todo.length || !now.length ? t('vw.shop.left', { n: now.length, all }) : t('vw.shop.done')}</b>
+          <small>{t('vw.shop.look')}</small>
+          <span className="progress"><i style={{ width: `${all ? (now.length / all) * 100 : 0}%`, '--c': 'var(--green)' } as CSSProperties} /></span>
+        </span>
+        <Icon name="fwd" />
+      </button>
       {cats.map((c) => {
         const items = todo.filter((g) => catOf(g) === c.id)
         return items.length > 0 && (
@@ -42,13 +50,50 @@ export function ShopView({ todo, bought, catOf, toggle, remove, onEdit }: GroPro
           </div>
         )
       })}
-      {bought.length > 0 && !s.prefs.groceryHideBought && (
+      {now.length > 0 && !s.prefs.groceryHideBought && (
         <div className="section shop-cat">
           <div className="shop-label">🧺 {t('vw.shop.basket')}</div>
-          <div className="list">{bought.map((g) => <Swipe key={g.id} onDelete={() => remove(g.id)}><ShopRow g={g} toggle={toggle} onEdit={onEdit} /></Swipe>)}</div>
+          <div className="list">{now.map((g) => <Swipe key={g.id} onDelete={() => remove(g.id)}><ShopRow g={g} toggle={toggle} onEdit={onEdit} /></Swipe>)}</div>
         </div>
       )}
+      {basket && <BasketSheet todo={todo} bought={bought} toggle={toggle} remove={remove} onEdit={onEdit} onClose={() => setBasket(false)} />}
     </>
+  )
+}
+const boughtToday = (g: Grocery) => g.doneAt === today()
+
+/** What is already in the basket: look, take something out, or empty it after the shop. */
+function BasketSheet({ todo, bought, toggle, remove, onEdit, onClose }: Omit<GroProps, 'catOf'> & { onClose: () => void }) {
+  const s = useApp()
+  const t = useT()
+  const now = bought.filter(boughtToday), before = bought.filter((g) => !boughtToday(g))
+  const rows = (list: Grocery[]) => list.map((g) => <Swipe key={g.id} onDelete={() => remove(g.id)}><ShopRow g={g} toggle={toggle} onEdit={onEdit} /></Swipe>)
+  const clear = () => {
+    const prev = getState(), ids = new Set(bought.map((g) => g.id))
+    haptic('delete')
+    update((st) => { st.groceries = st.groceries.filter((g) => !ids.has(g.id)) })
+    offerUndo(prev)
+  }
+  const back = () => {
+    const ids = now.map((g) => [g.id, g.doneAt] as const)
+    haptic('select')
+    update((st) => { for (const g of st.groceries) if (ids.some(([id]) => id === g.id)) { g.done = false; g.doneAt = undefined } })
+    toast(t('vw.shop.backDone'), { label: t('undo'), onClick: () => update((st) => { for (const [id, at] of ids) { const g = st.groceries.find((x) => x.id === id); if (g) { g.done = true; g.doneAt = at } } }) }, 4500)
+  }
+  return (
+    <Sheet title={`🧺 ${t('vw.shop.basket')} · ${now.length}`} onClose={onClose}>
+      {!bought.length && <Empty emoji="🧺" text={t('vw.shop.none')} />}
+      {now.length > 0 && <Section header={t('vw.shop.now')} footer={t('vw.shop.takeOut')}>{rows(now)}</Section>}
+      {before.length > 0 && <Section header={`${t('vw.shop.before')} · ${before.length}`} footer={now.length ? undefined : t('vw.shop.takeOut')}>{rows(before)}</Section>}
+      {todo.length > 0 && now.length > 0 && <div className="section-footer basket-left">{t('vw.shop.still', { n: todo.length })}</div>}
+      {bought.length > 0 && (
+        <Section>
+          {now.length > 1 && <button className="row tap accent" onClick={back}>↩︎ {t('vw.shop.back')}</button>}
+          <button className="row tap" onClick={() => { haptic('select'); update((st) => { st.prefs.groceryHideBought = !st.prefs.groceryHideBought }) }}>{s.prefs.groceryHideBought ? `👁️ ${t('vw.shop.showBelow')}` : `🙈 ${t('vw.shop.hideBelow')}`}</button>
+          <button className="row tap destructive" onClick={clear}>🧹 {t('clearBought')}</button>
+        </Section>
+      )}
+    </Sheet>
   )
 }
 function ShopRow({ g, toggle, onEdit }: { g: Grocery; toggle: (id: string) => void; onEdit: (g: Grocery) => void }) {

@@ -137,7 +137,7 @@ export function FaqPage() {
   const match = (n: number) => !needle || `${t(`faq.q${n}` as TKey)} ${t(`faq.a${n}` as TKey)}`.toLowerCase().includes(needle)
   const groups = FAQ.filter((c) => needle || cat === 'all' || c.id === cat).map((c) => ({ ...c, qs: c.qs.filter(match) })).filter((c) => c.qs.length)
   return (
-    <Screen title={t('faq.title')} back accent="settings" searchable={false}
+    <Screen title={t('faq.title')} back accent="settings"
       head={<>
         <div className="quick lg">
           <span style={{ position: 'relative', zIndex: 2 }}><Icon name="search" style={{ width: 18, height: 18 }} /></span>

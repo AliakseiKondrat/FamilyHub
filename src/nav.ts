@@ -1,4 +1,4 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useSyncExternalStore } from 'react'
 import type { ModuleId } from './types'
 import { getState } from './store'
 import { liveModule } from './defaults'
@@ -10,7 +10,7 @@ export type SettingsPage = 'root' | 'design' | 'tabs' | 'today' | 'sections' | '
   | 'notifications' | 'siri' | 'widget' | 'google' | 'statuses' | 'shortcuts' | 'game' | 'collection' | 'dev' | 'faq' | 'progress' | 'leaders' | 'guides'
   | 'g:look' | 'g:screens' | 'g:game' | 'g:lists' | 'g:connect' | 'g:couple' | 'g:help'
 /** A pushed screen: a section, a trip detail, or a settings page. */
-export type Route = { mod: ModuleId } | { trip: string; /** 'all' = every day as a tile, a date = that day in detail. */ day?: string } | { settings: SettingsPage } | { search: true }
+export type Route = { mod: ModuleId } | { trip: string; /** 'all' = every day as a tile, a date = that day in detail. */ day?: string } | { settings: SettingsPage } | { search: true; /** The section it was opened from. */ from?: string }
 
 interface NavState { tab: Tab; stack: Route[] }
 const startTab = (): Tab => {
@@ -27,6 +27,8 @@ function set(next: NavState, push = false) {
   nav = next
   // Keep browser history in step so the system back gesture works too.
   if (push) history.pushState({ depth: nav.stack.length }, '')
+  // A switch of tab leaves the opened screens behind: this entry is the bottom now, or the next «back» would do nothing.
+  else if ((history.state?.depth ?? 0) !== nav.stack.length) history.replaceState({ ...(history.state ?? {}), depth: nav.stack.length }, '')
   emit()
 }
 
@@ -50,32 +52,17 @@ const actions = {
     if (wide || getState().prefs.tabs.includes(mod)) set({ tab: mod, stack: [] })
     else set({ ...nav, stack: [...nav.stack, { mod }] }, true)
   },
-  /** Open a section with its «new» form already up (the + menu of Today, More and Us). */
-  add: (mod: ModuleId) => {
-    wanted = mod
-    // A section that has nothing to add must not surprise with a form much later.
-    setTimeout(() => { if (wanted === mod) wanted = undefined }, 2500)
-    actions.open(mod)
+  /** Search over whatever is open; what belongs to that screen comes first. */
+  search: (from?: string) => {
+    const top = nav.stack[nav.stack.length - 1]
+    if (!top || !('search' in top)) set({ ...nav, stack: [...nav.stack, { search: true, from }] }, true)
   },
-  search: () => set({ ...nav, stack: [...nav.stack, { search: true }] }, true),
   settings: (page: SettingsPage = 'root') => set({ ...nav, stack: [...nav.stack, { settings: page }] }, true),
 }
 
 /** The same actions outside React (the screen-checking robot and tests use them). */
 export const navigate = actions
 
-let wanted: ModuleId | undefined
-/** For a section: open the «new» form when it was asked for from the common + menu, also if the section is already on screen. */
-export function useAdd(mod: ModuleId, form: () => void) {
-  const f = useRef(form)
-  f.current = form
-  useEffect(() => {
-    const look = () => { if (wanted === mod) { wanted = undefined; f.current() } }
-    look()
-    listeners.add(look)
-    return () => { listeners.delete(look) }
-  }, [mod])
-}
 
 /** After an edge-swipe the screen is already off-screen, so the pop must not animate again. */
 let skipLeave = false

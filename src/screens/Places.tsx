@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { safeUrl } from '../lib/link'
 import { base, other, update, useApp, visible } from '../store'
 import { moduleLabel, useT, type TKey } from '../i18n'
-import { useAdd, useNav } from '../nav'
+import { useNav } from '../nav'
 import { useView } from '../lib/views'
 import { planEvening, plus, startAt, type Step, type Wish3 } from '../lib/evening'
 import { Album, MemoryCard, useUpload } from './Photos'
-import { DateRow, Empty, GlassButton, Marks, Row, Screen, Section, Segmented, Sheet, Stars, Swipe, TextRow, ToggleRow, VisibilityFields, haptic, toast, Em, EmojiField } from '../ui'
+import { DateRow, Empty, Marks, Row, Screen, Section, Segmented, Sheet, Stars, Swipe, TextRow, ToggleRow, VisibilityFields, haptic, toast, Em, EmojiField } from '../ui'
 import { fmtDate, today } from '../lib/date'
 import { award } from '../lib/game'
 import { CoverPicker, Thumb, fromPreview, hostOf, relink, useAutoCovers } from '../cover'
@@ -50,7 +50,6 @@ export default function Places({ back }: { back?: boolean }) {
   const [album, setAlbum] = useState('all')
   const up = useUpload(album)
   const albumRef = useRef<HTMLDivElement>(null)
-  useAdd('dates', () => setEdit({ ...base(s.me), module: 'dates', title: '' }))
   const all = visible(s.notes, s.me).filter((n) => n.module === 'dates')
   useAutoCovers(all, (id, p) => update((st) => { const x = st.notes.find((k) => k.id === id); if (x) Object.assign(x, fromPreview(x, p)) }))
   const tags = [...new Set(all.flatMap((n) => n.tags ?? []))].sort()
@@ -82,7 +81,7 @@ export default function Places({ back }: { back?: boolean }) {
 
   return (
     <Screen title={moduleLabel(s, 'dates').title} back={back} accent="dates" subtitle={up.busy ? `${t('uploading')} (${up.busy})` : undefined}
-      right={<GlassButton icon="plus" label={view === 'photos' ? t('addPhotos') : t('add')} onClick={() => (view === 'photos' ? up.pick() : setEdit({ ...base(s.me), module: 'dates', title: '' }))} />}
+      add={view === 'photos' ? { extra: { emoji: '📸', label: t('addPhotos'), run: up.pick } } : undefined}
       head={<>
         <Segmented value={view} onChange={setView} options={[
           { value: 'ideas', label: `💡 ${t('ideas')}` }, { value: 'tonight', label: `🌙 ${t('dp.tab')}` }, { value: 'photos', label: `📸 ${t('ph.tab')}` },
@@ -163,7 +162,7 @@ function Tonight({ places, onPlace }: { places: Note[]; onPlace: (n: Note) => vo
 }
 
 /* ---------- one place ---------- */
-function PlaceEditor({ place, onClose }: { place: Note; onClose: () => void }) {
+export function PlaceEditor({ place, onClose }: { place: Note; onClose: () => void }) {
   const s = useApp()
   const t = useT()
   const [v, setV] = useState(place)

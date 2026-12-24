@@ -2,7 +2,7 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import { safeUrl } from '../lib/link'
 import { base, uid, update, useApp, visible } from '../store'
 import { moduleLabel, useT, type TKey } from '../i18n'
-import { useAdd, useNav } from '../nav'
+import { useNav } from '../nav'
 import { countryName, countryOf, flagOf } from '../lib/countries'
 import {
   Check, DateRow, Empty, GlassButton, Marks, QuickAdd, Row, Screen, Section, Segmented, Sheet, Swipe, TextRow, ToggleRow, VisibilityFields, haptic, Em, EmojiField, undoToast,
@@ -36,7 +36,6 @@ export default function Travel({ back }: { back?: boolean }) {
   )
 
   const blank = (title = ''): Trip => ({ ...base(s.me), title, destination: '', start: addDays(d, 30), end: addDays(d, 35), plan: [], packing: [], docs: [] })
-  useAdd('travel', () => setEdit(blank()))
   const [dream, setDream] = useState<Note | null>(null)
   const [land, setLand] = useState<string | null>(null)
   const dreams = visible(s.notes, s.me).filter((n) => n.module === 'dream')
@@ -47,8 +46,7 @@ export default function Travel({ back }: { back?: boolean }) {
   const unknown = trips.filter((x) => !countryOf(x.destination, x.title))
 
   return (
-    <Screen title={moduleLabel(s, 'travel').title} back={back} accent="travel"
-      right={<GlassButton icon="plus" label={t('newTrip')} onClick={() => setEdit(blank())} />}>
+    <Screen title={moduleLabel(s, 'travel').title} back={back} accent="travel">
       {trips.length === 0 && dreams.length === 0 && <Empty emoji="🧳" text={t('tr.empty')} />}
       {upcoming[0] && <Countdown trip={upcoming[0]} />}
       {upcoming.length > 1 && <Section big header={t('upcomingTrips')}>{upcoming.slice(1).map(row)}</Section>}
@@ -139,7 +137,7 @@ function DreamSheet({ note, onClose, onPlan }: { note: Note; onClose: () => void
   )
 }
 
-function TripEditor({ trip, onClose }: { trip: Trip; onClose: () => void }) {
+export function TripEditor({ trip, onClose }: { trip: Trip; onClose: () => void }) {
   const s = useApp()
   const t = useT()
   const [v, setV] = useState(trip)
@@ -206,8 +204,7 @@ export function TripDetail({ id }: { id: string }) {
   const dayNo = diffDays(day, trip.start) + 1, total = diffDays(trip.end, trip.start) + 1
 
   return (
-    <Screen title={trip.title} back accent="travel" right={<><GlassButton label={t('edit')} onClick={() => setEdit(true)} />
-      {tab === 'plan' && <GlassButton icon="plus" label={t('add')} onClick={() => setItem({ id: uid(), date: day, title: '' })} />}</>}
+    <Screen title={trip.title} back accent="travel" right={<GlassButton label={t('edit')} onClick={() => setEdit(true)} />} add={{ kind: 'step', seed: { trip: id, date: day } }}
       subtitle={`${trip.destination ? trip.destination + ' · ' : ''}${fmtDate(trip.start, s.lang, { day: 'numeric', month: 'long' })} – ${fmtDate(trip.end, s.lang, { day: 'numeric', month: 'long' })}`}
       head={<Segmented value={tab} onChange={setTab} options={[
         { value: 'plan', label: `🗓️ ${live ? t('today') : t('plan')}` },
@@ -305,7 +302,7 @@ export function TripDays({ id, day }: { id: string; day: string }) {
     // Things planned for days the trip no longer has must not disappear with them.
     const lost = trip.plan.filter((p) => p.date < trip.start || p.date > trip.end)
     return (
-      <Screen title={t('tr.allDays')} back accent="travel" subtitle={trip.title} right={<GlassButton icon="plus" label={t('add')} onClick={() => setItem({ id: uid(), date: d >= trip.start && d <= trip.end ? d : trip.start, title: '' })} />}>
+      <Screen title={t('tr.allDays')} back accent="travel" subtitle={trip.title} add={{ kind: 'step', seed: { trip: id, date: d >= trip.start && d <= trip.end ? d : trip.start } }}>
         <div className="tdays">
           {days.map((x, i) => {
             const items = planOf(trip, x)
@@ -327,7 +324,7 @@ export function TripDays({ id, day }: { id: string; day: string }) {
   const items = planOf(trip, cur), i = days.indexOf(cur)
   return (
     <Screen title={<span className="cap">{fmtDate(cur, s.lang, { weekday: 'long', day: 'numeric', month: 'long' })}</span>} back accent="travel" subtitle={`${trip.title}${i >= 0 ? ` · ${t('tr.dayN', { n: i + 1, all: days.length })}` : ''}`}
-      right={<GlassButton icon="plus" label={t('add')} onClick={() => setItem({ id: uid(), date: cur, title: '' })} />}
+      add={{ kind: 'step', seed: { trip: id, date: cur } }}
       head={<div className="chips day-chips">{days.map((x) => <button key={x} className={'chip' + (x === cur ? ' on' : '')} aria-pressed={x === cur} aria-label={fmtDate(x, s.lang, { weekday: 'long', day: 'numeric', month: 'long' })}
         ref={x === cur ? (el) => el?.scrollIntoView({ block: 'nearest', inline: 'center' }) : undefined} onClick={() => { haptic('select'); setCur(x) }}>{fromISO(x).getDate()}</button>)}</div>}>
       {items.length > 0
@@ -388,7 +385,7 @@ function DocSheet({ doc, onClose, onSave }: { doc: DocLink; onClose: () => void;
 }
 
 /** One step of a day: what, when, where, which ticket. */
-function PlanSheet({ trip, item, onClose }: { trip: Trip; item: PlanItem; onClose: () => void }) {
+export function PlanSheet({ trip, item, onClose }: { trip: Trip; item: PlanItem; onClose: () => void }) {
   const s = useApp()
   const t = useT()
   const [v, setV] = useState(item)

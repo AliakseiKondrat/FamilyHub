@@ -1,9 +1,8 @@
 import { useRef, useState, type CSSProperties } from 'react'
 import { base, getState, other, update, useApp, visible } from '../store'
-import { useAdd } from '../nav'
 import { moduleLabel, translate, useT, type TKey } from '../i18n'
 import {
-  Avatar, Check, DateRow, Empty, GlassButton, Icon, Marks, QuickAdd, RepeatRow, Row, Screen, Section, Segmented, SelectRow, Sheet, Swipe, TextRow, VisibilityFields, WhoPicker, Em, EmojiField, haptic, toast,
+  Avatar, Check, DateRow, Empty, Icon, Marks, QuickAdd, RepeatRow, Row, Screen, Section, Segmented, SelectRow, Sheet, Swipe, TextRow, VisibilityFields, WhoPicker, Em, EmojiField, haptic, toast,
 } from '../ui'
 import { addDays, diffDays, fmtDate, fromISO, nextDue, parseQuick, today, weekdayNames } from '../lib/date'
 import { useView } from '../lib/views'
@@ -81,7 +80,6 @@ export default function Tasks({ back }: { back?: boolean }) {
   const setShowDone = (v: boolean) => update((st) => { st.prefs.showCompletedTasks = v })
   const [edit, setEdit] = useState<Task | null>(null)
   const [offer, setOffer] = useState(false)
-  useAdd('tasks', () => setEdit(newTask(s.me)))
 
   const all = visible(s.tasks, s.me)
   const open = all.filter((k) => !k.done)
@@ -96,7 +94,6 @@ export default function Tasks({ back }: { back?: boolean }) {
   const { title } = moduleLabel(s, 'tasks')
   return (
     <Screen title={title} back={back} accent="tasks" subtitle={open.length ? t('tk.forTwo', { n: open.length }) : undefined}
-      right={<GlassButton icon="plus" label={t('add')} onClick={() => setEdit(newTask(s.me))} />}
       head={<>
         <Segmented value={view} onChange={setView} options={[{ value: 'who', label: `👫 ${t('tk.who')}` }, { value: 'sort', label: `🧹 ${t('tk.sort')}` }]} />
         {view === 'who' && <div style={{ marginTop: 12 }}><QuickAdd placeholder={t('task.placeholder')} onAdd={quick} /></div>}

@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { base, uid, update, useApp, visible } from '../store'
 import { useT } from '../i18n'
-import { DateRow, Empty, GlassButton, Row, Screen, Section, Segmented, SelectRow, Sheet, Swipe, TextRow, haptic, toast } from '../ui'
-import { useAdd } from '../nav'
+import { DateRow, Empty, Row, Screen, Section, Segmented, SelectRow, Sheet, Swipe, TextRow, haptic, toast } from '../ui'
 import { useView } from '../lib/views'
 import { addDays, diffDays, fmtDate, today } from '../lib/date'
 import { PET_EMOJI, PET_INTERVAL } from '../lib/categories'
@@ -33,7 +32,6 @@ export default function Pet({ back }: { back?: boolean }) {
   const age = ageOf(s, t)
   const [view, setView] = useView('pet', ['log', 'card'])
   const blank = (): PetRecord => ({ ...base(s.me), kind: 'vaccine', title: '', date: d, nextDue: addDays(d, 365) })
-  useAdd('pet', () => setEdit(blank()))
 
   // "Done": log today's record and roll the reminder forward.
   const markDone = (r: PetRecord) => update((st) => {
@@ -45,7 +43,6 @@ export default function Pet({ back }: { back?: boolean }) {
 
   return (
     <Screen title={s.pet.name || t('pet')} back={back} accent="pet"
-      right={<GlassButton icon="plus" label={t('add')} onClick={() => setEdit(blank())} />}
       hero={<div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
         <span className="circle lg" style={{ width: 76, height: 76, fontSize: 42 }}>{s.pet.emoji}</span>
         <div>
@@ -114,7 +111,7 @@ function Sparkline({ points }: { points: number[] }) {
   )
 }
 
-function RecordEditor({ rec, onClose }: { rec: PetRecord; onClose: () => void }) {
+export function RecordEditor({ rec, onClose }: { rec: PetRecord; onClose: () => void }) {
   const s = useApp()
   const t = useT()
   const [v, setV] = useState(rec)

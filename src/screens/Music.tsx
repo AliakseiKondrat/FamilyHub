@@ -2,14 +2,13 @@ import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties }
 import { safeUrl } from '../lib/link'
 import { base, getState, other, update, useApp, visible } from '../store'
 import { moduleLabel, useT, type TKey } from '../i18n'
-import { useAdd } from '../nav'
-import { Avatar, Empty, GlassButton, Icon, Row, Screen, Section, Sheet, Swipe, TextRow, VisibilityFields, haptic, toast } from '../ui'
+import { Avatar, Empty, Icon, Row, Screen, Section, Sheet, Swipe, TextRow, VisibilityFields, haptic, toast } from '../ui'
 import type { Track, TrackMoment, UserId } from '../types'
 import { API_BASE } from '../lib/widget'
 import { CoverBox, CoverPicker, useCoverUrl } from '../cover'
 
 /* ---------- Apple's public iTunes Search API: covers + 30-second previews, no key needed ---------- */
-interface ItunesSong { trackId: number; trackName: string; artistName: string; collectionName?: string; artworkUrl100?: string; previewUrl?: string; trackViewUrl?: string }
+export interface ItunesSong { trackId: number; trackName: string; artistName: string; collectionName?: string; artworkUrl100?: string; previewUrl?: string; trackViewUrl?: string }
 
 export async function searchSongs(q: string): Promise<ItunesSong[]> {
   const country = getState().country === 'ES' ? 'es' : 'pl'
@@ -19,7 +18,7 @@ export async function searchSongs(q: string): Promise<ItunesSong[]> {
 }
 const bigArt = (url?: string) => url?.replace(/\d+x\d+bb/, '600x600bb')
 
-function fromItunes(me: UserId, x: ItunesSong): Track {
+export function fromItunes(me: UserId, x: ItunesSong): Track {
   return { ...base(me), title: x.trackName, artist: x.artistName, album: x.collectionName, artwork: bigArt(x.artworkUrl100), preview: x.previewUrl, url: x.trackViewUrl, likes: [], service: 'apple' }
 }
 
@@ -140,7 +139,7 @@ const toggleLike = (track: Track) => { haptic('select'); update((st) => {
 }) }
 
 /** Send a song to the partner: which one, when to listen, and a few words. */
-function SendSheet({ replyTo, start, onClose }: { replyTo?: Track; start?: Track; onClose: () => void }) {
+export function SendSheet({ replyTo, start, ask, onClose }: { replyTo?: Track; start?: Track; /** What to look for right away. */ ask?: string; onClose: () => void }) {
   const s = useApp()
   const t = useT()
   const [track, setTrack] = useState<Track | undefined>(start)
@@ -151,6 +150,7 @@ function SendSheet({ replyTo, start, onClose }: { replyTo?: Track; start?: Track
   const [note, setNote] = useState('')
   const timer = useRef<ReturnType<typeof setTimeout>>()
   useEffect(() => () => clearTimeout(timer.current), [])
+  useEffect(() => { if (ask) look(ask) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const partner = s.users[other(s.me)].name
   const ours = playlistOf(visible(s.music, s.me)).filter((x) => !q.trim() || `${x.title} ${x.artist}`.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 8)
   const look = (v: string) => {
@@ -201,7 +201,6 @@ export default function Music({ back }: { back?: boolean }) {
   const timer = useRef<ReturnType<typeof setTimeout>>()
 
   const [send, setSend] = useState<{ replyTo?: Track; start?: Track } | null>(null)
-  useAdd('music', () => setSend({}))
   const all = visible(s.music, s.me)
   const playlist = playlistOf(all)
   const list = playlist.filter((x) => filter === 'all' || (filter === 'fav' ? x.likes.includes(s.me) : x.createdBy === filter))
@@ -257,7 +256,6 @@ export default function Music({ back }: { back?: boolean }) {
 
   return (
     <Screen title={moduleLabel(s, 'music').title} accent="music" back={back} auraImage={featuredArt}
-      right={<GlassButton icon="plus" label={t('addManually')} onClick={() => setManual({ ...base(s.me), title: '', artist: '', likes: [] })} />}
       hero={featured && (
         <div className="song-card">
           <button className="song-main" onClick={() => setOpen(featured)}>
@@ -350,7 +348,7 @@ function LikeButton({ track }: { track: Track }) {
   )
 }
 
-function TrackSheet({ track, onClose, onSend }: { track: Track; onClose: () => void; onSend: (x: Track) => void }) {
+export function TrackSheet({ track, onClose, onSend }: { track: Track; onClose: () => void; onSend: (x: Track) => void }) {
   const s = useApp()
   const t = useT()
   const live = s.music.find((m) => m.id === track.id) ?? track
@@ -413,7 +411,7 @@ function TrackSheet({ track, onClose, onSend }: { track: Track; onClose: () => v
   )
 }
 
-function ManualSheet({ track, onClose }: { track: Track; onClose: () => void }) {
+export function ManualSheet({ track, onClose }: { track: Track; onClose: () => void }) {
   const t = useT()
   const [v, setV] = useState(track)
   return (

@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { base, uid, update, useApp, visible } from '../store'
 import { moduleLabel, useT, type TKey } from '../i18n'
-import { useAdd } from '../nav'
-import { Check, GlassButton, Row, Screen, Section, Sheet, Swipe, TextRow, VisibilityFields, haptic, toast, undoToast } from '../ui'
+import { Check, Row, Screen, Section, Sheet, Swipe, TextRow, VisibilityFields, haptic, toast, undoToast } from '../ui'
 import type { ListItem, Note } from '../types'
 
 /*
@@ -24,7 +23,6 @@ export default function Lists({ back }: { back?: boolean }) {
   const t = useT()
   const [open, setOpen] = useState<Note | null>(null)
   const lists = visible(s.notes, s.me).filter((n) => n.module === 'lists')
-  useAdd('lists', () => setOpen({ ...base(s.me), module: 'lists', title: '', items: [] }))
   const setOf = (k: string) => t(`ls.set.${k}.items` as TKey).split(',').map((x) => x.trim()).filter(Boolean)
   const fromSet = (k: string, emoji: string) => {
     const n: Note = { ...base(s.me), module: 'lists', title: t(`ls.set.${k}` as TKey), emoji, items: setOf(k).map((text) => ({ id: uid(), text })) }
@@ -39,8 +37,7 @@ export default function Lists({ back }: { back?: boolean }) {
     setOpen(n)
   }
   return (
-    <Screen title={moduleLabel(s, 'lists').title} back={back} accent="lists"
-      right={<GlassButton icon="plus" label={t('add')} onClick={() => setOpen({ ...base(s.me), module: 'lists', title: '', items: [] })} />}>
+    <Screen title={moduleLabel(s, 'lists').title} back={back} accent="lists">
       {lists.length > 0 && (
         <Section header={t('ls.mine')}>
           {lists.map((n) => {
@@ -72,7 +69,7 @@ export default function Lists({ back }: { back?: boolean }) {
   )
 }
 
-function ListSheet({ list, onClose }: { list: Note; onClose: () => void }) {
+export function ListSheet({ list, onClose }: { list: Note; onClose: () => void }) {
   const s = useApp()
   const t = useT()
   const live = s.notes.find((n) => n.id === list.id)

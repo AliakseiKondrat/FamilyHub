@@ -169,7 +169,7 @@ function RootPage() {
   const faqHits = needle ? FAQ.flatMap((c) => c.qs).filter((n) => `${t(`faq.q${n}` as TKey)} ${t(`faq.a${n}` as TKey)}`.toLowerCase().includes(needle)) : []
   const status = !SYNC_ENABLED ? t('prototype').split(':')[0] : !sync.online ? `📴 ${t('offline')}` : sync.pending ? `⏳ ${t('pendingN', { n: sync.pending })}` : `☁️ ${t('synced')}`
   return (
-    <Screen title={t('settings')} back accent="settings" searchable={false}
+    <Screen title={t('settings')} back accent="settings"
       hero={<div className="settings-hero">
         <span className="circle lg">{s.users[s.me].emoji}</span>
         <div style={{ minWidth: 0 }}>
@@ -241,7 +241,7 @@ function GroupPage({ id }: { id: GroupId }) {
     </Section>
   )
   return (
-    <Screen title={`${g.icon} ${t(`set.g.${id}` as TKey)}`} back accent="settings" subtitle={t(`set.g.${id}Sub` as TKey)} searchable={false}>
+    <Screen title={`${g.icon} ${t(`set.g.${id}` as TKey)}`} back accent="settings" subtitle={t(`set.g.${id}Sub` as TKey)}>
       {id === 'couple' && SYNC_ENABLED && (
         <Section className="compact">
           <Row icon={!sync.online ? '📴' : sync.pending ? '⏳' : '☁️'} title={!sync.online ? t('offline') : sync.pending ? t('pendingN', { n: sync.pending }) : t('synced')} sub={sync.email} />
@@ -293,7 +293,7 @@ function GuidesPage() {
   const seen = s.prefs.guidesSeen ?? []
   const keys = guideKeys(s)
   return (
-    <Screen title={t('guide.title')} back accent="settings" subtitle={t('guide.sub')} searchable={false}>
+    <Screen title={t('guide.title')} back accent="settings" subtitle={t('guide.sub')}>
       <Section className="compact">
         <Row icon="🎓" iconBg="linear-gradient(135deg,#0a84ff,#af52de)" title={t('tour.again')} sub={t('guide.fullSub')} chevron onClick={openTour} />
         <ToggleRow icon="💡" label={t('guide.toggle')} on={s.prefs.guides !== false} onChange={(guides) => setPrefs({ guides })} />
@@ -323,7 +323,7 @@ function DesignPage() {
   const [showColors, setShowColors] = useState(false)
   const accents: Accent[] = [...ALL_MODULES, 'more', 'settings']
   return (
-    <Screen title={t('design')} back accent="settings" subtitle={t('designHint')} searchable={false}>
+    <Screen title={t('design')} back accent="settings" subtitle={t('designHint')}>
       <LookPicker />
       <div className="set-sub">🌗 {t('design.g.theme')}</div>
       {d.skin === 'midnight' && <div className="section-footer" style={{ margin: '0 14px 8px' }}>{t('lk.alwaysDark')}</div>}
@@ -446,7 +446,7 @@ function TodayPage() {
   const actions = s.prefs.todayActions
   const candidates = ALL_MODULES.filter((m) => m !== 'today' && !s.prefs.tabs.includes(m) && (m !== 'cycle' || s.me === 'j'))
   return (
-    <Screen title={t('todayScreen')} back accent="today" searchable={false}>
+    <Screen title={t('todayScreen')} back accent="today">
       <Section header={`${t('shortcuts')} · ${actions.filter((x) => candidates.includes(x)).length}/4`} footer={t('shortcutsHint')}>
         <div className="chips-wrap">
           {candidates.map((m) => {
@@ -1066,7 +1066,7 @@ function ShortcutsPage() {
   const list = SHORTCUTS.filter((p) => !android || ANDROID[p.id])
   const bot = 'https://t.me/fh_pwa_link_bot'
   return (
-    <Screen title={t(android ? 'cmd.titleAndroid' : 'cmd.title')} back accent="watch" subtitle={t('cmd.sub2')} searchable={false}>
+    <Screen title={t(android ? 'cmd.titleAndroid' : 'cmd.title')} back accent="watch" subtitle={t('cmd.sub2')}>
       {/* 1. Nothing to set up: write to the bot. */}
       <Section header={`⭐ ${t('cmd.easiest')}`} footer={t('cmd.botHint')} className="compact">
         <Row icon="✈️" iconBg="linear-gradient(135deg,#229ed9,#7dd3fc)" title={t('cmd.bot')} sub={t('cmd.botSub')} />

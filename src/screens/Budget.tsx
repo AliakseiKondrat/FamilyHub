@@ -1,8 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { base, getState, other, update, useApp, visible } from '../store'
 import { moduleLabel, useT } from '../i18n'
-import { DateRow, GlassButton, Icon, Marks, Row, Screen, Section, Segmented, Sheet, Swipe, Switch, TextRow, VisibilityFields, emojiList, haptic, toast } from '../ui'
-import { useAdd } from '../nav'
+import { DateRow, Icon, Marks, Row, Screen, Section, Segmented, Sheet, Swipe, Switch, TextRow, VisibilityFields, emojiList, haptic, toast } from '../ui'
 import { monthStory } from '../lib/spending'
 import { award } from '../lib/game'
 import { diffDays, fmtDate, fmtMoney, fromISO, LOCALES, toISO, today } from '../lib/date'
@@ -94,7 +93,6 @@ export default function Budget({ back }: { back?: boolean }) {
   const money = (n: number) => fmtMoney(n, cur, s.lang)
   const filter = s.prefs.budgetFilter
   useEffect(() => { bookRecurring() }, [])
-  useAdd('budget', () => setEdit(newExpense(s)))
 
   const { spent, income, limit, list } = monthSpending(s, month, filter)
   const expenses = list.filter((e) => !e.income)
@@ -131,7 +129,6 @@ export default function Budget({ back }: { back?: boolean }) {
 
   return (
     <Screen title={moduleLabel(s, 'budget').title} back={back} accent="budget"
-      right={<GlassButton icon="plus" label={t('newExpense')} onClick={() => setEdit(newExpense(s))} />}
       hero={<div style={{ textAlign: 'center' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <button className="glass-btn lg" onClick={() => shift(-1)} aria-label="Previous"><Icon name="back" /></button>
@@ -294,7 +291,7 @@ function MonthStoryCard({ story, month, last, money }: { story: ReturnType<typeo
   )
 }
 
-function newExpense(s: State): Expense {
+export function newExpense(s: State): Expense {
   return { ...base(s.me), title: '', amount: 0, currency: currencyOf(s), category: 'groceries', paidBy: s.me, shared: true, date: today() }
 }
 
@@ -318,7 +315,7 @@ function CategoryPicker({ value, onChange, income }: { value: string; onChange: 
   )
 }
 
-function ExpenseEditor({ expense, onClose }: { expense: Expense; onClose: () => void }) {
+export function ExpenseEditor({ expense, onClose }: { expense: Expense; onClose: () => void }) {
   const s = useApp()
   const t = useT()
   const [v, setV] = useState(expense)
@@ -374,7 +371,7 @@ function LimitSheet({ cat, onClose }: { cat: string; onClose: () => void }) {
   )
 }
 
-function GoalSheet({ goal, onClose }: { goal: Goal; onClose: () => void }) {
+export function GoalSheet({ goal, onClose }: { goal: Goal; onClose: () => void }) {
   const s = useApp()
   const t = useT()
   const [v, setV] = useState(goal)
@@ -473,7 +470,7 @@ function GoalSheet({ goal, onClose }: { goal: Goal; onClose: () => void }) {
   )
 }
 
-function RecurringSheet({ rec, onClose }: { rec: Recurring; onClose: () => void }) {
+export function RecurringSheet({ rec, onClose }: { rec: Recurring; onClose: () => void }) {
   const s = useApp()
   const t = useT()
   const [v, setV] = useState(rec)

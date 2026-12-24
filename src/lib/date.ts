@@ -101,10 +101,10 @@ export function occursOn(start: string, repeat: Repeat, day: string, end?: strin
 }
 
 /**
- * Pulls "today / tomorrow / 18:00 / 12.11" out of a quick-add line in any of the four languages.
+ * Pulls "today / tomorrow / 18:00 / 12.11" out of a quick-add line in any of our languages; a time without a day means `day`, or today.
  * "купить цветы завтра 18:00" → { title: "купить цветы", due: <tomorrow>, time: "18:00" }
  */
-export function parseQuick(text: string): { title: string; due?: string; time?: string } {
+export function parseQuick(text: string, day?: string): { title: string; due?: string; time?: string } {
   let s = ' ' + text + ' '
   let due: string | undefined
   let time: string | undefined
@@ -112,16 +112,16 @@ export function parseQuick(text: string): { title: string; due?: string; time?: 
     const m = s.match(re)
     if (m) { fn(m); s = s.replace(re, ' ') }
   }
-  take(/\s(послезавтра|pojutrze|pasado mañana|pasado manana|day after tomorrow)\s/i, () => { due = addDays(today(), 2) })
-  take(/\s(завтра|tomorrow|jutro|mañana|manana)\s/i, () => { due = addDays(today(), 1) })
-  take(/\s(сегодня|today|dziś|dzis|dzisiaj|hoy)\s/i, () => { due = today() })
-  take(/\s(?:в|at|o|a las)?\s?([01]?\d|2[0-3]):([0-5]\d)\s/i, (m) => { time = `${pad(+m[1])}:${m[2]}` })
-  take(/\s(\d{1,2})[./](\d{1,2})\s/, (m) => {
+  take(/\s(послезавтра|pojutrze|dopodomani|pasado mañana|pasado manana|day after tomorrow)\s/i, () => { due = addDays(today(), 2) })
+  take(/\s(завтра|tomorrow|jutro|mañana|manana|domani)\s/i, () => { due = addDays(today(), 1) })
+  take(/\s(сегодня|today|dziś|dzis|dzisiaj|hoy|oggi)\s/i, () => { due = today() })
+  take(/\s(?:в|at|o|a las|alle)?\s?([01]?\d|2[0-3]):([0-5]\d)\s/i, (m) => { time = `${pad(+m[1])}:${m[2]}` })
+  take(/\s(0?[1-9]|[12]\d|3[01])[./](0?[1-9]|1[0-2])\s/, (m) => {
     const now = new Date()
     let d = new Date(now.getFullYear(), +m[2] - 1, +m[1])
     if (toISO(d) < today()) d = new Date(now.getFullYear() + 1, +m[2] - 1, +m[1])
     due = toISO(d)
   })
-  if (time && !due) due = today()
+  if (time && !due) due = day ?? today()
   return { title: s.replace(/\s+/g, ' ').trim(), due, time }
 }

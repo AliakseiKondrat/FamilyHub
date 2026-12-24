@@ -21,7 +21,6 @@ import { findDeviceUrl, usePlatform } from '../lib/platform'
 import { dayLine, mainThing, type LineItem } from '../lib/views'
 import { DayLine, FocusCard } from './Views'
 import { laterNotes } from './Later'
-import { AddButton } from './AddMenu'
 import { actionChoices, BlockBoard, resetToday, TilePicker, useStats } from './TodaySetup'
 
 export default function Today({ back }: { back?: boolean }) {
@@ -216,15 +215,12 @@ export default function Today({ back }: { back?: boolean }) {
   return (
     <Screen title={t(greet as 'greet.day', { name: me.name })} accent="today" back={back}
       subtitle={<span className="cap" style={{ display: 'block' }}>{fmtDate(d, s.lang, { weekday: 'long', day: 'numeric', month: 'long' })}</span>}
-      searchable={false}
+      tools={editing ? 'none' : 'all'}
       left={editing ? <GlassButton label={t('setup.reset')} onClick={() => { const back = resetToday(); toast(t('setup.wasReset'), { label: t('undo'), onClick: back }, 5000) }} />
         /* Find My does the location sharing itself; we only jump to it. */
         : <GlassButton label="📍" onClick={() => { if (platform === 'android') window.open(findDeviceUrl(platform), '_blank'); else location.href = findDeviceUrl(platform) }} />}
-      right={editing ? <GlassButton label={t('done')} tint onClick={() => { haptic('done'); setEditing(false); toast(t('setup.saved')) }} /> : <>
-        <GlassButton icon="search" label={t('searchAll')} onClick={nav.search} />
-        <AddButton />
-        <GlassButton label={me.emoji} onClick={() => nav.settings()} />
-      </>}
+      right={editing ? <GlassButton label={t('done')} tint onClick={() => { haptic('done'); setEditing(false); toast(t('setup.saved')) }} /> : undefined}
+      end={editing ? undefined : <GlassButton label={me.emoji} onClick={() => nav.settings()} />}
       hero={<>
         <StatusChips />
         {cycleLine && (

@@ -12,7 +12,6 @@ import { findDeviceUrl, usePlatform } from '../lib/platform'
 import { often } from '../lib/often'
 import { laterNotes } from './Later'
 import { useTogether } from './UsHub'
-import { AddButton } from './AddMenu'
 
 function count(s: State, id: ModuleId): number | string {
   const me = s.me
@@ -127,11 +126,8 @@ export default function More() {
   const top = [...favs, ...used.filter((m) => mods.includes(m) && !favs.includes(m))].slice(0, Math.max(4, favs.length + (favs.length % 2)))
   return (
     <Screen title={t('more')} accent="more"
-      right={<>
-        <GlassButton icon={editing ? 'check' : 'pencil'} label={editing ? t('done') : t('edit')} tint={editing} onClick={() => { haptic(); setEditing(!editing) }} />
-        <AddButton />
-        <GlassButton icon="gear" label={t('settings')} onClick={() => nav.settings()} />
-      </>}>
+      right={<GlassButton icon={editing ? 'check' : 'pencil'} label={editing ? t('done') : t('edit')} tint={editing} onClick={() => { haptic(); setEditing(!editing) }} />}
+      end={<GlassButton icon="gear" label={t('settings')} onClick={() => nav.settings()} />}>
       <div className="section-header more-h"><span>{t('more.often')}</span></div>
       <div className="cards fav-cards">{top.map((id) => <Tile key={id} id={id} big editing={editing} />)}</div>
       <div className="section-header more-h"><span>{t('more.all')}</span></div>

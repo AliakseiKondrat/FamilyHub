@@ -1,8 +1,7 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { base, getState, update, useApp, visible } from '../store'
 import { moduleLabel, useT } from '../i18n'
-import { useAdd } from '../nav'
-import { EmojiField, GlassButton, Icon, QuickAdd, Row, Screen, Section, Sheet, Swipe, TextRow, VisibilityFields, haptic, offerUndo, toast } from '../ui'
+import { EmojiField, Icon, QuickAdd, Row, Screen, Section, Sheet, Swipe, TextRow, VisibilityFields, haptic, toast } from '../ui'
 import { catEmoji, catTitle } from '../lib/cats'
 import { groceryEmoji } from '../lib/categories'
 import { today } from '../lib/date'
@@ -32,12 +31,10 @@ export default function Groceries({ back }: { back?: boolean }) {
   const [edit, setEdit] = useState<Grocery | null>(null)
   const [words, setWords] = useState(false)
   const [fold, setFold] = useView('groceries-add', ['closed', 'open'])
-  const box = useRef<HTMLDivElement>(null)
   const list = visible(s.groceries, s.me)
   const todo = list.filter((g) => !g.done)
   const bought = list.filter((g) => g.done)
   const cats = s.groceryCats.filter((c) => !c.hidden)
-  const hideBought = s.prefs.groceryHideBought
   // Items whose shelf was hidden or deleted still show up, under "other"; what nobody could place is looked up in our dictionary.
   const catOf = (g: Grocery) => (g.category !== 'other' && cats.some((c) => c.id === g.category) ? g.category : g.category === 'other' ? termOf(s.terms, g.title) ? shelfOf(s, g.title) : 'other' : 'other')
 
@@ -54,21 +51,18 @@ export default function Groceries({ back }: { back?: boolean }) {
   })
   const remove = (id: string) => update((st) => { st.groceries = st.groceries.filter((x) => x.id !== id) })
   const add = (text: string) => { haptic('select'); update((st) => addItems(st, text)) }
-  const openAdd = () => { setFold('open'); setTimeout(() => box.current?.querySelector('input')?.focus({ preventScroll: true }), 60) }
-  useAdd('groceries', openAdd)
 
   const { title } = moduleLabel(s, 'groceries')
   const open = fold === 'open'
   return (
     <Screen title={title} back={back} accent="groceries" subtitle={todo.length ? `${todo.length} ${t('groceriesLeft')}` : undefined}
-      right={<GlassButton icon="plus" label={t('add')} onClick={openAdd} />}
       head={
         <div className={'fold' + (open ? ' open' : '')}>
           <button className="fold-head lg" aria-expanded={open} onClick={() => { haptic('select'); setFold(open ? 'closed' : 'open') }}>
             <span>✍️</span><b>{t('gro.quick')}</b><Icon name="fwd" />
           </button>
           <div className="fold-body" {...(open ? {} : { inert: '' })}>
-            <div ref={box}>
+            <div>
               <QuickAdd placeholder={t('gro.placeholder')} onAdd={add} />
               {s.prefs.groceryQuickChips && frequent.length > 0 && (
                 <div className="chips">
@@ -77,12 +71,6 @@ export default function Groceries({ back }: { back?: boolean }) {
               )}
               <div className="chips">
                 <button className="chip" onClick={() => setWords(true)}>📖 {t('term.title')}{s.terms.length ? ` · ${s.terms.length}` : ''}</button>
-                {bought.length > 0 && <>
-                  <button className="chip" onClick={() => update((st) => { st.prefs.groceryHideBought = !st.prefs.groceryHideBought })}>
-                    {hideBought ? `👁️ ${t('showBought')}` : `🙈 ${t('hideBought')}`} · {bought.length}
-                  </button>
-                  <button className="chip" onClick={() => { const prev = s; haptic('delete'); update((st) => { st.groceries = st.groceries.filter((g) => !g.done || !visible([g], st.me).length) }); offerUndo(prev) }}>🧹 {t('clearBought')}</button>
-                </>}
               </div>
             </div>
           </div>
@@ -162,16 +150,16 @@ const GROCERY_PICKS = ['🍎', '🍌', '🍊', '🍋', '🍇', '🍓', '🍒', '
   '🍚', '🍝', '🍜', '🥣', '🥫', '🫗', '🫒', '🧂', '☕️', '🍵', '🧃', '🥤', '💧', '🍺', '🍷', '🍾', '🥃', '🧊', '🍦', '🥟', '🍕',
   '🧻', '🧼', '🧴', '🫧', '🧽', '🪥', '🛍️', '🔋', '💡', '💊', '👶', '🦴', '💐']
 
-function GroceryEditor({ item, onClose }: { item: Grocery; onClose: () => void }) {
+export function GroceryEditor({ item, onClose }: { item: Grocery; onClose: () => void }) {
   const s = useApp()
   const t = useT()
   const [v, setV] = useState(item)
   const [word, setWord] = useState(false)
   const term = termOf(s.terms, v.title)
   return (
-    <Sheet title={item.title} onClose={onClose} doneDisabled={!v.title.trim()}
-      onDone={() => update((st) => { st.groceries = st.groceries.map((g) => (g.id === v.id ? v : g)) })}>
-      <Section><TextRow value={v.title} onChange={(title) => setV({ ...v, title })} placeholder={t('title')} /></Section>
+    <Sheet title={item.title || t('addm.groceries')} onClose={onClose} doneDisabled={!v.title.trim()}
+      onDone={() => update((st) => { if (st.groceries.some((g) => g.id === v.id)) st.groceries = st.groceries.map((g) => (g.id === v.id ? v : g)); else st.groceries.unshift({ ...v, title: cap(v.title.trim()) }) })}>
+      <Section><TextRow value={v.title} onChange={(title) => setV({ ...v, title })} placeholder={t('title')} autoFocus={!item.title} /></Section>
       <Section footer={term ? undefined : t('term.ask')}>
         <Row icon="📖" title={term ? `${term.word} = ${term.meaning}` : t('term.explain')} chevron onClick={() => setWord(true)} />
       </Section>

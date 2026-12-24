@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { Base, Repeat, State, UserId, Who } from './types'
 import { getState, other, update, useApp } from './store'
@@ -6,6 +6,7 @@ import { translate, useT, type TKey } from './i18n'
 import { popWithoutAnimation, useNav } from './nav'
 import { today } from './lib/date'
 import { accentStyle, type Accent } from './theme'
+import { openAdd, type AddHere } from './lib/adding'
 import { guessEmoji, recordEmoji } from './lib/emoji'
 import { celebrate, haptic, ms } from './lib/feel'
 
@@ -51,47 +52,26 @@ export interface Action { icon: ReactNode; label: string; onClick: () => void; /
  * glass action buttons and extra header controls; the title collapses into a glass bar on scroll.
  * Pushed screens can be dismissed with a swipe from the left edge.
  */
-/** Things the per-screen search can hide; forms (rows with inputs) always stay. */
-const SEARCH_ITEMS = '.swipe, .row:not(.swipe .row):not(:has(input, textarea, select)), .poster, .track-card, .goal, .mod-tile, .banner, .photo, .card, .wish-card'
 
-export function Screen({ title, accent, left, right, children, back, subtitle, hero, actions, head, auraImage, searchable = true }: {
+export function Screen({ title, accent, left, right, children, back, subtitle, hero, actions, head, auraImage, add, end, tools = 'all' }: {
   title: ReactNode; accent: Accent; left?: ReactNode; right?: ReactNode; children: ReactNode; back?: boolean
   subtitle?: ReactNode; hero?: ReactNode; actions?: Action[]; head?: ReactNode
   /** Optional picture blurred into the header (album art on the Music screen). */
   auraImage?: string
-  /** Show the 🔍 button that filters this screen's content. */
-  searchable?: boolean
+  /** What the + starts with here; without it, the section's own thing. */
+  add?: AddHere
+  /** Buttons after the search and the +. */
+  end?: ReactNode
+  /** The search and the + are on every screen; off only while a screen is being arranged, or on the search itself. */
+  tools?: 'all' | 'add' | 'none'
 }) {
   const nav = useNav()
   const t = useT()
   const ref = useRef<HTMLDivElement>(null)
   const headRef = useRef<HTMLDivElement>(null)
-  const bodyRef = useRef<HTMLDivElement>(null)
   const [scrolled, setScrolled] = useState(false)
   const [auraH, setAuraH] = useState(360)
-  const [searchOpen, setSearchOpen] = useState(false)
-  const [sq, setSq] = useState('')
   useDelayedFocus(ref)
-  useDelayedFocus(headRef, searchOpen)
-
-  // Filter whatever this screen shows by its text, so every section gets search for free.
-  useEffect(() => {
-    const body = bodyRef.current
-    if (!body) return
-    const apply = () => {
-      const q = sq.trim().toLowerCase()
-      body.querySelectorAll<HTMLElement>(SEARCH_ITEMS).forEach((el) => el.classList.toggle('search-hide', !!q && !el.textContent!.toLowerCase().includes(q)))
-      body.querySelectorAll<HTMLElement>('.section, .cat-card').forEach((sec) => {
-        const items = [...sec.querySelectorAll<HTMLElement>(SEARCH_ITEMS)]
-        sec.classList.toggle('search-hide', !!q && items.length > 0 && items.every((i) => i.classList.contains('search-hide')))
-      })
-    }
-    apply()
-    if (!sq) return
-    const mo = new MutationObserver(apply)
-    mo.observe(body, { childList: true, subtree: true, characterData: true })
-    return () => mo.disconnect()
-  }, [sq])
 
   useEffect(() => {
     const el = ref.current!
@@ -135,7 +115,7 @@ export function Screen({ title, accent, left, right, children, back, subtitle, h
   }
 
   return (
-    <div className={'screen' + (back ? ' push' : '') + (sq ? ' searching' : '')} ref={ref} style={{ ...accentStyle(accent), '--aura-h': auraH + 'px' } as CSSProperties}
+    <div className={'screen' + (back ? ' push' : '')} ref={ref} style={{ ...accentStyle(accent), '--aura-h': auraH + 'px' } as CSSProperties}
       onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
       <div className="aura">{auraImage && <div className="aura-img" style={{ backgroundImage: `url("${auraImage}")` }} />}</div>
       <div className={'navbar' + (scrolled ? ' scrolled' : '')}>
@@ -146,15 +126,10 @@ export function Screen({ title, accent, left, right, children, back, subtitle, h
           </div>
           <div className="navbar-title">{title}</div>
           <div className="navbar-side">
-            {searchable && (
-              <button className="glass-btn lg" aria-label={t('search')} onClick={() => {
-                const open = !searchOpen
-                setSearchOpen(open)
-                if (!open) setSq('')
-                else ref.current?.scrollTo({ top: 0, behavior: 'smooth' })
-              }}><Icon name={searchOpen ? 'close' : 'search'} /></button>
-            )}
             {right}
+            {tools === 'all' && <button className="glass-btn lg nav-search" aria-label={t('searchAll')} onClick={() => { haptic('tap'); primeKeyboard(); nav.search(accent) }}><Icon name="search" /></button>}
+            {tools !== 'none' && <button className="glass-btn lg nav-add" aria-label={t('add')} onClick={() => { haptic('tap'); primeKeyboard(); openAdd({ ...add, kind: add?.kind ?? (accent === 'more' || accent === 'settings' ? undefined : accent) }) }}><Icon name="plus" /></button>}
+            {end}
           </div>
         </div>
       </div>
@@ -173,17 +148,8 @@ export function Screen({ title, accent, left, right, children, back, subtitle, h
           </div>
         )}
         {head && <div className="head-extra">{head}</div>}
-        {searchOpen && (
-          <div className="head-extra">
-            <div className="quick lg screen-search">
-              <span style={{ position: 'relative', zIndex: 2 }}>🔎</span>
-              <input data-autofocus value={sq} onChange={(e) => setSq(e.target.value)} placeholder={t('searchHere')} enterKeyHint="search" />
-              {sq && <button className="plus" onClick={() => setSq('')} aria-label="Clear"><Icon name="close" /></button>}
-            </div>
-          </div>
-        )}
       </div>
-      <div className="screen-body" ref={bodyRef}>{children}</div>
+      <div className="screen-body">{children}</div>
     </div>
   )
 }
@@ -337,6 +303,21 @@ export function QuickAdd({ placeholder, onAdd }: { placeholder: string; onAdd: (
 }
 
 /**
+ * iOS shows the keyboard only for a field focused inside the tap itself, and our fields appear after a slide-in.
+ * So a hidden field takes the focus at once and hands it over when the real one is there.
+ */
+export function primeKeyboard() {
+  if (!matchMedia('(pointer: coarse)').matches) return
+  const el = document.createElement('input')
+  el.className = 'key-primer'
+  el.setAttribute('aria-hidden', 'true')
+  el.tabIndex = -1
+  document.body.appendChild(el)
+  el.focus({ preventScroll: true })
+  setTimeout(() => el.remove(), 900)
+}
+
+/**
  * Focus the field marked data-autofocus once the slide-in has finished, without scrolling the page.
  * Focusing during the animation made iOS shove the whole app up to make room for the keyboard.
  */
@@ -428,6 +409,10 @@ export { haptic, celebrate }
 /** Each open sheet gets its own history entry, so the system back gesture closes the sheet first, like a native app. */
 let sheetSeq = 0
 
+const ShutSheet = createContext<(after?: () => void) => void>(() => {})
+/** For a button inside a sheet: slide it away, then do the rest. */
+export const useShutSheet = () => useContext(ShutSheet)
+
 export function Sheet({ title, onClose, onDone, doneDisabled, children }: {
   title?: ReactNode; onClose: () => void; onDone?: () => void; doneDisabled?: boolean; children: ReactNode
 }) {
@@ -465,6 +450,7 @@ export function Sheet({ title, onClose, onDone, doneDisabled, children }: {
     }
   }, [])
   const style = { '--from': `translateY(${dy}px)`, transform: dy && !closing ? `translateY(${dy}px)` : undefined } as CSSProperties
+  const shut = useRef((after?: () => void) => closeRef.current(after)).current
   // Portal to <body> so the sheet sits above the tab bar regardless of which screen opened it.
   return createPortal(
     <>
@@ -492,7 +478,7 @@ export function Sheet({ title, onClose, onDone, doneDisabled, children }: {
               : <div style={{ width: 40 }} />}
           </div>
         </div>
-        <div className="sheet-body">{children}</div>
+        <div className="sheet-body"><ShutSheet.Provider value={shut}>{children}</ShutSheet.Provider></div>
       </div>
     </>,
     document.body,

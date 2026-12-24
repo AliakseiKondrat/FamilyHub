@@ -45,12 +45,12 @@ const STEPS: Step[] = [
   { key: 'ritual', emoji: '🔥', go: 'today', target: inTop('.ritual-card'), skip: (s) => !s.game.enabled },
   { key: 'tabs', emoji: '🧭', target: () => document.querySelector('.tabbar') ?? document.querySelector('.sidebar .sb-list'), text: () => (wideLayout() ? 'tabsWide' : 'tabs') },
   { key: 'more', emoji: '🗂️', target: () => document.querySelector('.tabbar .tab:last-child'), skip: () => wideLayout() },
-  { key: 'add', emoji: '🛒', go: 'groceries', target: inTop('.quick:not(.screen-search)') },
+  { key: 'add', emoji: '🛒', go: 'groceries', target: inTop('.nav-add') },
   { key: 'swipe', emoji: '👉', go: 'groceries', target: inTop('.swipe') },
-  { key: 'task', emoji: '✅', go: 'tasks', target: inTop('.navbar-side:last-child .glass-btn:last-child') },
+  { key: 'task', emoji: '✅', go: 'tasks', target: inTop('.nav-add') },
   { key: 'privacy', emoji: '🤫' },
   { key: 'calendar', emoji: '📅', go: 'calendar', target: inTop('.cal') },
-  { key: 'search', emoji: '🔎', go: 'today', target: inTop('.navbar-side:last-child .glass-btn:first-child') },
+  { key: 'search', emoji: '🔎', go: 'today', target: inTop('.nav-search') },
   { key: 'us', emoji: '🦊', go: 'us', target: inTop('.us-hero'), skip: (s) => !s.game.enabled },
   { key: 'telegram', emoji: '✈️', skip: () => inTelegram() },
   {
@@ -77,15 +77,15 @@ export const finishTour = () => update((st) => { st.prefs = { ...st.prefs, tourD
  * big tour (dim, hole, arrow). Seen ones are remembered in prefs.guidesSeen; Settings → Help lists them all.
  * Texts: guide.<screen>.<step> and guide.<screen>.<step>Body.
  */
-const ADD = '.navbar-side:last-child .glass-btn:last-child'
+const ADD = '.nav-add'
 type G = [key: string, emoji: string, target?: string]
 const GUIDES: Record<string, G[]> = {
   couple: [['intro', '💞'], ['days', '💕', '.couple-card']],
-  today: [['intro', '☀️'], ['stats', '📊', '.hero-row'], ['search', '🔎', '.navbar-side:last-child .glass-btn:first-child'], ['plus', '➕', '.navbar-side:last-child .glass-btn:nth-child(2)'], ['cards', '🧱', '.setup-row']],
+  today: [['intro', '☀️'], ['stats', '📊', '.hero-row'], ['search', '🔎', '.nav-search'], ['plus', '➕', ADD], ['cards', '🧱', '.setup-row']],
   us: [['intro', '💞'], ['room', '🏡', '.room'], ['tabs', '🗂️', '.us-tiles']],
   calendar: [['intro', '📅'], ['grid', '🗓️', '.cal'], ['duo', '👫', '.duo-cols'], ['week', '📃', '.seg'], ['add', '➕', ADD]],
   tasks: [['intro', '✅'], ['quick', '⌨️', '.quick'], ['board', '👫', '.board'], ['filter', '🧹', '.seg']],
-  groceries: [['intro', '🛒'], ['quick', '✍️', '.fold'], ['cats', '🗂️', '.shop-cat'], ['words', '📖'], ['swipe', '👉', '.swipe']],
+  groceries: [['intro', '🛒'], ['basket', '🧺', '.shop-top'], ['quick', '✍️', '.fold'], ['cats', '🗂️', '.shop-cat'], ['words', '📖'], ['swipe', '👉', '.swipe']],
   budget: [['intro', '💰'], ['stats', '📊', '.stat-row'], ['story', '📈', '.story-card'], ['filter', '🔀', '.seg'], ['goals', '🐷', '.goal-grid'], ['add', '➕', ADD]],
   music: [['intro', '🎧'], ['song', '💌', '.song-card'], ['quick', '🔗', '.quick'], ['chips', '🏷️', '.chips']],
   watch: [['intro', '🍿'], ['filter', '🔀', '.seg'], ['pick', '🎲', '.actions'], ['grid', '🎬', '.poster-grid']],

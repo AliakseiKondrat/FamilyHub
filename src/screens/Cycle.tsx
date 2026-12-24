@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { uid, update, useApp } from '../store'
 import { moduleLabel, useT } from '../i18n'
 import { useNav } from '../nav'
-import { DateRow, Empty, GlassButton, Row, Screen, Section, Sheet, Swipe, haptic, toast } from '../ui'
+import { DateRow, Empty, Row, Screen, Section, Sheet, Swipe, haptic, toast } from '../ui'
 import { addDays, addMonths, diffDays, fmtDate, fromISO, mondayOf, today, weekdayNames } from '../lib/date'
 import { avgCycle, cycleDay, forecastDays, lateBy, nextStart, periodDays } from '../lib/cycle'
 import type { Period, Trip } from '../types'
@@ -31,7 +31,6 @@ export default function Cycle({ back }: { back?: boolean }) {
 
   return (
     <Screen title={title} back={back} accent="cycle"
-      right={<GlassButton icon="plus" label={t('cy.add')} onClick={() => setEdit({ id: uid(), start: d })} />}
       hero={<Ring day={cd} of={cyc} period={s.periodLength} />}>
 
       <Section footer={t('cyclePrivate', { name: s.users.a.name })}>
@@ -130,7 +129,7 @@ function Forecast() {
   )
 }
 
-function PeriodSheet({ period, onClose }: { period: Period; onClose: () => void }) {
+export function PeriodSheet({ period, onClose }: { period: Period; onClose: () => void }) {
   const s = useApp()
   const t = useT()
   const [v, setV] = useState(period)

@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { base, other, update, useApp, visible } from '../store'
 import { moduleLabel, useT, type TKey } from '../i18n'
-import { useAdd } from '../nav'
 import {
-  Empty, EmojiField, GlassButton, Marks, Row, Screen, Section, Segmented, Sheet, TextRow, ToggleRow, VisibilityFields, haptic, toast,
+  Empty, EmojiField, Marks, Row, Screen, Section, Segmented, Sheet, TextRow, ToggleRow, VisibilityFields, haptic, toast,
 } from '../ui'
 import { CoverBox, CoverPicker, fromPreview, relink, useAutoCovers } from '../cover'
 import { fmtDate, fmtMoney, today } from '../lib/date'
@@ -32,7 +31,6 @@ export default function Wishlist({ back }: { back?: boolean }) {
   const [tab, setTab] = useState<'gift' | 'dream'>('gift')
   const [whose, setWhose] = useState<UserId>(s.me)
   const [edit, setEdit] = useState<Wish | null>(null)
-  useAdd('wishlist', () => setEdit(newWish()))
   const all = visible(s.wishes, s.me)
   useAutoCovers(all, (id, p) => update((st) => { const x = st.wishes.find((k) => k.id === id); if (x) Object.assign(x, fromPreview(x, p)) }))
 
@@ -62,11 +60,10 @@ export default function Wishlist({ back }: { back?: boolean }) {
     )
   }
 
-  const newWish = (): Wish => ({ ...base(s.me), title: '', owner: tab === 'dream' ? 'both' : whose, kind: tab, currency: cur })
   return (
     <Screen title={moduleLabel(s, 'wishlist').title} back={back} accent="wishlist"
       subtitle={total > 0 ? t('wishTotal', { sum: fmtMoney(total, cur, s.lang) }) : undefined}
-      right={<GlassButton icon="plus" label={t('wishNew')} onClick={() => setEdit(newWish())} />}
+      add={{ seed: { owner: tab === 'dream' ? 'both' : whose, kind: tab } }}
       head={<>
         <Segmented value={tab} onChange={setTab} options={[{ value: 'gift', label: `🎁 ${t('wishGifts')}` }, { value: 'dream', label: `✨ ${t('wishDreams')}` }]} />
         {tab === 'gift' && (
@@ -93,7 +90,7 @@ export default function Wishlist({ back }: { back?: boolean }) {
   )
 }
 
-function WishEditor({ wish, onClose }: { wish: Wish; onClose: () => void }) {
+export function WishEditor({ wish, onClose }: { wish: Wish; onClose: () => void }) {
   const s = useApp()
   const t = useT()
   const [v, setV] = useState(wish)

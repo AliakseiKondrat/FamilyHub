@@ -3,12 +3,11 @@ import { safeUrl } from '../lib/link'
 import { createPortal } from 'react-dom'
 import { base, getState, update, useApp, visible } from '../store'
 import { moduleLabel, useT } from '../i18n'
-import { Check, DateRow, Empty, GlassButton, Icon, Marks, QuickAdd, Row, Screen, Section, Segmented, Sheet, Stars, Swipe, TextRow, ToggleRow, VisibilityFields, haptic, toast } from '../ui'
+import { Check, DateRow, Empty, Icon, Marks, QuickAdd, Row, Screen, Section, Segmented, Sheet, Stars, Swipe, TextRow, ToggleRow, VisibilityFields, haptic, toast } from '../ui'
 import { addDays, fmtDate, fromISO, today } from '../lib/date'
 import type { TKey } from '../i18n'
 import { hasAt, needOf, weekNeeds, type Need } from '../lib/pantry'
 import { useView } from '../lib/views'
-import { useAdd } from '../nav'
 import { addItems } from './Groceries'
 import { supabase } from '../lib/supabase'
 import { API_BASE } from '../lib/widget'
@@ -37,8 +36,6 @@ export default function Recipes({ back }: { back?: boolean }) {
   const [cook, setCook] = useState<Recipe | null>(null)
   const [roulette, setRoulette] = useState(false)
   const [view, setView] = useView('recipes', ['all', 'home', 'week'])
-  const blank = (): Recipe => ({ ...base(s.me), title: '', tags: [], ingredients: [], someday: false, cooked: 0 })
-  useAdd('recipes', () => setEdit(blank()))
   const all = visible(s.recipes, s.me)
   const tags = [...new Set(all.flatMap((r) => r.tags))].sort()
   const meals = MEALS.filter((m) => all.some((r) => r.meal === m))
@@ -59,7 +56,6 @@ export default function Recipes({ back }: { back?: boolean }) {
 
   return (
     <Screen title={moduleLabel(s, 'recipes').title} back={back} accent="recipes"
-      right={<GlassButton icon="plus" label={t('add')} onClick={() => setEdit(blank())} />}
       actions={all.length > 1 ? [{ icon: '🎲', label: t('rc.roulette'), onClick: () => setRoulette(true) }] : undefined}
       head={<>
         <Segmented value={view} onChange={setView} options={[{ value: 'all', label: `📖 ${t('rc.v.all')}` }, { value: 'home', label: `🥕 ${t('rc.v.home')}` }, { value: 'week', label: `🗓️ ${t('rc.v.week')}` }]} />
@@ -258,7 +254,7 @@ function MealSheet({ date, recipes, onClose }: { date: string; recipes: Recipe[]
   )
 }
 
-function RecipeEditor({ recipe, onClose, onCook }: { recipe: Recipe; onClose: () => void; onCook: (r: Recipe) => void }) {
+export function RecipeEditor({ recipe, onClose, onCook }: { recipe: Recipe; onClose: () => void; onCook: (r: Recipe) => void }) {
   const s = useApp()
   const t = useT()
   const [v, setV] = useState(recipe)
@@ -364,7 +360,7 @@ function RecipeEditor({ recipe, onClose, onCook }: { recipe: Recipe; onClose: ()
 }
 
 /** Full-screen cooking: one big step at a time, ingredients to tick off, and the screen stays on. */
-function CookMode({ recipe, onClose }: { recipe: Recipe; onClose: () => void }) {
+export function CookMode({ recipe, onClose }: { recipe: Recipe; onClose: () => void }) {
   const t = useT()
   const steps = recipe.steps ?? []
   const [i, setI] = useState(-1) // -1 = ingredients

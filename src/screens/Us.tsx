@@ -14,7 +14,6 @@ import { ITEMS } from '../lib/catalog'
 import { activeLook, activeMascot, activeScene, lookOf } from '../lib/unlocks'
 import { FlameGlyph, HatOn, SceneView, openCollection } from './Collection'
 import { FirstSteps, Tiles } from './UsHub'
-import { AddButton } from './AddMenu'
 import { LoveNotesSection, notesOf } from './LoveNotes'
 import { CheckinSection } from './Checkin'
 import { BlindSection } from './BlindDate'
@@ -81,7 +80,6 @@ function MascotView({ big, onTap }: { big?: boolean; onTap?: () => void }) {
     <button className={`mascot-view mascot-${mood}`} style={{ '--mascot': `${size}px` } as CSSProperties}
       onClick={() => { onTap?.(); setHearts((n) => n + 1); play(REPLY[hearts % 3]); haptic(hearts % 5 === 4 ? 'reward' : 'tap') }} aria-label={mascotName(s, t)}>
       <span className={'mascot-body act-' + act}><span className="mascot-emoji">{ITEMS[activeMascot(s)].emoji}</span><HatOn /></span>
-      <span className="mascot-badge">{mood === 'sleeping' ? '💤' : mood === 'vacation' ? '🏖️' : st.badge}</span>
       {hearts > 0 && <span key={hearts} className="mascot-hearts">💗💕💗</span>}
     </button>
   </>)
@@ -196,7 +194,7 @@ function Room() {
         </SceneView>
         <div className="room-info">
           <div className="room-line"><b>{mascotName(s, t)}</b><Flame /></div>
-          <span>{t(`mstage.${stage}` as TKey)} · {t(`mascot.${mood}` as TKey)}</span>
+          <span>{MASCOT_STAGES[stage].badge} {t(`mstage.${stage}` as TKey)} · {t(`mascot.${mood}` as TKey)}</span>
           <XpBar />
           {g.taps && <div className="step-btns">
             <button className="step-btn go" onClick={pet}>💗 {t('us.pet')}</button>
@@ -222,7 +220,7 @@ export default function Us({ back }: { back?: boolean }) {
   // With the ritual switched off the warm things stay: notes, blind dates, the weekly talk.
   if (!g.enabled) {
     return (
-      <Screen title={t('mod.us')} accent="us" back={back} right={<AddButton />}>
+      <Screen title={t('mod.us')} accent="us" back={back}>
         <Section header={t('us.mood')}><MoodRow /></Section>
         <ForUs />
         <Section footer={t('us.off')}><Row icon="⚙️" title={t('us.settings')} chevron onClick={() => nav.settings('game')} /></Section>
@@ -241,7 +239,7 @@ export default function Us({ back }: { back?: boolean }) {
   )
 
   return (
-    <Screen title={g.mascot ? t('us.home', { name: mascotName(s, t) }) : t('mod.us')} accent="us" back={back} right={<AddButton />}>
+    <Screen title={g.mascot ? t('us.home', { name: mascotName(s, t) }) : t('mod.us')} accent="us" back={back}>
       {g.mascot ? <Room /> : <div className="us-card"><div className="room-line"><b>{t('us.tab.ritual')}</b><Flame /></div><XpBar /></div>}
       <Section header={t('us.mood')}><MoodRow /></Section>
       <FirstSteps />
