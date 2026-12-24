@@ -21,7 +21,7 @@ import type { State } from '../types'
 const pct = (x: number) => `${Math.max(0, Math.min(100, x))}%`
 
 /* ---------- the reward track: what opens next ---------- */
-interface Node { key: string; emoji: string; title: string; sub: string; pct: number; item?: string; chain?: Chain; marathon?: true }
+interface Node { key: string; emoji: string; title: string; sub: string; pct: number; item?: string; chain?: Chain; marathon?: true; how?: string }
 
 function useTrack(): Node[] {
   const s = useApp()
@@ -53,9 +53,9 @@ function useTrack(): Node[] {
   }
   // Next flame milestone and next title.
   const fm = FLAME_MILESTONES.find((n) => n > r.p.streak)
-  if (fm) nodes.push({ key: 'flame', emoji: '🔥', title: t('pg.flameTo', { n: fm }), sub: t('us.days', { n: r.p.streak }), pct: (r.p.streak / fm) * 100 })
+  if (fm) nodes.push({ key: 'flame', emoji: '🔥', title: t('pg.flameTo', { n: fm }), sub: t('us.days', { n: r.p.streak }), pct: (r.p.streak / fm) * 100, how: r.p.todayFed ? t('us.fedToday') : t('us.notYet') })
   const nt = nextTitle(r.p.level)
-  if (nt) nodes.push({ key: 'title', emoji: '🏷️', title: `«${t(`title.${nt}` as TKey)}»`, sub: t('pg.atLevel', { n: nt }), pct: (r.p.level / nt) * 100 })
+  if (nt) nodes.push({ key: 'title', emoji: '🏷️', title: `«${t(`title.${nt}` as TKey)}»`, sub: t('pg.atLevel', { n: nt }), pct: (r.p.level / nt) * 100, how: t('us.toNext', { n: r.p.level + 1, x: r.p.to - r.p.xp }) })
   // The chain closest to its next step.
   const ch = CHAINS.map((c) => ({ c, x: chainStep(c, r.chains[c.id]) })).filter((x) => !x.x.done).sort((a, b) => b.x.pct - a.x.pct)[0]
   if (ch) nodes.push({ key: 'chain', emoji: MEDALS[ch.x.reached] ?? '🏅', title: `${t(`ch.${ch.c.id}` as TKey)} ${ROMAN[ch.x.reached]}`, sub: `${r.chains[ch.c.id]} / ${ch.x.next}`, pct: ch.x.pct, chain: ch.c })
@@ -73,7 +73,7 @@ export function RewardTrack() {
     <Section header={t('pg.track')} footer={t('pg.trackHint')}>
       <div className="track">
         {nodes.map((n) => (
-          <button key={n.key} className="track-node" onClick={() => { haptic(); if (n.item && ITEMS[n.item]) setItem(ITEMS[n.item]); else if (n.chain) setChain(n.chain); else if (n.marathon) setMar(true) }}>
+          <button key={n.key} className="track-node" onClick={() => { haptic(); if (n.item && ITEMS[n.item]) setItem(ITEMS[n.item]); else if (n.chain) setChain(n.chain); else if (n.marathon) setMar(true); else if (n.how) toast(n.how, undefined, 3500) }}>
             <span className="tn-emoji">{n.emoji}</span>
             <b>{n.title}</b>
             <span className="tn-sub">{n.sub}</span>

@@ -24,6 +24,7 @@ import ProgressPage from './Progress'
 import LeadersPage from './Leaders'
 import { COMMUNITY_URL, inTelegram, telegramLinkCode, telegramPerks, telegramStatus, telegramUnlink } from '../lib/telegram'
 import { addDays, fmtDate, LOCALES, today } from '../lib/date'
+import { countRecords, readBackup } from '../lib/backup'
 import { accentColors, DEFAULT_ACCENT, PRESETS, type Accent } from '../theme'
 import { catTitle } from '../lib/cats'
 import type { Category, Design, Lang, ModuleId, State, StatusPreset, Theme, UserId } from '../types'
@@ -1130,12 +1131,14 @@ function DataPage() {
   }
   const importData = async (f?: File) => {
     if (!f) return
-    try {
-      const data = JSON.parse(await f.text()) as Partial<State>
-      // Go through update() so every imported record is synced too; who "I am" never changes.
-      update((st) => { const me = st.me; Object.assign(st, data); st.me = me })
-      toast(t('importDone'))
-    } catch { toast('⚠︎') }
+    const data = readBackup(await f.text().catch(() => ''), getState())
+    if (!data) { toast(t('importBad'), undefined, 4000); return }
+    // It replaces what is here, for both of us: say so first, and leave a way back.
+    if (!(await ask(t('importConfirm', { n: countRecords(data) }), { ok: t('importDo'), danger: true }))) return
+    const prev = getState()
+    // Go through update() so every imported record is synced too; who "I am" never changes.
+    update((st) => { Object.assign(st, data) })
+    toast(t('importDone'), { label: t('undo'), onClick: () => update((st) => { Object.assign(st, prev) }) }, 8000)
   }
   return (
     <Screen title={t('data')} back accent="settings">
@@ -1149,7 +1152,7 @@ function DataPage() {
         <button className="row tap destructive" onClick={async () => {
           if (!(await ask(SYNC_ENABLED ? t('clearConfirmSync') : t('clearConfirm'), { danger: true, ok: t('delete') }))) return
           update((st) => {
-            for (const k of ['groceries', 'tasks', 'events', 'expenses', 'recurring', 'goals', 'watch', 'music', 'recipes', 'petRecords', 'weights', 'notes', 'trips', 'photos', 'periods'] as const) {
+            for (const k of ['groceries', 'tasks', 'events', 'expenses', 'recurring', 'goals', 'watch', 'music', 'recipes', 'meals', 'terms', 'wishes', 'petRecords', 'weights', 'notes', 'trips', 'photos', 'periods'] as const) {
               ;(st[k] as { privateTo?: string; createdBy?: string }[]) = (st[k] as { privateTo?: string }[]).filter((x) => x.privateTo && x.privateTo !== st.me)
             }
           })

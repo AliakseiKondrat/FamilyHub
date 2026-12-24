@@ -1,6 +1,9 @@
 import type { Dict } from '../i18n'
 
 const it: Partial<Dict> = {
+  'importBad': "Non è una copia di Family Hub. Non è cambiato nulla.",
+  'importConfirm': "Voci nella copia: {n}. Sostituiranno ciò che avete ora entrambi. Continuare?",
+  'importDo': "Sostituisci",
   'addm.send': "Invia una canzone",
   'vw.shop.look': "Vedi cosa c’è già",
   'vw.shop.none': "Il cestino è vuoto. Spunta un articolo e finirà qui.",
@@ -894,7 +897,7 @@ const it: Partial<Dict> = {
   caption: 'Didascalia',
   linkPreviews: 'Immagini per i link',
   linkPreviewsHint: 'Un link incollato prende immagine e titolo della pagina. Se non riesce, metti la tua foto e una didascalia.',
-  clearData: 'Elimina i dati di prova',
+  'clearData': "Elimina tutte le voci",
   clearConfirm: 'Eliminare tutti i record (attività, spesa, spese, film…)? Le impostazioni restano.',
   clearConfirmSync: 'Eliminare tutti i record per entrambi — attività, spesa, spese, film, foto…? Non si può annullare. Le impostazioni restano.',
   gCalendars: 'Calendari',

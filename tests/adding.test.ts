@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { getState } from '../src/store'
+import { base, getState } from '../src/store'
+import { addItems } from '../src/screens/Groceries'
 import { draft, parseSum } from '../src/screens/AddMenu'
 import { addDays, parseQuick, today } from '../src/lib/date'
 import type { CalEvent, Expense, Note, PlanItem, Task, Track, WatchItem } from '../src/types'
@@ -25,5 +26,12 @@ describe('the + over any screen', () => {
     expect((draft(s, 'lists', 'Дача: дрова, соль') as Note).items?.map((x) => x.text)).toEqual(['дрова', 'соль'])
     expect(draft(s, 'music', 'Queen - Innuendo')).toMatchObject({ artist: 'Queen', title: 'Innuendo' } as Partial<Track>)
     expect(draft(s, 'inbox', 'глянуть https://a.pl/x')).toMatchObject({ title: 'глянуть', url: 'https://a.pl/x' } as Partial<Note>)
+  })
+  it('is not swallowed by a hidden item of the other person', () => {
+    const st = structuredClone({ ...s, me: 'a' as const, terms: [], groceries: [{ ...base('j'), title: 'Хлеб', category: 'other', done: true, privateTo: 'j' as const }] })
+    addItems(st, 'хлеб')
+    expect(st.groceries.map((g) => [g.title, g.done, g.privateTo])).toEqual([['Хлеб', false, undefined], ['Хлеб', true, 'j']])
+    addItems(st, 'хлеб')
+    expect(st.groceries).toHaveLength(2)
   })
 })

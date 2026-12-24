@@ -19,7 +19,8 @@ export const newGrocery = (st: State, title: string, category?: string): Grocery
 /** Add items (comma-separated) to the list; a known item, also under our own name for it, is just un-ticked. */
 export function addItems(st: State, text: string, category?: string) {
   for (const title of text.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean)) {
-    const existing = st.groceries.find((g) => sameThing(st.terms, g.title, title))
+    // Only among what this person sees: a hidden item of the partner's must neither swallow this one nor give itself away.
+    const existing = visible(st.groceries, st.me).find((g) => sameThing(st.terms, g.title, title))
     if (existing) { existing.done = false; existing.doneAt = undefined; if (category) existing.category = category; continue }
     st.groceries.unshift(newGrocery(st, title, category))
   }
