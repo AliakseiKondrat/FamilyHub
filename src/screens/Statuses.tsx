@@ -26,7 +26,7 @@ export function setStatus(p: StatusPreset | null) {
       preset: p.id === 'custom' ? undefined : p.id, at: new Date().toISOString(),
     })
   })
-  haptic()
+  haptic('select')
 }
 
 /** Two chips in the Today header: mine (tap to change) and my partner's — or one shared chip. */

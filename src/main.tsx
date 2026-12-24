@@ -4,6 +4,11 @@ import { registerSW } from 'virtual:pwa-register'
 import App from './App'
 import { initSync } from './sync'
 import './styles.css'
+import './skins.css'
+import './moods.css'
+
+// The screen-checking robot drives the app through these; the published build has no trace of them.
+if (import.meta.env.DEV) void Promise.all([import('./nav'), import('./store')]).then(([n, st]) => { Object.assign(window, { __nav: n.navigate, __st: st }) })
 
 registerSW({ immediate: true })
 initSync()

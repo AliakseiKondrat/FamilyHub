@@ -6,8 +6,9 @@ import { ANDROID, PRESETS as SHORTCUTS, PRESET_KINDS, androidSteps, androidUrl, 
 import { detectDevice, setPlatformChoice, usePlatform, usePlatformChoice } from '../lib/platform'
 import { getState, replaceState, uid, update, useApp } from '../store'
 import { DEFAULT_EMOJI, LANG_NAMES, moduleLabel, useT, type TKey } from '../i18n'
-import { EmojiPicker, Empty, Icon, Row, Screen, Section, Segmented, SelectRow, Sheet, Switch, TextRow, ToggleRow, haptic, toast } from '../ui'
+import { EmojiPicker, Empty, Icon, Row, Screen, Section, Segmented, SelectRow, Sheet, Switch, TextRow, ToggleRow, ask, haptic, toast } from '../ui'
 import { demoState } from '../demo'
+import { LookPicker } from './Looks'
 import { SUPABASE_URL, SYNC_ENABLED } from '../config'
 import { signOut, useSync } from '../sync'
 import { useNav, type SettingsPage } from '../nav'
@@ -322,12 +323,15 @@ function DesignPage() {
   const accents: Accent[] = [...ALL_MODULES, 'more', 'settings']
   return (
     <Screen title={t('design')} back accent="settings" subtitle={t('designHint')} searchable={false}>
+      <LookPicker />
       <div className="set-sub">🌗 {t('design.g.theme')}</div>
+      {d.skin === 'midnight' && <div className="section-footer" style={{ margin: '0 14px 8px' }}>{t('lk.alwaysDark')}</div>}
       <Choice label={t('theme')} value={s.theme} onChange={(theme) => update((st) => { st.theme = theme })}
         options={(['auto', 'light', 'dark'] as Theme[]).map((x) => ({ value: x, label: t(`theme.${x}`) }))} />
       <Choice label={`🖥️ ${t('layout')}`} value={s.prefs.layout} onChange={(layout) => setPrefs({ layout })}
         options={(['auto', 'phone', 'wide'] as const).map((x) => ({ value: x, label: t(`layout.${x}`) }))} />
       <div className="section-footer" style={{ margin: '-8px 14px 4px' }}>{t('layoutHint')}</div>
+      {(d.skin ?? 'glass') === 'glass' && <>
       <div className="set-sub">🪟 {t('design.g.shape')}</div>
       <Choice label={t('glass')} value={d.glass} onChange={(glass) => setDesign({ glass })}
         options={(['strong', 'normal', 'off'] as const).map((x) => ({ value: x, label: t(`glass.${x}`) }))} />
@@ -337,6 +341,7 @@ function DesignPage() {
         options={(['shadow', 'flat'] as const).map((x) => ({ value: x, label: t(`cards.${x}`) }))} />
       <Choice label={t('radius')} value={d.radius} onChange={(radius) => setDesign({ radius })}
         options={(['compact', 'normal', 'round'] as const).map((x) => ({ value: x, label: t(`radius.${x}`) }))} />
+      </>}
       <div className="set-sub">🔤 {t('design.g.text')}</div>
       <Choice label={t('textSize')} value={d.textSize} onChange={(textSize) => setDesign({ textSize })}
         options={(['s', 'm', 'l'] as const).map((x) => ({ value: x, label: t(`text.${x}`) }))} />
@@ -1145,11 +1150,11 @@ function DataPage() {
         <button className="row tap accent" onClick={exportData}>⬇️ {t('export')}</button>
         <button className="row tap accent" onClick={() => file.current?.click()}>⬆️ {t('importData')}</button>
         {hasExamples(s) && <button className="row tap accent" onClick={() => { removeExamples(); toast(t('ex.removed')) }}>🧹 {t('ex.remove')}</button>}
-        {!SYNC_ENABLED && <button className="row tap accent" onClick={() => { if (confirm(t('resetConfirm'))) replaceState({ ...demoState(), lang: s.lang }) }}>↺ {t('reset')}</button>}
+        {!SYNC_ENABLED && <button className="row tap accent" onClick={() => { void ask(t('resetConfirm'), { danger: true }).then((ok) => { if (ok) replaceState({ ...demoState(), lang: s.lang }) }) }}>↺ {t('reset')}</button>}
         {/* Empties every list but keeps people, sections, design and the rest of the settings. In sync mode
             this goes through update() so the deletions reach the other phone too. */}
-        <button className="row tap destructive" onClick={() => {
-          if (!confirm(SYNC_ENABLED ? t('clearConfirmSync') : t('clearConfirm'))) return
+        <button className="row tap destructive" onClick={async () => {
+          if (!(await ask(SYNC_ENABLED ? t('clearConfirmSync') : t('clearConfirm'), { danger: true, ok: t('delete') }))) return
           update((st) => {
             for (const k of ['groceries', 'tasks', 'events', 'expenses', 'recurring', 'goals', 'watch', 'music', 'recipes', 'petRecords', 'weights', 'notes', 'trips', 'photos', 'periods'] as const) {
               ;(st[k] as { privateTo?: string; createdBy?: string }[]) = (st[k] as { privateTo?: string }[]).filter((x) => x.privateTo && x.privateTo !== st.me)

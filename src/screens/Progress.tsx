@@ -131,7 +131,7 @@ export function MarathonCard() {
           {m.jokers > 0 && <span>🃏 {t('mr.jokers', { n: m.jokers })}</span>}
         </div>
       )}
-      {!m.joined && <button className="row tap accent" onClick={() => { update((st) => joinMarathon(st)); haptic(); toast(t('mr.joined')) }}>🌍 {t('mr.join')}</button>}
+      {!m.joined && <button className="row tap accent" onClick={() => { update((st) => joinMarathon(st)); haptic('reward'); toast(t('mr.joined')) }}>🌍 {t('mr.join')}</button>}
       {open && <MarathonSheet onClose={() => setOpen(false)} />}
     </Section>
   )
@@ -156,7 +156,7 @@ export function MarathonSheet({ onClose }: { onClose: () => void }) {
       <Section footer={t('mr.pitch')}>
         <button className="row tap accent" onClick={() => { startTryOn(cultureItem(c)); onClose() }}>👀 {t('mr.preview')}</button>
         <button className="row tap accent" onClick={() => setItem(ITEMS[cultureItem(c)])}>{c.flag} {t('mr.reward')}: {c.name[s.lang]}</button>
-        {!m.joined && <button className="row tap accent" onClick={() => { update((st) => joinMarathon(st)); haptic(); toast(t('mr.joined')) }}>🌍 {t('mr.join')}</button>}
+        {!m.joined && <button className="row tap accent" onClick={() => { update((st) => joinMarathon(st)); haptic('reward'); toast(t('mr.joined')) }}>🌍 {t('mr.join')}</button>}
       </Section>
       {m.joined && (
         <Section header={t('mr.progress')}>

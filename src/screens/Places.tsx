@@ -209,7 +209,7 @@ function WheelSheet({ places, tags, onOpen, onClose }: { places: Note[]; tags: s
     const steps = 14 + Math.floor(Math.random() * 6)
     timer.current = setInterval(() => {
       setShown(pool[Math.floor(Math.random() * pool.length)])
-      haptic()
+      haptic('select')
       if (++k >= steps) { clearInterval(timer.current); setSpinning(false) }
     }, 70 + k * 6)
   }

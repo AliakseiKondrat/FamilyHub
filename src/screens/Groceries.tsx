@@ -64,7 +64,7 @@ export default function Groceries({ back }: { back?: boolean }) {
           </div>
         )}
         {bought.length > 0 && (
-          <div className="chips" style={s.prefs.groceryQuickChips && frequent.length > 0 ? { paddingTop: 0 } : undefined}>
+          <div className="chips" style={s.prefs.groceryQuickChips && frequent.length > 0 ? { paddingTop: 8 } : undefined}>
             <button className="chip" onClick={() => update((st) => { st.prefs.groceryHideBought = !st.prefs.groceryHideBought })}>
               {hideBought ? `👁️ ${t('showBought')}` : `🙈 ${t('hideBought')}`} · {bought.length}
             </button>

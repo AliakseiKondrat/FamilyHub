@@ -81,7 +81,7 @@ function AnswerSheet({ frozen, onClose }: { frozen: boolean; onClose: () => void
           <div className="ci-scale">
             {SCALE.map((v) => (
               <button key={v} className={'ci-dot' + (answers[q] === v ? ' on' : '')} disabled={frozen}
-                onClick={() => { setAnswers((a) => a.map((x, i) => (i === q ? v : x))); haptic() }}>
+                onClick={() => { setAnswers((a) => a.map((x, i) => (i === q ? v : x))); haptic('select') }}>
                 <span>{FACES[v - 1]}</span><small>{v}</small>
               </button>
             ))}

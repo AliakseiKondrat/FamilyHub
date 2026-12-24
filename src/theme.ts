@@ -53,11 +53,15 @@ export function applyDesign(s: State, theme: 'light' | 'dark') {
   const el = document.documentElement
   const d = s.design
   el.dataset.theme = theme
-  el.dataset.glass = d.glass
+  el.dataset.glass = (d.skin ?? 'glass') === 'glass' ? d.glass : 'off'
   el.dataset.radius = d.radius
   el.dataset.text = d.textSize
-  el.dataset.header = d.header
-  el.dataset.cards = d.cards
+  const skin = d.skin ?? 'glass'
+  el.dataset.skin = skin
+  el.dataset.mood = d.mood ?? 'now'
+  // Every new look draws its own header and cards; the glass and header options belong to «Glass».
+  el.dataset.header = skin === 'glass' ? d.header : 'soft'
+  el.dataset.cards = (d.skin ?? 'glass') === 'glass' ? d.cards : 'own'
   el.dataset.tablabels = d.tabLabels ? 'on' : 'off'
   el.dataset.motion = d.reduceMotion ? 'reduce' : 'full'
   el.dataset.tabtint = d.tabTint
@@ -84,9 +88,11 @@ export function applyLook(s: State, theme: 'light' | 'dark') {
   el.dataset.wall = wall ? 'on' : 'off'
   el.dataset.look = id
   // Character: titles in the look's own font, its card style, its roundness.
-  if (look.font) { loadFont(look.font); el.style.setProperty('--display', FONTS[look.font].stack) } else el.style.removeProperty('--display')
-  if (look.radius != null) el.style.setProperty('--radius', `${look.radius}px`); else el.style.removeProperty('--radius')
-  el.dataset.lookcards = look.cards ?? 'none'
+  // Culture themes keep their own title font in every look; the rest take the look's.
+  const skin = s.design.skin ?? 'glass'
+  if (look.font && (skin === 'glass' || id.startsWith('atmo:c-'))) { loadFont(look.font); el.style.setProperty('--display', FONTS[look.font].stack) } else el.style.removeProperty('--display')
+  if (look.radius != null && skin === 'glass') el.style.setProperty('--radius', `${look.radius}px`); else el.style.removeProperty('--radius')
+  el.dataset.lookcards = skin === 'glass' ? look.cards ?? 'none' : 'none'
   // A culture's flag glows at the top of the screen: the soft header steps aside for it.
   el.dataset.flag = id.startsWith('atmo:c-') && wall ? 'on' : 'off'
 }

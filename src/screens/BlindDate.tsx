@@ -94,7 +94,7 @@ export function BlindWizard({ onClose }: { onClose: () => void }) {
       {step === 0 && (
         <div className="bd-moods">
           {MOODS.map((m) => (
-            <button key={m.key} className={'bd-mood' + (mood === m.key ? ' on' : '')} onClick={() => { setMood(m.key); haptic() }}>
+            <button key={m.key} className={'bd-mood' + (mood === m.key ? ' on' : '')} onClick={() => { setMood(m.key); haptic('select') }}>
               <span>{m.emoji}</span>{t(`bd.mood.${m.key}` as TKey)}
             </button>
           ))}
@@ -159,7 +159,7 @@ function Envelope({ b, onClose }: { b: BlindDate; onClose: () => void }) {
   const hints = b.hints.filter((h) => !mine || open || ms(h.at) <= Date.now())
   const set = (patch: Partial<BlindDate>) => update((st) => { st.blindDates = st.blindDates.map((x) => (x.id === b.id ? { ...x, ...patch } : x)) })
   useEffect(() => { if (mine && open && !b.openedAt) set({ openedAt: new Date().toISOString() }) }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
-  const rate = () => { set({ rating, review: review.trim() || undefined }); update((st) => award(st, 'date', `blind:${b.id}`)); haptic(); toast(t('bd.thanks')); onClose() }
+  const rate = () => { set({ rating, review: review.trim() || undefined }); update((st) => award(st, 'date', `blind:${b.id}`)); haptic('reward'); toast(t('bd.thanks')); onClose() }
   return (
     <Sheet title={`${moodEmoji(b.mood)} ${t('bd.title')}`} onClose={onClose}>
       <div className={'bd-envelope' + (open ? ' open' : '')}>

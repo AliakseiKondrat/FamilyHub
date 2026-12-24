@@ -59,7 +59,7 @@ export function setMood(value: number) {
     st.moods = st.moods.filter((m) => !(m.createdBy === st.me && m.date === d))
     st.moods.unshift({ ...base(st.me), date: d, value })
   })
-  haptic()
+  haptic('select')
 }
 
 /* ---------- pieces ---------- */
@@ -346,7 +346,7 @@ export function useLevelUp() {
     const reached = FLAME_MILESTONES.filter((m) => p.streak >= m).pop() ?? 0
     let seen: number | null = null
     try { const v = localStorage.getItem(key); seen = v == null ? null : Number(v) } catch { /* ignore */ }
-    if (seen != null && reached > seen) { setMilestone(reached); haptic() }
+    if (seen != null && reached > seen) { setMilestone(reached); haptic('reward') }
     if (seen == null || reached > seen) { try { localStorage.setItem(key, String(reached)) } catch { /* ignore */ } }
   }, [p.streak, g.enabled]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {

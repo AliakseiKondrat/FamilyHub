@@ -200,7 +200,7 @@ function CookMode({ recipe, onClose }: { recipe: Recipe; onClose: () => void }) 
     return () => { lock?.release().catch(() => {}) }
   }, [])
   const done = i >= steps.length
-  const go = (d: number) => { haptic(); setI((x) => Math.max(-1, Math.min(steps.length, x + d))) }
+  const go = (d: number) => { haptic('select'); setI((x) => Math.max(-1, Math.min(steps.length, x + d))) }
   return createPortal(
     <div className="cook">
       <div className="cook-top">
@@ -288,7 +288,7 @@ function RouletteSheet({ recipes, onOpen, onClose }: { recipes: Recipe[]; onOpen
     let k = 0
     const tick = () => {
       setShown(pool[Math.floor(Math.random() * pool.length)])
-      haptic()
+      haptic('select')
       if (++k < 14) setTimeout(tick, 70 + k * 8)
       else setSpinning(false)
     }

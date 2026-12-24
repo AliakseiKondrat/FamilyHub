@@ -151,7 +151,7 @@ function choose(item: Item) {
       case 'hat': st.game = { ...st.game, hat: item.id === DEFAULTS.hat ? undefined : item.id }; break
     }
   })
-  haptic()
+  haptic('select')
 }
 
 /* ---------- the collection screen ---------- */

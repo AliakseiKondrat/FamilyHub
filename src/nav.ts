@@ -48,6 +48,9 @@ const actions = {
   settings: (page: SettingsPage = 'root') => set({ ...nav, stack: [...nav.stack, { settings: page }] }, true),
 }
 
+/** The same actions outside React (the screen-checking robot and tests use them). */
+export const navigate = actions
+
 /** After an edge-swipe the screen is already off-screen, so the pop must not animate again. */
 let skipLeave = false
 export function popWithoutAnimation() { skipLeave = true; history.back() }

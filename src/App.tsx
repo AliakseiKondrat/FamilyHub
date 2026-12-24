@@ -34,6 +34,7 @@ import { SYNC_ENABLED } from './config'
 import { takeInviteParams } from './screens/Pairing'
 import { inTelegram, loadTelegram, paintTelegram, telegramBack, telegramLink } from './lib/telegram'
 import { useDevice } from './lib/platform'
+import { ms } from './lib/feel'
 
 // ?join=CODE and ?ref=hN must survive the sign-up round trip.
 takeInviteParams()
@@ -162,7 +163,7 @@ function useLeaving(stack: Route[]) {
   useLayoutEffect(() => {
     if (stack.length < prev.current.length && !consumeSkipLeave()) {
       setLeaving(prev.current[prev.current.length - 1])
-      const id = setTimeout(() => setLeaving(null), 320)
+      const id = setTimeout(() => setLeaving(null), ms(320))
       prev.current = stack
       return () => clearTimeout(id)
     }
@@ -198,7 +199,8 @@ export default function App() {
     const id = setTimeout(() => setGuide(guideKey), 900)
     return () => clearTimeout(id)
   }, [guideKey, tour, guide])
-  const theme = useResolvedTheme(s.theme)
+  // «Midnight» only exists in the dark.
+  const theme = useResolvedTheme(s.design.skin === 'midnight' ? 'dark' : s.theme)
   const leaving = useLeaving(nav.stack)
   const [squish, setSquish] = useState(0)
   const barRef = useRef<HTMLElement>(null)
@@ -266,7 +268,7 @@ export default function App() {
   const active = tabs.findIndex((tb) => tb.id === nav.tab)
   const go = (id: Tab) => {
     if (nav.tab === id && nav.stack.length) history.go(-nav.stack.length)
-    else if (nav.tab !== id) { setSquish((n) => n + 1); nav.setTab(id); haptic() }
+    else if (nav.tab !== id) { setSquish((n) => n + 1); nav.setTab(id); haptic('select') }
   }
 
   // Slide a finger along the bar: the lens follows and the nearest tab opens on release.

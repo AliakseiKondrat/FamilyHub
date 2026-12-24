@@ -1,0 +1,105 @@
+/*
+ * The characters of the app (design.mood): how it moves. Vibration and pace for timers live in lib/feel.ts.
+ * «As now» changes nothing.
+ */
+:root[data-mood='calm'] { --pace: 0.78; --spring: cubic-bezier(0.25, 0.8, 0.3, 1); --ease: cubic-bezier(0.25, 0.8, 0.3, 1); }
+:root[data-mood='lively'] { --pace: 1.08; --spring: cubic-bezier(0.3, 1.75, 0.45, 1); --ease: cubic-bezier(0.18, 1.12, 0.32, 1); }
+:root[data-mood='cozy'] { --pace: 1.3; --spring: cubic-bezier(0.35, 1.25, 0.5, 1); --ease: cubic-bezier(0.3, 0.9, 0.3, 1); }
+
+/* Calm: things appear where they are, nothing flies across the screen, nothing bounces. */
+[data-mood='calm'] .screen.push { animation-name: calm-in; box-shadow: none; }
+[data-mood='calm'] .leaving-wrap > .screen { animation-name: calm-out; }
+[data-mood='calm'] .covered-wrap > .screen { transform: none; filter: none; }
+[data-mood='calm'] .sheet:not(.closing) { animation-name: calm-sheet; }
+[data-mood='calm'] :is(.card, .banner, .chip, .glass-btn, .tab, .poster, .goal, .more-item, .recipe-card, .track-card, .wish-card):active { transform: none; opacity: 0.62; }
+[data-mood='calm'] .check.on, [data-mood='calm'] .tab-lens > i.squish { animation: none; }
+[data-mood='calm'] :is(.mascot-emoji, .tree-emoji, .frame-deco) { animation-duration: 7s; }
+@keyframes calm-in { from { opacity: 0; transform: translateX(14px); } }
+@keyframes calm-out { to { opacity: 0; transform: translateX(14px); } }
+@keyframes calm-sheet { from { opacity: 0; transform: translateY(28px); } }
+[data-layout='wide'][data-mood='calm'] .sheet:not(.closing) { animation-name: sheet-pop; }
+
+/* Lively: cards arrive one after another, presses squash, finished things throw sparks. */
+[data-mood='lively'] :is(.card, .banner, .chip, .glass-btn, .poster, .goal, .more-item, .recipe-card, .track-card, .wish-card):active { transform: scale(0.9); }
+[data-mood='lively'] .row.tap:active .row-icon { transform: scale(1.16) rotate(-6deg); }
+[data-mood='lively'] .row-icon { transition: transform calc(0.3s * var(--pace)) var(--spring); }
+[data-mood='lively'] .screen-body > * { animation: rise calc(0.46s * var(--pace)) var(--ease) backwards; }
+[data-mood='lively'] .tab.on svg, [data-mood='lively'] .tab.on .tab-emoji { animation: hop calc(0.46s * var(--pace)) var(--ease); }
+@keyframes rise { from { opacity: 0; transform: translateY(26px) scale(0.97); } }
+@keyframes hop { 40% { transform: translateY(-7px) scale(1.12); } }
+.sparks { position: fixed; z-index: 80; width: 0; height: 0; pointer-events: none; }
+.sparks i { position: absolute; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: hsl(var(--h) 90% 60%); animation: spark 0.6s cubic-bezier(0.15, 0.8, 0.4, 1) forwards; }
+@keyframes spark { from { transform: scale(0.4); } 55% { opacity: 1; } to { transform: translate(var(--x), var(--y)) scale(0.2); opacity: 0; } }
+
+/* Cozy: soft and slow, like turning a page; the mascot peeks in when you finish something. */
+[data-mood='cozy'] .screen.push { animation-name: cozy-in; }
+[data-mood='cozy'] .leaving-wrap > .screen { animation-name: cozy-out; }
+[data-mood='cozy'] .covered-wrap > .screen { transform: scale(0.96); filter: brightness(0.92); }
+[data-mood='cozy'] .screen-body > * { animation: cozy-rise calc(0.5s * var(--pace)) var(--ease) backwards; }
+[data-mood='cozy'] .empty .e-emoji { animation: mascot-breathe 5s ease-in-out infinite; }
+@keyframes cozy-in { from { opacity: 0; transform: translateY(34px) scale(0.98); } }
+@keyframes cozy-out { to { opacity: 0; transform: translateY(34px) scale(0.98); } }
+@keyframes cozy-rise { from { opacity: 0; transform: translateY(14px); } }
+[data-mood='lively'] .screen-body > :nth-child(2), [data-mood='cozy'] .screen-body > :nth-child(2) { animation-delay: calc(0.05s * var(--pace)); }
+[data-mood='lively'] .screen-body > :nth-child(3), [data-mood='cozy'] .screen-body > :nth-child(3) { animation-delay: calc(0.1s * var(--pace)); }
+[data-mood='lively'] .screen-body > :nth-child(4), [data-mood='cozy'] .screen-body > :nth-child(4) { animation-delay: calc(0.14s * var(--pace)); }
+[data-mood='lively'] .screen-body > :nth-child(n + 5), [data-mood='cozy'] .screen-body > :nth-child(n + 5) { animation-delay: calc(0.18s * var(--pace)); }
+
+/* ---------- the app's own question ---------- */
+.ask-wrap { position: fixed; inset: 0; z-index: 99; display: grid; place-items: center; padding: 28px; background: rgba(0, 0, 0, 0.42); animation: fade calc(0.2s * var(--pace)) var(--ease); }
+.ask { width: 100%; max-width: 320px; padding: 22px 16px 14px; border-radius: max(var(--radius), 4px); background: var(--cell); color: var(--label); box-shadow: 0 24px 70px rgba(0, 0, 0, 0.35); animation: pop-in calc(0.32s * var(--pace)) var(--spring); }
+.ask p { margin: 0 8px 18px; text-align: center; font-size: 17px; font-weight: 600; line-height: 1.35; }
+.ask div { display: flex; gap: 10px; }
+.ask button { flex: 1; min-height: 48px; border: 0; border-radius: min(var(--radius), 16px); background: var(--fill); color: var(--label); font-weight: 650; }
+.ask button.danger { background: var(--red); color: #fff; }
+.ask button.main { background: var(--blue); color: var(--cell); }
+.ask button:active { opacity: 0.7; }
+.ask-wrap.out { animation: fade-out calc(0.18s * var(--pace)) var(--ease) forwards; }
+
+/* ---------- picking a look and a character ---------- */
+.lk-row { display: flex; align-items: flex-start; gap: 12px; overflow-x: auto; padding: 4px 16px 14px; scroll-snap-type: x proximity; scrollbar-width: none; }
+.lk-row::-webkit-scrollbar { display: none; }
+.lk-pick { flex: 0 0 128px; scroll-snap-align: center; border: 0; background: none; padding: 0; text-align: left; color: var(--label); }
+.lk-pick strong, .lk-mood strong { display: block; font-size: 15px; font-weight: 700; margin-top: 9px; }
+.lk-pick small, .lk-mood small { display: block; font-size: 12.5px; line-height: 1.3; color: var(--label2); margin-top: 2px; }
+.lk-note { margin: 0 14px 6px; }
+.lk { --p: #6d5df0; position: relative; display: flex; flex-direction: column; gap: 6px; width: 128px; height: 188px; padding: 14px 10px; border-radius: 20px; overflow: hidden; background: #eef0f7; color: #14141c; box-shadow: 0 0 0 1px color-mix(in srgb, var(--label) 14%, transparent); transition: box-shadow 0.2s; }
+.lk-pick.on .lk { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--blue); }
+.lk-top { position: absolute; inset: 0 0 auto; height: 74px; background: linear-gradient(160deg, #cfc6ff, #f3d5ef); -webkit-mask-image: linear-gradient(#000 50%, transparent); mask-image: linear-gradient(#000 50%, transparent); }
+.lk b { position: relative; font-size: 25px; line-height: 1; margin: 8px 0 6px; }
+.lk-card { position: relative; display: grid; gap: 5px; padding: 9px; border-radius: 11px; background: #fff; box-shadow: 0 3px 8px rgba(20, 20, 60, 0.09); }
+.lk-card i { height: 5px; border-radius: 3px; background: currentColor; opacity: 0.72; width: 70%; }
+.lk-card i + i { opacity: 0.25; width: 45%; }
+.lk-bar { position: absolute; left: 8px; right: 8px; bottom: 8px; height: 24px; border-radius: 12px; display: flex; justify-content: space-around; align-items: center; background: rgba(255, 255, 255, 0.86); box-shadow: 0 4px 12px rgba(20, 20, 60, 0.16); }
+.lk-bar i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: 0.35; }
+.lk-bar i:first-child { background: var(--p); opacity: 1; }
+.lk-paper { --p: #a8461f; background: #f3ecde; color: #2b2118; }
+.lk-paper .lk-top { background: repeating-linear-gradient(180deg, transparent 0 11px, rgba(168, 70, 31, 0.22) 11px 12px); -webkit-mask-image: none; mask-image: none; }
+.lk-paper b { font-family: ui-serif, Georgia, serif; }
+.lk-paper .lk-card { border-radius: 3px; background: #fffdf7; box-shadow: 0 0 0 1px rgba(43, 33, 24, 0.12), 0 5px 8px -4px rgba(70, 45, 20, 0.3); }
+.lk-paper .lk-bar, .lk-nordic .lk-bar, .lk-magazine .lk-bar { left: 0; right: 0; bottom: 0; height: 28px; border-radius: 0; background: #fffdf7; box-shadow: 0 -1px 0 rgba(43, 33, 24, 0.2); }
+.lk-magazine { --p: #ff5a3c; background: #fff; color: #0a0a0a; }
+.lk-magazine .lk-top { inset: 11px auto auto 10px; width: 22px; height: 4px; background: #e6321a; -webkit-mask-image: none; mask-image: none; }
+.lk-magazine b { font-size: 38px; font-weight: 900; letter-spacing: -2px; }
+.lk-magazine .lk-card { border-radius: 0; border-top: 2.5px solid #0a0a0a; box-shadow: none; padding: 7px 0; }
+.lk-magazine .lk-bar { background: #0a0a0a; color: #fff; }
+.lk-magazine .lk-bar i { border-radius: 0; }
+.lk-midnight { --p: #8fb4ff; background: #070a16; color: #eef2ff; }
+.lk-midnight .lk-top { height: 100px; background: radial-gradient(60% 80% at 20% 0, #7c5cff, transparent), radial-gradient(60% 70% at 88% 10%, #1ee3b4, transparent); opacity: 0.6; }
+.lk-midnight .lk-card { background: #131930; box-shadow: inset 0 0 0 1px rgba(143, 180, 255, 0.2); }
+.lk-midnight .lk-bar { background: #131930; box-shadow: 0 0 16px -3px rgba(143, 180, 255, 0.6); }
+.lk-clay { --p: #6d43d9; background: #ddd1f5; color: #2d2342; }
+.lk-clay .lk-top { width: 50px; height: 50px; border-radius: 50%; inset: 8px -12px auto auto; background: #c39bf5; -webkit-mask-image: none; mask-image: none; }
+.lk-clay .lk-card, .lk-clay .lk-bar { background: #f8f5fd; border-radius: 15px; box-shadow: inset 0 2px 3px #fff, inset 0 -4px 6px rgba(45, 35, 66, 0.18), 0 6px 9px -4px rgba(45, 35, 66, 0.35); }
+.lk-clay .lk-bar i { width: 10px; height: 10px; }
+.lk-nordic { --p: #2f6655; background: #eef0ea; color: #20302b; }
+.lk-nordic .lk-top { background: radial-gradient(70% 34px at 16% 100%, #b9cbc3 98%, transparent), radial-gradient(66% 48px at 90% 100%, #cfdad3 98%, transparent), radial-gradient(9px 9px at 78% 26px, #e9b98e 95%, transparent); -webkit-mask-image: none; mask-image: none; }
+.lk-nordic b { font-weight: 600; }
+.lk-nordic .lk-card { box-shadow: none; background: #f9faf6; }
+.lk-moods { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 14px 14px; }
+.lk-mood { border: 0; text-align: left; padding: 13px 14px; border-radius: min(var(--radius), 20px); background: var(--cell); color: var(--label); box-shadow: var(--card-shadow); }
+.lk-mood span { font-size: 24px; }
+.lk-mood strong { margin-top: 3px; }
+.lk-mood.on { box-shadow: inset 0 0 0 2.5px var(--blue); }
+[data-layout='wide'] .screen-body > :is(.lk-row, .lk-moods) { column-span: all; }
+[data-layout='wide'] .lk-moods { grid-template-columns: repeat(4, 1fr); }

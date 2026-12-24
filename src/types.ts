@@ -268,7 +268,13 @@ export interface Design {
   reduceMotion: boolean
   haptics: boolean
   tabTint: 'blue' | 'accent' | 'mono'
+  /** The look of the whole app: material, shapes, type. Colours still come from the theme. */
+  skin?: Skin
+  /** The character: pace, movement, vibration, reactions. */
+  mood?: Character
 }
+export type Skin = 'glass' | 'paper' | 'magazine' | 'midnight' | 'clay' | 'nordic'
+export type Character = 'now' | 'calm' | 'lively' | 'cozy'
 
 export interface Prefs {
   /** Four tabs in the bottom bar; "More" is always fifth. */

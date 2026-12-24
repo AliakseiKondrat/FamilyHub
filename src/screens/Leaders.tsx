@@ -45,7 +45,7 @@ export default function LeadersPage() {
     const { error } = await supabase!.rpc('leaderboard_join', { p_nickname: nick.trim(), p_emoji: s.users.a.emoji + s.users.j.emoji, p_flame: r.p.best, p_stamps: r.m.stamps.length })
     setBusy(false)
     if (error) { toast('⚠︎ ' + error.message); return }
-    haptic(); toast(t('lb.joined')); load()
+    haptic('reward'); toast(t('lb.joined')); load()
   }
   const leave = async () => {
     setBusy(true)

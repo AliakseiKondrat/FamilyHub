@@ -54,13 +54,13 @@ function useTilePress(id: ModuleId, editing: boolean, open: () => void, onStar: 
     onPointerDown: () => {
       fired.current = false
       if (editing) return
-      timer.current = setTimeout(() => { fired.current = true; haptic(); onStar(toggleFavorite(id)) }, 480)
+      timer.current = setTimeout(() => { fired.current = true; haptic('long'); onStar(toggleFavorite(id)) }, 480)
     },
     onPointerUp: cancel, onPointerLeave: cancel, onPointerCancel: cancel,
     onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
     onClick: () => {
       if (fired.current) { fired.current = false; return }
-      if (editing) { haptic(); toggleFavorite(id) } else open()
+      if (editing) { haptic('select'); toggleFavorite(id) } else open()
     },
   }
 }

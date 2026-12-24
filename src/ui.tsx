@@ -7,7 +7,7 @@ import { popWithoutAnimation, useNav } from './nav'
 import { today } from './lib/date'
 import { accentStyle, type Accent } from './theme'
 import { guessEmoji, recordEmoji } from './lib/emoji'
-import { telegramHaptic } from './lib/telegram'
+import { celebrate, haptic, ms } from './lib/feel'
 
 /* ---------- Icons (SF Symbols look-alikes) ---------- */
 const PATHS: Record<string, ReactNode> = {
@@ -130,7 +130,7 @@ export function Screen({ title, accent, left, right, children, back, subtitle, h
     el.classList.remove('dragging')
     if (d.dx > el.clientWidth * 0.33) {
       el.style.transform = 'translateX(100%)'
-      setTimeout(popWithoutAnimation, 280)
+      setTimeout(popWithoutAnimation, ms(280))
     } else el.style.transform = ''
   }
 
@@ -239,14 +239,17 @@ export function Swipe({ children, onDelete, onComplete }: { children: ReactNode;
   const [drag, setDrag] = useState(false)
   const [removing, setRemoving] = useState(false)
   const start = useRef<{ x: number; y: number; base: number; locked?: 'h' | 'v' } | null>(null)
+  const start0 = useRef<HTMLDivElement>(null)
+  // One click exactly when the finger passes the point where letting go does something.
+  const armed = useRef(false)
   const W = 88
-  const remove = () => {
-    if (!confirmDelete()) { setX(0); return }
+  const remove = async () => {
+    if (!(await confirmDelete())) { setX(0); return }
     const prev = getState()
-    haptic(); setRemoving(true); setX(-window.innerWidth); setTimeout(() => { onDelete(); offerUndo(prev) }, 260)
+    haptic('delete'); setRemoving(true); setX(-window.innerWidth); setTimeout(() => { onDelete(); offerUndo(prev) }, ms(260))
   }
   return (
-    <div className={'swipe' + (removing ? ' removing' : '')}>
+    <div ref={start0} className={'swipe' + (removing ? ' removing' : '')}>
       <div className="swipe-actions">
         <button style={{ background: 'var(--red)' }} onClick={remove}>{t('delete')}</button>
       </div>
@@ -263,14 +266,20 @@ export function Swipe({ children, onDelete, onComplete }: { children: ReactNode;
           if (!s) return
           const dx = e.clientX - s.x, dy = e.clientY - s.y
           if (!s.locked && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) s.locked = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v'
-          if (s.locked === 'h') { e.stopPropagation(); setDrag(true); setX(Math.min(onComplete ? W * 1.6 : 0, Math.max(-W * 2, s.base + dx))) }
+          if (s.locked === 'h') {
+            e.stopPropagation(); setDrag(true)
+            const nx = Math.min(onComplete ? W * 1.6 : 0, Math.max(-W * 2, s.base + dx))
+            const now = (!!onComplete && nx > W) || nx < -W * 1.6
+            if (now !== armed.current) { armed.current = now; if (now) haptic('long') }
+            setX(nx)
+          }
         }}
         onPointerUp={() => {
           const s = start.current
-          start.current = null
+          start.current = null; armed.current = false
           if (!s?.locked || s.locked === 'v') return
           setDrag(false)
-          if (x > W && onComplete) { haptic(); onComplete(); setX(0) }
+          if (x > W && onComplete) { celebrate(start0.current); onComplete(); setX(0) }
           else if (x < -W * 1.6) remove()
           else setX(x < -W / 2 ? -W : 0)
         }}
@@ -286,14 +295,14 @@ export function Swipe({ children, onDelete, onComplete }: { children: ReactNode;
 export function Check({ on, onChange, color }: { on: boolean; onChange: () => void; color?: string }) {
   return (
     <button className={'check' + (on ? ' on' : '')} style={{ '--c': color } as CSSProperties}
-      onClick={(e) => { e.stopPropagation(); haptic(); onChange() }} aria-pressed={on}>
+      onClick={(e) => { e.stopPropagation(); if (on) haptic('select'); else celebrate(e.currentTarget); onChange() }} aria-pressed={on} aria-label={translate(getState().lang, 'done')}>
       <Icon name="check" />
     </button>
   )
 }
 
 export function Switch({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
-  return <button className={'switch' + (on ? ' on' : '')} onClick={() => { haptic(); onChange(!on) }} role="switch" aria-checked={on} />
+  return <button className={'switch' + (on ? ' on' : '')} onClick={() => { haptic('select'); onChange(!on) }} role="switch" aria-checked={on} />
 }
 
 /** Segmented control whose thumb slides with a spring. */
@@ -305,7 +314,7 @@ export function Segmented<T extends string>({ value, options, onChange, inSheet 
     <div className={'seg' + (inSheet ? ' in-sheet' : '')}>
       <div className="seg-thumb" style={{ width: `calc((100% - 6px) / ${options.length})`, transform: `translateX(${i * 100}%)` }} />
       {options.map((o) => (
-        <button key={o.value} className={o.value === value ? 'on' : ''} onClick={() => { if (o.value !== value) haptic(); onChange(o.value) }}>{o.label}</button>
+        <button key={o.value} className={o.value === value ? 'on' : ''} onClick={() => { if (o.value !== value) haptic('select'); onChange(o.value) }}>{o.label}</button>
       ))}
     </div>
   )
@@ -341,41 +350,78 @@ function useDelayedFocus(ref: React.RefObject<HTMLElement>, when: unknown = true
 
 /* ---------- Delete confirmation ---------- */
 /** True when it's fine to delete: the setting is off, or the person confirmed. */
-export function confirmDelete() {
+export function confirmDelete(): Promise<boolean> {
   const s = getState()
-  return !s.prefs.confirmDelete || window.confirm(translate(s.lang, 'confirmDelete'))
+  return s.prefs.confirmDelete ? ask(translate(s.lang, 'confirmDelete'), { ok: translate(s.lang, 'delete'), danger: true }) : Promise.resolve(true)
+}
+
+/** The app's own question instead of the browser's grey box. Resolves to true only for the main button. */
+export function ask(text: string, o: { ok?: string; danger?: boolean } = {}): Promise<boolean> {
+  const lang = getState().lang
+  return new Promise((resolve) => {
+    const back = document.activeElement as HTMLElement | null
+    const wrap = document.createElement('div')
+    wrap.className = 'ask-wrap'
+    const box = document.createElement('div')
+    box.className = 'ask'
+    box.setAttribute('role', 'alertdialog')
+    box.setAttribute('aria-modal', 'true')
+    const p = document.createElement('p')
+    p.id = 'ask-text'
+    p.textContent = text
+    box.setAttribute('aria-labelledby', p.id)
+    const no = document.createElement('button')
+    no.textContent = translate(lang, 'cancel')
+    const yes = document.createElement('button')
+    yes.className = o.danger ? 'danger' : 'main'
+    yes.textContent = o.ok ?? translate(lang, 'done')
+    const row = document.createElement('div')
+    row.append(no, yes)
+    box.append(p, row)
+    wrap.append(box)
+    let over = false
+    const finish = (v: boolean) => {
+      if (over) return
+      over = true
+      document.removeEventListener('keydown', key, true)
+      wrap.classList.add('out')
+      setTimeout(() => wrap.remove(), ms(180))
+      back?.focus?.({ preventScroll: true })
+      resolve(v)
+    }
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false) }
+      if (e.key === 'Tab') { e.preventDefault(); (document.activeElement === no ? yes : no).focus() }
+    }
+    no.onclick = () => { haptic('tap'); finish(false) }
+    yes.onclick = () => finish(true)
+    wrap.onclick = (e) => { if (e.target === wrap) finish(false) }
+    document.addEventListener('keydown', key, true)
+    document.body.append(wrap)
+    haptic('long')
+    no.focus({ preventScroll: true })
+  })
 }
 // Every "Delete" button in an editor is a .row.destructive labelled with the translated word;
 // catch them in one place instead of wiring each editor.
+let confirmed: Element | null = null
 if (typeof document !== 'undefined') {
   document.addEventListener('click', (e) => {
     const el = (e.target as HTMLElement).closest?.('.row.destructive')
     if (!el || el.textContent?.trim() !== translate(getState().lang, 'delete')) return
-    if (!confirmDelete()) { e.stopPropagation(); e.preventDefault(); return }
+    if (getState().prefs.confirmDelete && confirmed !== el) {
+      // Hold the press, ask, and press it again for the person once they agree.
+      e.stopPropagation(); e.preventDefault()
+      void confirmDelete().then((ok) => { if (ok && el.isConnected) { confirmed = el; (el as HTMLElement).click(); confirmed = null } })
+      return
+    }
+    haptic('delete')
     const prev = getState()
     setTimeout(() => offerUndo(prev), 0)
   }, true)
 }
 
-/* ---------- Haptics ---------- */
-// iOS Safari has no Vibration API, but toggling a native <input switch> (iOS 18+) plays the system haptic.
-let hapticLabel: HTMLLabelElement | null = null
-export function haptic() {
-  if (!getState().design.haptics) return
-  if (telegramHaptic()) return
-  if (navigator.vibrate) { navigator.vibrate(8); return }
-  if (!hapticLabel) {
-    hapticLabel = document.createElement('label')
-    hapticLabel.setAttribute('aria-hidden', 'true')
-    hapticLabel.style.cssText = 'position:fixed;left:-100px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none'
-    const input = document.createElement('input')
-    input.type = 'checkbox'
-    input.setAttribute('switch', '')
-    hapticLabel.appendChild(input)
-    document.body.appendChild(hapticLabel)
-  }
-  hapticLabel.click()
-}
+export { haptic, celebrate }
 
 /* ---------- Sheet (modal card from the bottom, drag down to dismiss) ---------- */
 /** Each open sheet gets its own history entry, so the system back gesture closes the sheet first, like a native app. */
@@ -397,7 +443,7 @@ export function Sheet({ title, onClose, onDone, doneDisabled, children }: {
     if (!fromBack && history.state?.sheet === myId.current) history.back()
     leaving.current = true
     setClosing(true)
-    setTimeout(() => { after?.(); onClose() }, 240)
+    setTimeout(() => { after?.(); onClose() }, ms(240))
   }
   const closeRef = useRef(close)
   closeRef.current = close
@@ -566,14 +612,14 @@ export function Avatar({ who }: { who: Who }) {
 }
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined
-export function toast(text: string, action?: { label: string; onClick: () => void }, ms = 1800) {
+export function toast(text: string, action?: { label: string; onClick: () => void }, stay = 1800) {
   document.querySelector('.toast')?.remove()
   const el = document.createElement('div')
   el.className = 'toast lg' + (action ? ' with-action' : '')
   const span = document.createElement('span')
   span.textContent = text
   el.appendChild(span)
-  const hide = () => { el.classList.add('out'); setTimeout(() => el.remove(), 260) }
+  const hide = () => { el.classList.add('out'); setTimeout(() => el.remove(), ms(250)) }
   if (action) {
     const b = document.createElement('button')
     b.textContent = action.label
@@ -582,7 +628,7 @@ export function toast(text: string, action?: { label: string; onClick: () => voi
   }
   document.body.appendChild(el)
   clearTimeout(toastTimer)
-  toastTimer = setTimeout(hide, ms)
+  toastTimer = setTimeout(hide, stay)
 }
 
 /* ---------- Undo delete ---------- */

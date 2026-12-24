@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
 import { SUPABASE_URL } from '../config'
+import type { Feel } from './feel'
 
 /*
  * Family Hub as a Telegram mini app: the same PWA code, opened from the bot's menu button.
@@ -12,7 +13,7 @@ interface WebApp {
   ready(): void; expand(): void
   setHeaderColor(c: string): void; setBackgroundColor(c: string): void
   BackButton: { show(): void; hide(): void; onClick(f: () => void): void; offClick(f: () => void): void }
-  HapticFeedback?: { impactOccurred(s: 'light' | 'medium'): void }
+  HapticFeedback?: { impactOccurred(s: 'light' | 'medium' | 'soft'): void; selectionChanged?(): void; notificationOccurred?(s: 'success' | 'warning' | 'error'): void }
 }
 const w = window as Window & { Telegram?: { WebApp?: WebApp }; TelegramWebviewProxy?: unknown }
 
@@ -55,7 +56,16 @@ export function telegramBack(show: boolean) {
   else { backHandler = null; app.BackButton.hide() }
 }
 
-export const telegramHaptic = () => { const h = webApp()?.HapticFeedback; if (h) { h.impactOccurred('light'); return true } return false }
+/** Telegram has real haptics on both systems: choices, results and plain touches each feel different. */
+export function telegramFeel(kind: Feel) {
+  const h = webApp()?.HapticFeedback
+  if (!h) return false
+  if (kind === 'select' && h.selectionChanged) h.selectionChanged()
+  else if ((kind === 'done' || kind === 'reward') && h.notificationOccurred) h.notificationOccurred('success')
+  else if (kind === 'error' && h.notificationOccurred) h.notificationOccurred('error')
+  else h.impactOccurred(kind === 'delete' || kind === 'long' ? 'medium' : 'light')
+  return true
+}
 
 const FN = `${SUPABASE_URL}/functions/v1/telegram`
 
