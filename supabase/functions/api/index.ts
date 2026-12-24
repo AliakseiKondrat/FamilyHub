@@ -185,7 +185,7 @@ const MERCHANT_CATS: [RegExp, string][] = [
 ]
 /** "1 234,56 zł" / "€12.50" / "45,20" → 1234.56 / 12.5 / 45.2 */
 function parseAmount(s: string) {
-  const m = String(s).replace(/\s| /g, '').match(/\d+(?:[.,]\d{3})*(?:[.,]\d{1,2})?/)
+  const m = String(s).replace(/\s|\u00a0/g, '').match(/\d+(?:[.,]\d{3})*(?:[.,]\d{1,2})?/)
   if (!m) return NaN
   // The last separator followed by 1–2 digits is the decimal point; any others group thousands.
   const dec = m[0].match(/^(.*)[.,](\d{1,2})$/)

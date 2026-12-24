@@ -13,9 +13,9 @@ export const decodeEntities = (s: string) => s.replace(/&(?:#x([\da-f]{1,6})|#(\
 export interface Caption { title?: string; /** The name reads like a name: short, whole, not a hello to somebody. */ sure?: boolean; ingredients: string[]; steps: string[]; author?: string }
 
 const NEED = /^(?:итак\W+)?(?:что нужно|нам понадоб|вам понадоб|понадоб|ингредиент|інгредієнт|состав|рецепт\s*:|składnik|potrzebuj|ingredien|zutaten|rezept\s*:|recipe\s*:|receta\s*:|you(?:'|’)?ll need|what you need|necesit|secret sauce|соус\s*:|sauce\s*:|au(?:ß|ss)erdem|для )/i
-const HOW = /^(?:приготовлен|способ|как готов|готовим|шаги|інструкц|приготуван|method|instruction|direction|steps|how to|preparation|zubereitung|przygotowan|sposób|preparaci|elaboraci|procediment|preparazione)/i
+const HOW = /^(?:приготовлен|способ|как готов|готовим|шаги|инструкц|приготуван|method|instruction|direction|steps|how to|preparation|zubereitung|przygotowan|sposób|preparaci|elaboraci|procediment|preparazione)/i
 const STOP = /^(?:nährwert|кбжу|калори|kcal|calori|nutrition|macros|wartości|подпис|сохран|follow|save this|enjoy|приятного|bon app|smacznego|#)/i
-const BULLET = /^\s*(?:[-–—•●▪◦*·✔✅☑]|\p{Extended_Pictographic}️?|\d{1,2}[.)]\s)\s*/u
+const BULLET = /^\s*(?:[-–—•●▪◦*·✔✅☑]|\p{Extended_Pictographic}\ufe0f?|\d{1,2}[.)]\s)\s*/u
 
 const plain = (x: string) => x.replace(/[\u200b-\u200f\u2028\u2029\u2800\ufeff]/g, ' ').replace(/\p{Extended_Pictographic}|\p{Emoji_Modifier}|[\ufe0f\u200d]/gu, ' ').replace(/[#@][\p{L}\p{N}_.]+/gu, ' ').replace(/\s+/g, ' ').trim()
 const calm = (x: string) => (x.length > 6 && x === x.toUpperCase() && x !== x.toLowerCase() ? x[0] + x.slice(1).toLowerCase() : x)
