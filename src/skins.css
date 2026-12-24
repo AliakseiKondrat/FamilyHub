@@ -184,7 +184,7 @@
   --bg: #1a1626; --cell: #2a243c; --cell-hi: #393150; --blue: #b79bff;
   --label: #f3eeff; --label2: rgba(226, 216, 250, 0.72); --label3: rgba(226, 216, 250, 0.36); --sep: rgba(226, 216, 250, 0.1);
   --fill: rgba(200, 180, 255, 0.11); --fill2: rgba(200, 180, 255, 0.21);
-  --puff-hi: rgba(255, 255, 255, 0.15); --puff-lo: rgba(0, 0, 0, 0.4);
+  --puff-hi: rgba(255, 255, 255, 0.15); --puff-lo: rgba(0, 0, 0, 0.4); --under: rgba(0, 0, 0, 0.7);
 }
 :root[data-skin='clay'][data-header] {
   .aura { background: radial-gradient(48px 48px at 88% 22%, color-mix(in srgb, var(--a2) 50%, var(--bg)) 98%, transparent), radial-gradient(92px 92px at 104% 56%, color-mix(in srgb, var(--a1) 36%, var(--bg)) 98%, transparent), color-mix(in srgb, var(--a2) 22%, var(--bg)); }
@@ -214,7 +214,7 @@
   .check.on svg { color: var(--cell); }
   .switch { box-shadow: var(--press); }
   .switch::after { box-shadow: var(--puff); }
-  .tabbar { background: var(--cell); box-shadow: var(--puff), 0 18px 34px -12px color-mix(in srgb, var(--label) 45%, transparent); }
+  .tabbar { background: var(--cell); box-shadow: var(--puff), 0 18px 34px -12px var(--under, color-mix(in srgb, var(--label) 45%, transparent)); }
   .tab-lens > i { background: var(--blue); box-shadow: inset 0 3px 4px rgba(255, 255, 255, 0.4), inset 0 -4px 6px rgba(0, 0, 0, 0.22); }
   .tab.on { color: var(--cell); }
   .progress { height: 12px; border-radius: 6px; box-shadow: var(--press); }
@@ -287,6 +287,6 @@
 :root[data-wall='on']:not([data-skin='glass'])[data-header] .aura { opacity: 0.55; }
 /* Looks whose bar is glued to the bottom edge: content and floating things sit right above it. */
 :root:is([data-skin='paper'], [data-skin='magazine'], [data-skin='nordic']) { --tab-pad: var(--safe-b); }
-:root:is([data-skin='paper'], [data-skin='magazine'], [data-skin='nordic']) .screen { padding-bottom: calc(var(--tab-h) + var(--safe-b) + 28px); }
+:root:is([data-skin='paper'], [data-skin='magazine'], [data-skin='nordic']) .screen { --pad-b: calc(var(--tab-h) + var(--safe-b) + 28px); }
 :root:is([data-skin='paper'], [data-skin='magazine'], [data-skin='nordic']) .toast { bottom: calc(var(--tab-h) + var(--safe-b) + 16px); }
 :root:is([data-skin='paper'], [data-skin='magazine'], [data-skin='nordic']) .mini-player { bottom: calc(var(--tab-h) + var(--safe-b) + 10px); }

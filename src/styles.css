@@ -88,7 +88,7 @@ a { color: var(--blue); text-decoration: none; }
 .screen {
   position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; z-index: 1; background: var(--bg);
   -webkit-overflow-scrolling: touch;
-  padding-bottom: calc(var(--tab-h) + var(--tab-bottom) + 28px);
+  --pad-b: calc(var(--tab-h) + var(--tab-bottom) + 28px); padding-bottom: var(--pad-b);
   transition: transform calc(0.42s * var(--pace)) var(--ease), filter calc(0.42s * var(--pace)) var(--ease);
   animation: screen-in 0.28s ease-out;
 }
@@ -524,7 +524,7 @@ svg.pic.tinted { color: color-mix(in srgb, var(--c) 72%, var(--label)); }
 .sb-item.sep::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: -6px; height: 0.5px; background: var(--sep); }
 .sb-ico { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-size: 16px; flex: none; }
 .main { position: absolute; left: 288px; right: 0; top: 0; bottom: 0; overflow: hidden; }
-[data-layout='wide'] .screen { padding-bottom: calc(var(--safe-b) + 40px); }
+:root[data-layout='wide'] .screen.screen { --pad-b: calc(var(--safe-b) + 40px); }
 [data-layout='wide'] .screen.push { box-shadow: -10px 0 30px rgba(0, 0, 0, 0.1); }
 [data-layout='wide'] .large-title { font-size: 40px; line-height: 46px; padding-left: 28px; padding-right: 28px; }
 [data-layout='wide'] .subtitle, [data-layout='wide'] .hero-block { padding-left: 28px; padding-right: 28px; }
@@ -1736,7 +1736,8 @@ textarea.cap, .title .cap, .large-title .cap { display: inline-block; }
 .more-f { margin: 0 14px 18px; }
 
 /* ---------- ask ---------- */
-.chat { display: flex; flex-direction: column; gap: 12px; padding: 4px 14px 20px; min-height: 58vh; }
+.chat { display: flex; flex-direction: column; gap: 12px; padding: 4px 14px 0; margin-bottom: -14px; min-height: calc(100vh - var(--safe-t) - var(--pad-b) - 160px); min-height: calc(100dvh - var(--safe-t) - var(--pad-b) - 160px); }
+.two-lines { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .chat-pair { display: grid; gap: 10px; }
 .chat-line { display: flex; align-items: flex-end; gap: 8px; }
 .chat-who { flex: none; width: 34px; height: 34px; display: grid; place-items: center; font-size: 24px; }
@@ -1748,10 +1749,15 @@ textarea.cap, .title .cap, .large-title .cap { display: inline-block; }
 .chat-hints { padding: 4px 0; }
 .chat-hints .chip { background: var(--cell); min-height: 40px; }
 .chat-clear { align-self: center; border: 0; background: none; color: var(--label2); min-height: 44px; font-size: 14px; }
-.chat-input { position: sticky; bottom: calc(var(--safe-b) + 96px); margin: auto 0 0; color: var(--label); background: var(--cell); box-shadow: 0 6px 22px rgba(0, 0, 0, 0.16); z-index: 3; flex: none; }
+/* A sticky thing stops at the screen's own bottom padding (the room of the tab bar): only the keyboard lifts it higher. */
+.chat-dock { position: sticky; bottom: max(-14px, calc(var(--kb, 0px) - var(--pad-b) + 10px)); z-index: 3; margin: auto -14px 0; padding-top: 14px; }
+.chat-dock::before { content: ''; position: absolute; inset: 0 0 calc(14px - var(--pad-b)); background: linear-gradient(transparent, var(--bg) 18px); pointer-events: none; }
+.chat-dock > * { position: relative; }
+.chat-dock .chips { padding: 2px 14px 14px; margin: 0; }
+.chat-dock .chip { flex: none; min-height: 40px; }
+.chat-input { color: var(--label); background: var(--cell); box-shadow: 0 6px 22px rgba(0, 0, 0, 0.16); }
 .chat-input input::placeholder { color: var(--label2); }
 .chat-input .plus { background: var(--label); color: var(--bg); font-size: 20px; font-weight: 700; }
-[data-layout='wide'] .chat-input { bottom: 24px; }
 
 /* ---------- iPad and Mac ---------- */
 [data-layout='wide'] .tblocks:not(.editing) { columns: 2 380px; column-gap: 16px; column-span: all; }

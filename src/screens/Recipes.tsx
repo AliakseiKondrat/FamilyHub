@@ -35,14 +35,16 @@ async function importRecipe(url: string): Promise<(Partial<Recipe> & { sure?: bo
   return { title: r.title, image: r.image, ingredients: r.ingredients ?? [], steps: r.steps ?? [], minutes: r.minutes, servings: r.servings, sure: r.sure }
 }
 
+/** A whole post that got into the name is put right at once, without the network. Runs with the app: names are shown in search, on Today and in the week menu too. */
+export function cleanRecipeNames() {
+  const s = getState()
+  const bad = visible(s.recipes, s.me).filter((r) => isPost(r.title))
+  if (!bad.length) return
+  update((st) => { for (const b of bad) { const r = st.recipes.find((x) => x.id === b.id); if (r) fill(r, { ...readCaption(r.title) }) } })
+}
+
 /** Pictures for recipes saved by a link; with them come a name in place of a whole post, and the ingredients nobody typed in. */
 function useRecipeLinks(all: Recipe[]) {
-  // A post that got into the name is put right at once, without the network.
-  useEffect(() => {
-    const bad = all.filter((r) => isPost(r.title))
-    if (!bad.length) return
-    update((st) => { for (const b of bad) { const r = st.recipes.find((x) => x.id === b.id); if (r) fill(r, { ...readCaption(r.title) }) } })
-  }, [all]) // eslint-disable-line react-hooks/exhaustive-deps
   useAutoCovers(all.map((r) => ({ id: r.id, url: r.url, cover: r.image })), (id, p) => update((st) => {
     const r = st.recipes.find((x) => x.id === id)
     if (r) { fill(r, p); r.image = p.image ?? (p.title ? '' : r.image) }

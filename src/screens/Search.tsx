@@ -89,7 +89,7 @@ export default function Search({ from }: { from?: string }) {
           <Section key={m} big header={<><ModIcon id={m} /> {l.title} · {items.length}</>} action={<button onClick={() => nav.push({ mod: m })}>{t('open')} ›</button>}>
             {(all12.includes(m) ? items : items.slice(0, 12)).map((h) => (
               <Row key={h.id} icon={h.icon ?? <ModIcon id={m} />} chevron
-                title={<Highlight text={h.title} q={needle} />}
+                title={<span className="two-lines"><Highlight text={h.title} q={needle} /></span>}
                 sub={h.sub ? <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}><Highlight text={h.sub} q={needle} /></span> : undefined}
                 onClick={() => show(h)} />
             ))}
@@ -113,7 +113,7 @@ function Chat({ first }: { first: string }) {
   const voice = useVoice()
   const [lines, setLines] = useState(talk)
   const [q, setQ] = useState('')
-  const end = useRef<HTMLDivElement>(null)
+  const box = useRef<HTMLDivElement>(null)
   const say = (text: string) => {
     const x = text.trim()
     if (!x) return
@@ -124,10 +124,10 @@ function Chat({ first }: { first: string }) {
   }
   const asked = useRef(false)
   useEffect(() => { if (first && !asked.current) { asked.current = true; say(first) } }, [first]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (lines.length) end.current?.scrollIntoView({ block: 'end', behavior: 'smooth' }) }, [lines.length])
+  useEffect(() => { const page = box.current?.closest('.screen'); if (lines.length && page) page.scrollTo({ top: page.scrollHeight, behavior: 'smooth' }) }, [lines.length])
   const hints = (['vet', 'spent', 'today', 'buy', 'dinner', 'trip', 'owe', 'gift'] as const).map((k) => t(`ask.h.${k}` as TKey))
   return (
-    <div className="chat">
+    <div className="chat" ref={box}>
       <div className="chat-line"><span className="chat-who">{s.game.mascot && voice ? <MascotFace size={30} /> : '💬'}</span><p className="bubble">{t('ask.hello')}</p></div>
       {lines.map((l, i) => (
         <div key={i} className="chat-pair">
@@ -135,13 +135,16 @@ function Chat({ first }: { first: string }) {
           <div className="chat-line"><span className="chat-who">{s.game.mascot && voice ? <MascotFace size={30} /> : '💬'}</span><Answer a={l.a} /></div>
         </div>
       ))}
-      <div className="chips-wrap chat-hints">{hints.map((h) => <button key={h} className="chip" onClick={() => say(h)}>{h}</button>)}</div>
       {lines.length > 0 && <button className="chat-clear" onClick={() => { talk = []; setLines([]) }}>{t('ask.clear')}</button>}
-      <div ref={end} />
-      <form className="quick lg chat-input" onSubmit={(e) => { e.preventDefault(); say(q) }}>
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('ask.ph')} enterKeyHint="send" aria-label={t('ask.ask')} data-autofocus />
-        <button className="plus" type="submit" disabled={!q.trim()} aria-label={t('ask.send')}>↑</button>
-      </form>
+      {lines.length === 0 && <div className="chips-wrap chat-hints">{hints.map((h) => <button key={h} className="chip" onClick={() => say(h)}>{h}</button>)}</div>}
+      {/* Always right above the bottom bar (or the keyboard), on a ground of its own, so the talk never shows through. */}
+      <div className="chat-dock">
+        {lines.length > 0 && <div className="chips">{hints.map((h) => <button key={h} className="chip" onClick={() => say(h)}>{h}</button>)}</div>}
+        <form className="quick lg chat-input" onSubmit={(e) => { e.preventDefault(); say(q) }}>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('ask.ph')} enterKeyHint="send" aria-label={t('ask.ask')} data-autofocus />
+          <button className="plus" type="submit" disabled={!q.trim()} aria-label={t('ask.send')}>↑</button>
+        </form>
+      </div>
     </div>
   )
 
@@ -159,10 +162,10 @@ function Chat({ first }: { first: string }) {
     else if (a.kind === 'day') { text = a.items.length ? <b>{day(a.date)}</b> : t('ask.a.free', { d: day(a.date) }); list = a.items.map((x) => `${x.emoji} ${x.time ? x.time + ' ' : ''}${x.title}`); to = a.to }
     else if (a.kind === 'list') { text = a.items.length ? t(`ask.a.${a.what}` as TKey) : t(`ask.a.no.${a.what}` as TKey); list = a.items; if (a.more) list = [...list, t('andMore', { n: a.more })]; to = a.to }
     else if (a.kind === 'found') {
-      return <div className="bubble"><p>{t('ask.a.found')}</p>{a.items.map((x, i) => <button key={i} className="chat-open" onClick={() => (x.trip ? nav.push({ trip: x.trip }) : nav.open(x.to))}>{x.emoji} {x.title} ›</button>)}</div>
+      return <div className="bubble"><p>{t('ask.a.found')}</p>{a.items.map((x, i) => <button key={i} className="chat-open" onClick={() => (x.trip ? nav.push({ trip: x.trip }) : nav.open(x.to))}><span className="two-lines">{x.emoji} {x.title} ›</span></button>)}</div>
     }
     return (
-      <div className="bubble"><p>{text}</p>{list.length > 0 && <ul>{list.map((x, i) => <li key={i}>{x}</li>)}</ul>}
+      <div className="bubble"><p>{text}</p>{list.length > 0 && <ul>{list.map((x, i) => <li key={i}><span className="two-lines">{x}</span></li>)}</ul>}
         {to && <button className="chat-open" onClick={() => (trip ? nav.push({ trip }) : nav.open(to!))}><ModIcon id={to} /> {moduleLabel(s, to).title} ›</button>}</div>
     )
   }

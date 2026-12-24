@@ -14,7 +14,7 @@ import Calendar from './screens/Calendar'
 import Budget, { bookRecurring } from './screens/Budget'
 import Watch from './screens/Watch'
 import Music, { MiniPlayer } from './screens/Music'
-import Recipes from './screens/Recipes'
+import Recipes, { cleanRecipeNames } from './screens/Recipes'
 import Pet from './screens/Pet'
 import Later from './screens/Later'
 import Lists from './screens/Lists'
@@ -243,6 +243,7 @@ export default function App() {
   useEffect(() => { if (sync.status === 'ready' && inTelegram()) telegramLink() }, [sync.status])
   // Book this month's recurring payments once the data is ready.
   useEffect(() => { if (sync.status === 'ready') bookRecurring() }, [sync.status])
+  useEffect(() => { cleanRecipeNames() }, [s.recipes])
   // Back from Google sign-in (?google=ok|error): say how it went and tidy the address.
   useEffect(() => {
     const g = new URLSearchParams(location.search).get('google')
