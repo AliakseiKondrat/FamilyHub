@@ -58,7 +58,7 @@ export function CoupleCard({ big }: { /** Our page: the names are the title ther
   return (
     <div className="couple-card">
       <button className={'couple-avatars' + fr.cls} style={fr.style} onClick={() => setSheet('photo')} aria-label={t('hub.photo')}>
-        {photo ? <span className="couple-photo"><CouplePhoto id={photo} /></span> : <><span>{me.emoji}</span><span>{partner.emoji}</span></>}
+        {photo ? <span className="couple-photo"><CouplePhoto id={photo} /></span> : <><span><Art g={me.emoji} /></span><span><Art g={partner.emoji} /></span></>}
         {decor && <i className="couple-decor"><Art g={decor} /></i>}
         {fr.deco && <><i className="frame-deco d1"><Art g={fr.deco} /></i><i className="frame-deco d2"><Art g={fr.deco} /></i></>}
       </button>

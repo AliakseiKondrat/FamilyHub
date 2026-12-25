@@ -47,7 +47,7 @@ export function ShopView({ todo, bought, catOf, toggle, remove, onEdit }: GroPro
         return items.length > 0 && (
           <div key={c.id} className="section shop-cat">
             <div className="shop-label"><CatIcon kind="grocery" id={c.id} /> {catTitle(s, 'grocery', c.id)}</div>
-            <div className="list">{items.map((g) => <Swipe key={g.id} onDelete={() => remove(g.id)}><ShopRow g={g} toggle={toggle} onEdit={onEdit} /></Swipe>)}</div>
+            <div className="list">{items.map((g) => <Swipe key={g.id} onDelete={() => remove(g.id)} onComplete={() => toggle(g.id)}><ShopRow g={g} toggle={toggle} onEdit={onEdit} /></Swipe>)}</div>
           </div>
         )
       })}

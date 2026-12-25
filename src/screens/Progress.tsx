@@ -129,7 +129,7 @@ export function MarathonCard() {
         <div className="mr-stats">
           <span><G e="📆" /> {t('mr.monthDays', { n: m.month.done, need: m.month.need })}</span>
           <span><G e="🔗" /> {t('mr.streak', { n: m.streak })}</span>
-          <span>🛂 {t('mr.stamps', { n: m.stamps.length })}</span>
+          <span><Art g="🛂" /> {t('mr.stamps', { n: m.stamps.length })}</span>
           {m.jokers > 0 && <span><G e="🃏" /> {t('mr.jokers', { n: m.jokers })}</span>}
         </div>
       )}
@@ -162,11 +162,11 @@ export function MarathonSheet({ onClose }: { onClose: () => void }) {
       </Section>
       {m.joined && (
         <Section header={t('mr.progress')}>
-          <Row icon="📆" title={itemName(ITEMS[monthItem(m.month.month)], s.lang)} sub={t('mr.monthDays', { n: m.month.done, need: m.month.need })}
+          <Row icon={<Art g="📆" />} title={itemName(ITEMS[monthItem(m.month.month)], s.lang)} sub={t('mr.monthDays', { n: m.month.done, need: m.month.need })}
             detail={m.earned.has(monthItem(m.month.month)) ? '✓' : undefined} onClick={() => setItem(ITEMS[monthItem(m.month.month)])} />
-          {m.nextStreak && <Row icon={ITEMS[m.nextStreak.item].emoji} title={itemName(ITEMS[m.nextStreak.item], s.lang)}
+          {m.nextStreak && <Row icon={<ItemIcon item={ITEMS[m.nextStreak.item]} />} title={itemName(ITEMS[m.nextStreak.item], s.lang)}
             sub={`${t('mr.streak', { n: m.streak })} / ${m.nextStreak.weeks}`} onClick={() => setItem(ITEMS[m.nextStreak!.item])} />}
-          <Row icon="🏆" title={t('mr.best', { n: m.best })} />
+          <Row icon={<Art g="🏆" />} title={t('mr.best', { n: m.best })} />
         </Section>
       )}
       <Section header={t('mr.soon')}>
@@ -204,12 +204,12 @@ function ChainSheet({ chain, onClose }: { chain: Chain; onClose: () => void }) {
   const have = progressionOf(s).chains[chain.id]
   const x = chainStep(chain, have)
   return (
-    <Sheet title={`${chain.emoji} ${t(`ch.${chain.id}` as TKey)}`} onClose={onClose}>
+    <Sheet title={<><Art g={chain.emoji} /> {t(`ch.${chain.id}` as TKey)}</>} onClose={onClose}>
       <div className="chain-head"><b>{have}</b> {t(`chu.${chain.id}` as TKey)}</div>
       <Section>
         {/* What lies far ahead stays a surprise: only the next few steps are named. */}
         {chain.steps.slice(0, x.reached + 3).map((n, i) => (
-          <Row key={n} icon={i < x.reached ? MEDALS[i] : '🔒'} title={`${t(`ch.${chain.id}` as TKey)} ${ROMAN[i]}`} dim={i >= x.reached}
+          <Row key={n} icon={<Art g={i < x.reached ? MEDALS[i] : '🔒'} />} title={`${t(`ch.${chain.id}` as TKey)} ${ROMAN[i]}`} dim={i >= x.reached}
             sub={`${n} ${t(`chu.${chain.id}` as TKey)}`} detail={i < x.reached ? '✓' : i === x.reached ? `${have}/${n}` : undefined} />
         ))}
       </Section>
@@ -243,8 +243,8 @@ export default function ProgressPage() {
         {CHAINS.map((c) => {
           const x = chainStep(c, r.chains[c.id])
           return (
-            <Row key={c.id} icon={c.emoji} chevron onClick={() => setChain(c)}
-              title={<>{t(`ch.${c.id}` as TKey)} {x.reached > 0 && <span className="medal">{MEDALS[x.reached - 1]} {ROMAN[x.reached - 1]}</span>}</>}
+            <Row key={c.id} icon={<Art g={c.emoji} />} chevron onClick={() => setChain(c)}
+              title={<>{t(`ch.${c.id}` as TKey)} {x.reached > 0 && <span className="medal"><Art g={MEDALS[x.reached - 1]} /> {ROMAN[x.reached - 1]}</span>}</>}
               sub={<>
                 <span>{x.done ? t('pg.maxed') : `${r.chains[c.id]} / ${x.next} ${t(`chu.${c.id}` as TKey)}`}</span>
                 <span className="col-bar" style={{ margin: '6px 0 0' }}><i style={{ width: pct(x.pct) }} /></span>
@@ -256,7 +256,7 @@ export default function ProgressPage() {
         <div className="ach-grid">
           {shownAch.map((a) => (
             <button key={a.id} className={'ach' + (r.achieved.has(a.id) ? ' on' : '')} onClick={() => setAch(a.id)}>
-              <span>{a.emoji}</span><small>{t(`ach.${a.id}` as TKey)}</small>
+              <span><Art g={a.emoji} /></span><small>{t(`ach.${a.id}` as TKey)}</small>
             </button>
           ))}
         </div>
@@ -266,10 +266,10 @@ export default function ProgressPage() {
           {TITLES.filter((n) => n <= (TITLES[TITLES.indexOf(tl as never) + 3] ?? Infinity)).map((n) => <span key={n} className={r.p.level >= n ? 'on' : ''}>{n} · {t(`title.${n}` as TKey)}</span>)}
         </div>
       </Section>
-      <Section><Row icon="🏆" title={t('lb.title')} chevron onClick={() => nav.settings('leaders')} /></Section>
+      <Section><Row icon={<Art g="🏆" />} title={t('lb.title')} chevron onClick={() => nav.settings('leaders')} /></Section>
       {chain && <ChainSheet chain={chain} onClose={() => setChain(null)} />}
       {ach && (
-        <Sheet title={`${ACHIEVEMENTS.find((a) => a.id === ach)!.emoji} ${t(`ach.${ach}` as TKey)}`} onClose={() => setAch(null)}>
+        <Sheet title={<><Art g={ACHIEVEMENTS.find((a) => a.id === ach)!.emoji} /> {t(`ach.${ach}` as TKey)}</>} onClose={() => setAch(null)}>
           <Section footer={r.achieved.has(ach as never) ? t('pg.got') : t('pg.notYet')}><Row title={t(`ach.${ach}.d` as TKey)} /></Section>
         </Sheet>
       )}
@@ -287,7 +287,7 @@ export function UnlockBanner() {
   const s = useApp()
   const t = useT()
   const nav = useNav()
-  const [queue, setQueue] = useState<{ key: string; emoji: string; kind: string; name: string }[]>([])
+  const [queue, setQueue] = useState<{ key: string; emoji: string; item?: Item; kind: string; name: string }[]>([])
   useEffect(() => {
     if (!s.game.enabled) return
     const r = progressionOf(s)
@@ -310,7 +310,7 @@ export function UnlockBanner() {
   if (!b) return null
   return (
     <button key={b.key} className="unlock-banner lg" onClick={() => { setQueue((q) => q.slice(1)); nav.settings('progress') }}>
-      <span className="ub-emoji">{b.emoji}</span>
+      <span className="ub-emoji">{b.item ? <ItemIcon item={b.item} /> : <Art g={b.emoji} />}</span>
       <span><small>{b.kind}</small><b>{b.name}</b></span>
     </button>
   )
@@ -322,5 +322,5 @@ function describe(key: string, s: State, t: ReturnType<typeof useT>) {
   if (k === 'c') { const c = CHAINS.find((y) => y.id === a)!; const i = Number(b); return { key, emoji: MEDALS[i], kind: t('pg.newMedal'), name: `${t(`ch.${c.id}` as TKey)} ${ROMAN[i]}` } }
   if (k === 't') return { key, emoji: '🏷️', kind: t('pg.newTitle'), name: `«${t(`title.${a}` as TKey)}»` }
   const id = key.slice(2)
-  return { key, emoji: ITEMS[id]?.emoji ?? '🎁', kind: t('pg.newItem'), name: ITEMS[id] ? itemName(ITEMS[id], s.lang) : id }
+  return { key, emoji: '🎁', item: ITEMS[id], kind: t('pg.newItem'), name: ITEMS[id] ? itemName(ITEMS[id], s.lang) : id }
 }

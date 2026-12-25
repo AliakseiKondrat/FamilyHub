@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { G } from '../icons'
 import { update, useApp } from '../store'
 import { useT, type TKey } from '../i18n'
@@ -190,11 +190,11 @@ export default function Collection() {
     <Screen title={t('col.title')} back accent="us" subtitle={sub}>
       {tier === 'close' && (
         <div className="col-stats">
-          <span><G e="⭐" /> <b>{stats.level}</b> {t('col.s.level')}</span>
-          <span><G e="🔥" /> <b>{stats.flame}</b> {t('col.s.flame')}</span>
+          <span><Art g="⭐" /> <b>{stats.level}</b> {t('col.s.level')}</span>
+          <span><Art g="🔥" /> <b>{stats.flame}</b> {t('col.s.flame')}</span>
           <span><G e="🤝" /> <b>{stats.acts}</b> {t('col.s.acts')}</span>
-          <span><G e="📅" /> <b>{stats.days}</b> {t('col.s.days')}</span>
-          <span><G e="💌" /> <b>{stats.refs}</b> {t('col.s.refs')}</span>
+          <span><Art g="📅" /> <b>{stats.days}</b> {t('col.s.days')}</span>
+          <span><Art g="💌" /> <b>{stats.refs}</b> {t('col.s.refs')}</span>
         </div>
       )}
       <div className="col-tabs">
@@ -202,7 +202,7 @@ export default function Collection() {
           <button key={k} className={'chip' + (k === kind ? ' on' : '')} onClick={() => { setKind(k); startKind = k }}>{t(`col.shelf.${k}`)}</button>
         ))}
       </div>
-      <div className="col-hint">{t(`col.shelfHint.${kind}`)}</div>
+      <div className="col-hint">{t(`col.shelfHint.${kind}`).split('✨').map((x, i) => <Fragment key={i}>{i > 0 && <Art g="✨" />}{x}</Fragment>)}</div>
       {kind === 'world' && <WorldHeader />}
       <div className="col-grid">
         {shelfItems(kind).map((item) => {
@@ -213,8 +213,8 @@ export default function Collection() {
             <button key={item.id} className={'col-item' + (on ? ' on' : '')} onClick={() => setOpen(item)}>
               <div style={{ position: 'relative' }}>
                 <ItemPreview item={item} />
-                {!st.open && <span className="col-lock"><G e="🔒" /></span>}
-                {item.kind === 'atmo' && kind === 'look' && <span className="col-live"><G e="✨" /></span>}
+                {!st.open && <span className="col-lock"><Art g="🔒" /></span>}
+                {item.kind === 'atmo' && kind === 'look' && <span className="col-live"><Art g="✨" /></span>}
               </div>
               <div className="col-name">{itemName(item, s.lang)}</div>
               <div className={'col-st' + (on ? ' ok' : '')}>{on ? t('col.active') : l.text}</div>
@@ -246,15 +246,15 @@ export function ItemSheet({ item, onClose }: { item: Item; onClose: () => void }
       <div style={{ margin: '0 16px 14px' }}><ItemPreview item={item} big /></div>
       <Section footer={pay ? t('col.paySoon') : undefined}>
         {st.open
-          ? <Row icon={on ? '✅' : '🔓'} title={on ? t('col.active') : l.text} />
+          ? <Row icon={<Art g={on ? '✅' : '🔓'} />} title={on ? t('col.active') : l.text} />
           : l.bars
             ? l.bars.map((b, i) => (
                 <div key={i} className="row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 6 }}>
-                  <span><G e={i === 0 ? '🔒' : '💌'} /> {b.text}</span>
+                  <span><Art g={i === 0 ? '🔒' : '💌'} /> {b.text}</span>
                   <div className="col-bar" style={{ margin: 0 }}><i style={{ width: `${Math.min(100, b.pct)}%` }} /></div>
                 </div>
               ))
-            : <Row icon="🔒" title={l.text} />}
+            : <Row icon={<Art g="🔒" />} title={l.text} />}
         {st.open && !on && <button className="row tap accent" onClick={() => { choose(item); onClose() }}>{t('col.choose')}</button>}
         {look && !on && <button className="row tap accent" onClick={() => { startTryOn(item.id); onClose() }}><G e="👀" /> {t('col.tryOn')}</button>}
         {!st.open && st.tier === 'public' && <>
@@ -324,7 +324,7 @@ export function GiftNotice() {
   const item = g && ITEMS[g.item]
   if (!g || !item || !g.from_role) return null
   return (
-    <Sheet title="🎁" onClose={() => thankForGift(g.item)}>
+    <Sheet title="" onClose={() => thankForGift(g.item)}>
       <div className="gift-card">
         <div className="gift-emoji"><Art g="gift" /></div>
         <p style={{ fontWeight: 700, fontSize: 19, margin: '8px 16px 14px' }}>{t('col.giftFrom', { name: s.users[g.from_role].name, item: itemName(item, s.lang) })}</p>
@@ -554,7 +554,7 @@ function FramedAvatars({ id }: { id: string }) {
   const fr = frameOf(id)
   return (
     <span className={'couple-avatars' + fr.cls} style={fr.style}>
-      <span>{s.users[s.me].emoji}</span><span>{s.users[s.me === 'a' ? 'j' : 'a'].emoji}</span>
+      <span><Art g={s.users[s.me].emoji} /></span><span><Art g={s.users[s.me === 'a' ? 'j' : 'a'].emoji} /></span>
       {fr.deco && <><i className="frame-deco d1"><Art g={fr.deco} /></i><i className="frame-deco d2"><Art g={fr.deco} /></i></>}
     </span>
   )

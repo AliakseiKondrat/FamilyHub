@@ -435,14 +435,22 @@ const CHAR: Record<string, [LookFont | undefined, LookCards | undefined, number 
 }
 for (const [k, [font, cards, radius]] of Object.entries(CHAR)) Object.assign(LOOKS[k], { font, cards, radius })
 
+/** A calm sea: three long swells at the foot of the screen and a breath of light at the top. Nothing small and busy behind the words. */
+function seaWall(sky: string, sea: string, base: string, a: number): string {
+  const wave = (d: string, fill: string, o: number) => `<path d='${d}V320H0Z' fill='${fill}' fill-opacity='${o}'/>`
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 320' preserveAspectRatio='none'>${
+    wave('M0 74C70 34 130 30 195 62C260 94 320 96 390 52', sky, a)}${wave('M0 150C60 178 130 182 200 150C270 118 330 116 390 146', sea, a)}${wave('M0 236C80 204 140 206 205 232C270 258 330 256 390 226', sky, a * 1.2)}</svg>`
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 0 100% / 100% 46% no-repeat, linear-gradient(180deg, ${mix(base, sky, a * 2.4)}, ${base} 40%)`
+}
+
 /* Ordinary themes get a quiet pattern of their own (light, dark). */
 LOOKS.paper.wall = [patternWall('grid', '#8a5a3b', '#d4a373', LOOKS.paper.light[0], 0.1), patternWall('grid', mix('#8a5a3b', '#ffffff', 0.3), mix('#d4a373', '#ffffff', 0.3), LOOKS.paper.dark[0], 0.14)]
 LOOKS.mint.wall = [patternWall('dots', '#0f9d76', '#5eead4', LOOKS.mint.light[0], 0.14), patternWall('dots', mix('#0f9d76', '#ffffff', 0.3), mix('#5eead4', '#ffffff', 0.3), LOOKS.mint.dark[0], 0.18000000000000002)]
-LOOKS.dusk.wall = [patternWall('diag', '#5b5bd6', '#c026d3', LOOKS.dusk.light[0], 0.1), patternWall('diag', mix('#5b5bd6', '#ffffff', 0.3), mix('#c026d3', '#ffffff', 0.3), LOOKS.dusk.dark[0], 0.14)]
-LOOKS.latte.wall = [patternWall('scales', '#8b5e3c', '#c8a27a', LOOKS.latte.light[0], 0.14), patternWall('scales', mix('#8b5e3c', '#ffffff', 0.3), mix('#c8a27a', '#ffffff', 0.3), LOOKS.latte.dark[0], 0.18000000000000002)]
-LOOKS.sea.wall = [patternWall('waves', '#0284c7', '#2dd4bf', LOOKS.sea.light[0], 0.14), patternWall('waves', mix('#0284c7', '#ffffff', 0.3), mix('#2dd4bf', '#ffffff', 0.3), LOOKS.sea.dark[0], 0.18000000000000002)]
+LOOKS.dusk.wall = [patternWall('diag', '#5b5bd6', '#c026d3', LOOKS.dusk.light[0], 0.06), patternWall('diag', mix('#5b5bd6', '#ffffff', 0.3), mix('#c026d3', '#ffffff', 0.3), LOOKS.dusk.dark[0], 0.07)]
+LOOKS.latte.wall = [patternWall('scales', '#8b5e3c', '#c8a27a', LOOKS.latte.light[0], 0.06), patternWall('scales', mix('#8b5e3c', '#ffffff', 0.3), mix('#c8a27a', '#ffffff', 0.3), LOOKS.latte.dark[0], 0.07)]
+LOOKS.sea.wall = [seaWall('#0284c7', '#14b8a6', LOOKS.sea.light[0], 0.09), seaWall('#38bdf8', '#2dd4bf', LOOKS.sea.dark[0], 0.05)]
 LOOKS.berry.wall = [patternWall('dots', '#be185d', '#a855f7', LOOKS.berry.light[0], 0.14), patternWall('dots', mix('#be185d', '#ffffff', 0.3), mix('#a855f7', '#ffffff', 0.3), LOOKS.berry.dark[0], 0.18000000000000002)]
-LOOKS.forest.wall = [patternWall('stripes', '#2f6b3a', '#65a30d', LOOKS.forest.light[0], 0.1), patternWall('stripes', mix('#2f6b3a', '#ffffff', 0.3), mix('#65a30d', '#ffffff', 0.3), LOOKS.forest.dark[0], 0.14)]
+LOOKS.forest.wall = [patternWall('stripes', '#2f6b3a', '#65a30d', LOOKS.forest.light[0], 0.06), patternWall('stripes', mix('#2f6b3a', '#ffffff', 0.3), mix('#65a30d', '#ffffff', 0.3), LOOKS.forest.dark[0], 0.08)]
 LOOKS.newyear.wall = [patternWall('tartan', '#b3202f', '#1f7a45', LOOKS.newyear.light[0], 0.08), patternWall('tartan', '#e0566a', '#4bb57a', LOOKS.newyear.dark[0], 0.09)]
 LOOKS.noir.wall = [patternWall('stripes', '#a16207', '#d4af37', LOOKS.noir.light[0], 0.08), patternWall('stripes', mix('#a16207', '#ffffff', 0.3), mix('#d4af37', '#ffffff', 0.3), LOOKS.noir.dark[0], 0.12)]
 

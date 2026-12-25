@@ -5,7 +5,7 @@ import { moduleLabel, useT } from './i18n'
 import { consumeSkipLeave, setWideNav, useNav, type Route, type Tab } from './nav'
 import { liveModule, moduleOrder } from './defaults'
 import { Icon, Section, Sheet, TextRow, haptic, toast } from './ui'
-import { accentColors, applyDesign } from './theme'
+import { accentColors, applyDesign, paintStatus } from './theme'
 import type { ModuleId } from './types'
 import Today from './screens/Today'
 import Groceries from './screens/Groceries'
@@ -230,13 +230,9 @@ export default function App() {
     applyDesign(s, theme)
     const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()
     paintTelegram(bg)
-    // Android paints its status and navigation bars in theme-color: keep them the colour of the app, not the manifest's purple.
-    if (bg) {
-      let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
-      if (!meta) { meta = document.createElement('meta'); meta.name = 'theme-color'; document.head.appendChild(meta) }
-      meta.content = bg
-    }
+    paintStatus()
   }, [s, theme, unlocks, trying])
+  useEffect(paintStatus, [nav.stack.length, nav.tab])
   // Inside Telegram: its back button mirrors our screen stack, and the bot learns who's signed in.
   useEffect(() => { telegramBack(nav.stack.length > 0) }, [nav.stack.length])
   useEffect(() => { if (inTelegram()) loadTelegram() }, [])

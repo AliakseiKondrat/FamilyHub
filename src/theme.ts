@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import type { Look } from './lib/catalog'
 import type { ModuleId, State } from './types'
+import { paintedTop } from './lib/walltop'
 import { getState } from './store'
 import { activeLook, lookOf } from './lib/unlocks'
 import { readable } from './lib/contrast'
@@ -90,6 +91,9 @@ export function applyLook(s: State, theme: 'light' | 'dark') {
   const wall = look.wall?.[theme === 'dark' ? 1 : 0]
   if (wall) el.style.setProperty('--wall', wall)
   el.dataset.wall = wall ? 'on' : 'off'
+  // The even colour of the wallpaper's top edge: the bar of a scrolled screen and the strip by the clock wear it.
+  const top = wall && paintedTop(id, theme)
+  if (top) el.style.setProperty('--top', top); else el.style.removeProperty('--top')
   el.dataset.look = id
   // Character: titles in the look's own font, its card style, its roundness.
   // Culture themes keep their own title font in every look; the rest take the look's.
@@ -119,4 +123,22 @@ export function loadFont(f: NonNullable<Look['font']>) {
   link.id = id; link.rel = 'stylesheet'
   link.href = `https://fonts.googleapis.com/css2?family=${FONTS[f].css}&subset=cyrillic,latin-ext&display=swap`
   document.head.appendChild(link)
+}
+
+/**
+ * The strip by the clock (iPhone) and the status bar (Android) take the colour of the page's top edge.
+ * Read from the screen in front: its colour changes when it scrolls, and each section has its own.
+ */
+export function paintStatus() {
+  requestAnimationFrame(() => {
+    const front = [...document.querySelectorAll('.screen > .navbar')].filter((e) => !e.closest('.covered-wrap, .leaving-wrap')).pop()
+    const css = front ? getComputedStyle(front, '::before').color : getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()
+    // Older browsers read only plain colours here, and color-mix comes out as «color(srgb 0.1 0.2 0.3)».
+    const m = css.match(/^color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)/)
+    const plain = m ? `rgb(${m.slice(1).map((v) => Math.round(Math.min(1, Math.max(0, +v)) * 255)).join(', ')})` : css
+    if (!plain) return
+    let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+    if (!meta) { meta = document.createElement('meta'); meta.name = 'theme-color'; document.head.appendChild(meta) }
+    if (meta.content !== plain) meta.content = plain
+  })
 }

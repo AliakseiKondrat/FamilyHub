@@ -5,7 +5,7 @@ import { getState, other, update, useApp } from './store'
 import { translate, useT, type TKey } from './i18n'
 import { popWithoutAnimation, useNav } from './nav'
 import { today } from './lib/date'
-import { accentStyle, type Accent } from './theme'
+import { accentStyle, paintStatus, type Accent } from './theme'
 import { openAdd, type AddHere } from './lib/adding'
 import { guessEmoji, recordEmoji } from './lib/emoji'
 import { celebrate, haptic, ms } from './lib/feel'
@@ -49,9 +49,13 @@ export function Screen({ title, accent, left, right, children, back, subtitle, h
   useEffect(() => {
     const el = ref.current!
     const on = () => setScrolled(el.scrollTop > 44)
+    // A screen put back where it was left starts with its bar already there.
+    on()
     el.addEventListener('scroll', on, { passive: true })
     return () => el.removeEventListener('scroll', on)
   }, [])
+
+  useEffect(paintStatus, [scrolled])
 
   // The aura covers the header block and fades out just below it.
   useLayoutEffect(() => {
@@ -93,6 +97,7 @@ export function Screen({ title, accent, left, right, children, back, subtitle, h
       <div className="aura">{auraImage && <div className="aura-img" style={{ backgroundImage: `url("${auraImage}")` }} />}</div>
       <Ambient />
       <div className={'navbar' + (scrolled ? ' scrolled' : '')}>
+        <i className="nav-bg" aria-hidden />
         <div className="navbar-row">
           <div className="navbar-side">
             {back && <button className="glass-btn lg" onClick={nav.pop} aria-label="Back"><Icon name="back" /></button>}
@@ -172,62 +177,97 @@ export function Row({ icon, iconBg, title, sub, detail, onClick, chevron, left, 
   )
 }
 
-/** Swipe left to reveal Delete (full swipe deletes); the row collapses away before it is removed. */
+/* The row that stands open now: touching anything else closes it. */
+let closeOpen: (() => void) | undefined
+
+/**
+ * Swipe left to reveal Delete (full swipe deletes), right to tick off, like Reminders.
+ * The row itself stands still and stays readable; the coloured panel slides in over its edge. The finger moves one
+ * layer directly, without React, and at rest both panels are not painted at all.
+ */
 export function Swipe({ children, onDelete, onComplete }: { children: ReactNode; onDelete: () => void; onComplete?: () => void }) {
   const t = useT()
-  const [x, setX] = useState(0)
-  const [drag, setDrag] = useState(false)
   const [removing, setRemoving] = useState(false)
-  const start = useRef<{ x: number; y: number; base: number; locked?: 'h' | 'v' } | null>(null)
-  const start0 = useRef<HTMLDivElement>(null)
+  const root = useRef<HTMLDivElement>(null), del = useRef<HTMLDivElement>(null), done = useRef<HTMLDivElement>(null)
+  const start = useRef<{ x: number; y: number; base: number; from: number; locked?: 'h' | 'v' } | null>(null)
+  const at = useRef(0)
   // One click exactly when the finger passes the point where letting go does something.
   const armed = useRef(false)
-  const W = 88
+  const swallow = useRef(false)
+  const hide = useRef<ReturnType<typeof setTimeout>>()
+  const W = 96
+  const put = (x: number, finger = false) => {
+    const el = root.current
+    if (!el || !del.current) return
+    at.current = x
+    clearTimeout(hide.current)
+    el.classList.toggle('dragging', finger)
+    if (x) el.dataset.side = x < 0 ? 'del' : 'done'
+    // The capsule is as wide as the panel has come out, with its own round corners on all four sides.
+    const paint = (p: HTMLElement, x: number) => {
+      p.style.transform = `translate3d(${x}px, 0, 0)`
+      const gone = `calc(100% - ${Math.max(0, Math.abs(x) - 8)}px)`
+      ;(p.firstElementChild as HTMLElement).style.clipPath = `inset(6px ${x > 0 ? '2px' : gone} 6px ${x > 0 ? gone : '2px'} round var(--swipe-r))`
+      // The word shows once it fits, never as a torn-off piece.
+      ;(p.firstElementChild!.firstElementChild as HTMLElement).style.opacity = String(Math.min(1, Math.max(0, (Math.abs(x) - 58) / 28)))
+    }
+    paint(del.current, Math.min(0, x))
+    if (done.current) paint(done.current, Math.max(0, x))
+    if (!x) hide.current = setTimeout(() => { delete el.dataset.side }, ms(320))
+  }
+  const close = useRef(() => {})
+  close.current = () => { put(0); if (closeOpen === closer) closeOpen = undefined }
+  const closer = useRef(() => close.current()).current
+  useEffect(() => () => { clearTimeout(hide.current); if (closeOpen === closer) closeOpen = undefined }, [closer])
   const remove = async () => {
-    if (!(await confirmDelete())) { setX(0); return }
+    if (!(await confirmDelete())) { closer(); return }
     const prev = getState()
-    haptic('delete'); setRemoving(true); setX(-window.innerWidth); setTimeout(() => { onDelete(); offerUndo(prev) }, ms(260))
+    haptic('delete'); setRemoving(true); put(-(root.current?.clientWidth ?? innerWidth)); setTimeout(() => { onDelete(); offerUndo(prev) }, ms(260))
+  }
+  const end = (cancel: boolean) => {
+    const s = start.current
+    start.current = null
+    const go = armed.current
+    armed.current = false
+    root.current?.removeAttribute('data-armed')
+    if (s?.locked !== 'h') return
+    swallow.current = true; setTimeout(() => { swallow.current = false }, 60)
+    const x = at.current
+    if (cancel) return closer()
+    if (go && x > 0) { celebrate(root.current); onComplete?.(); closer() }
+    else if (go && x < 0) remove()
+    else if (x < -W / 2) { put(-W); closeOpen = closer }
+    else closer()
   }
   return (
-    <div ref={start0} className={'swipe' + (removing ? ' removing' : '')}>
-      <div className="swipe-actions">
-        <button style={{ background: 'var(--red)' }} onClick={remove}>{t('delete')}</button>
-      </div>
-      {/* Swipe right to tick off, like Reminders. */}
-      {onComplete && <div className="swipe-actions left" style={{ opacity: x > 0 ? 1 : 0 }}>
-        <button style={{ background: x > W ? 'var(--green)' : 'var(--gray)' }}>✓</button>
-      </div>}
-      <div
-        className={'swipe-content' + (drag ? ' dragging' : '')}
-        style={{ transform: `translateX(${x}px)` }}
-        onPointerDown={(e) => { start.current = { x: e.clientX, y: e.clientY, base: x } }}
-        onPointerMove={(e) => {
-          const s = start.current
-          if (!s) return
-          const dx = e.clientX - s.x, dy = e.clientY - s.y
-          if (!s.locked && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) s.locked = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v'
-          if (s.locked === 'h') {
-            e.stopPropagation(); setDrag(true)
-            const nx = Math.min(onComplete ? W * 1.6 : 0, Math.max(-W * 2, s.base + dx))
-            const now = (!!onComplete && nx > W) || nx < -W * 1.6
-            if (now !== armed.current) { armed.current = now; if (now) haptic('long') }
-            setX(nx)
-          }
-        }}
-        onPointerUp={() => {
-          const s = start.current
-          start.current = null; armed.current = false
-          if (!s?.locked || s.locked === 'v') return
-          setDrag(false)
-          if (x > W && onComplete) { celebrate(start0.current); onComplete(); setX(0) }
-          else if (x < -W * 1.6) remove()
-          else setX(x < -W / 2 ? -W : 0)
-        }}
-        onPointerCancel={() => { start.current = null; setDrag(false); setX(0) }}
-        onClickCapture={(e) => { if (x !== 0) { e.stopPropagation(); setX(0) } }}
-      >
-        {children}
-      </div>
+    <div ref={root} className={'swipe' + (removing ? ' removing' : '')}
+      onPointerDown={(e) => { if (closeOpen && closeOpen !== closer) closeOpen(); if (e.isPrimary && !removing) start.current = { x: e.clientX, y: e.clientY, base: at.current, from: 0 } }}
+      onPointerMove={(e) => {
+        const s = start.current
+        if (!s) return
+        const dx = e.clientX - s.x, dy = e.clientY - s.y
+        if (!s.locked && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
+          s.locked = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v'
+          // Count from where the finger was recognised, so the panel does not jump.
+          s.from = dx
+          if (s.locked === 'h') try { root.current?.setPointerCapture(e.pointerId) } catch { /* the finger is already gone */ }
+        }
+        if (s.locked !== 'h') return
+        e.stopPropagation()
+        const w = root.current?.clientWidth ?? 320
+        const x = Math.min(onComplete && s.base >= 0 ? W * 1.6 : 0, Math.max(-w, s.base + dx - s.from))
+        const now = (!!onComplete && x > W) || x < -Math.min(W * 1.75, w * 0.6)
+        if (now !== armed.current) { armed.current = now; root.current?.toggleAttribute('data-armed', now); if (now) haptic('long') }
+        put(x, true)
+      }}
+      onPointerUp={() => end(false)} onPointerCancel={() => end(true)}
+      onClickCapture={(e) => {
+        if (swallow.current) { e.stopPropagation(); e.preventDefault(); return }
+        if (at.current && !del.current?.contains(e.target as Node)) { e.stopPropagation(); closer() }
+      }}>
+      <div className="swipe-content">{children}</div>
+      <div ref={del} className="swipe-actions"><div className="swipe-pill"><button onClick={remove}>{t('delete')}</button></div></div>
+      {onComplete && <div ref={done} className="swipe-actions left" aria-hidden><div className="swipe-pill"><span><Icon name="check" /></span></div></div>}
     </div>
   )
 }

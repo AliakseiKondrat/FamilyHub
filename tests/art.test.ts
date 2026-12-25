@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ART } from '../src/lib/art'
+import { ACHIEVEMENTS, CHAINS, MEDALS } from '../src/lib/progression'
 import { CARDS, CATALOG, FLAMES, FRAMES, LOOKS, PIGGIES, SCENES, landscape } from '../src/lib/catalog'
 import { CULTURES } from '../src/lib/cultures'
 import { CRITTERS } from '../src/lib/critters'
@@ -50,5 +51,12 @@ describe('statuses', () => {
     expect(one.statusPresets.some((p) => p.id === 'rest')).toBe(false)
     const less = { ...one, statusPresets: one.statusPresets.filter((p) => p.id !== 'meet') }
     expect(upgradePrefs(less).statusPresets).toEqual(less.statusPresets)
+  })
+})
+
+describe('rewards are drawn too', () => {
+  it('has a drawing for every achievement, chain, medal and offered avatar', () => {
+    const used = [...ACHIEVEMENTS, ...CHAINS].map((x) => x.emoji).concat(MEDALS, ['🔒', '🔓', '🏷️', '🏅', '🏆', '🙂', '😊', '🧔', '👩', '👨', '👱‍♀️', '👱‍♂️', '👩‍🦰', '🧑‍🦱', '🧑', '🦊', '🐻', '🐰', '🐱', '🌸', '🌙', '⭐️', '☀️'])
+    expect(used.filter((g) => !good(ART[g]))).toEqual([])
   })
 })
