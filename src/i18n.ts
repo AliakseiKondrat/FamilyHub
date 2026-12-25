@@ -2,6 +2,10 @@ import type { Lang, ModuleId, State } from './types'
 import { refresh, useApp } from './store'
 
 const ru = {
+  'stg.own': "Мои",
+  'stg.day': "Дела и дом",
+  'stg.out': "В пути и в городе",
+  'stg.mood': "Как я",
   'lb.season': "Сезон: {m}",
   'lb.left': "осталось дней: {n}",
   'lb.fair': "Каждый месяц все пары начинают с нуля. Старый уровень форы не даёт: считается только опыт этого месяца.",

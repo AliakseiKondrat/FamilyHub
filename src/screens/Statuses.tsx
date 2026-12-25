@@ -3,6 +3,7 @@ import { G } from '../icons'
 import { base, other, update, useApp, visible } from '../store'
 import { useT } from '../i18n'
 import { Section, Sheet, TextRow, haptic } from '../ui'
+import { STATUS_GROUPS } from '../defaults'
 import type { State, Status, StatusPreset, UserId } from '../types'
 
 /** The newest status that hasn't faded yet for this person (a shared "together" one counts for both). */
@@ -73,9 +74,19 @@ function StatusSheet({ onClose }: { onClose: () => void }) {
       ))}
     </div>
   )
+  const alone = s.prefs.statusPresets.filter((p) => !p.together)
+  const inGroup = (ids: readonly string[]) => alone.filter((p) => ids.includes(p.id))
+  const own = alone.filter((p) => !Object.values(STATUS_GROUPS).some((g) => (g as readonly string[]).includes(p.id)))
+  const group = (title: string, list: StatusPreset[]) => list.length > 0 && <>
+    <div className="section-header" style={{ padding: '0 30px 8px' }}><span>{title}</span></div>
+    {grid(list)}
+  </>
   return (
     <Sheet title={t('myStatus')} onClose={onClose}>
-      {grid(s.prefs.statusPresets.filter((p) => !p.together))}
+      {group(t('stg.own'), own)}
+      {group(t('stg.day'), inGroup(STATUS_GROUPS.day))}
+      {group(t('stg.out'), inGroup(STATUS_GROUPS.out))}
+      {group(t('stg.mood'), inGroup(STATUS_GROUPS.mood))}
       <div className="section-header" style={{ padding: '0 30px 8px' }}><span><G e="💞" /> {t('together')}</span></div>
       {grid(s.prefs.statusPresets.filter((p) => p.together))}
       <Section>

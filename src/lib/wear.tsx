@@ -48,6 +48,9 @@ export const WEAR: Record<string, Wear> = {
   rainbow: { at: 'top', draw: () => <>{['#ff5c5c', '#ffa63d', '#ffe14a', '#5fd068', '#4aa8ff', '#a56bff'].map((col, i) => <path key={col} d={`M${-40 + i * 4} 0A${40 - i * 4} ${40 - i * 4} 0 0 1 ${40 - i * 4} 0`} fill="none" stroke={col} strokeWidth="4.4" />)}
     {[-1, 1].map((k) => <g key={k} transform={`translate(${k * 30} 1)`} fill="#fff" stroke="#dbe6f3" strokeWidth="1"><circle cx="-8" cy="0" r="7" /><circle cx="8" cy="0" r="7" /><circle cx="0" cy="-4" r="8.5" /><path d="M-9 6.6H9" stroke="#fff" strokeWidth="3" /></g>)}</> },
 
+  santa: { at: 'top', solid: true, draw: () => <><path d="M-33-2C-32-30-14-50 12-49C36-47 50-32 50-12C44-24 36-29 29-27C32-18 33-10 33-2C16-9-16-9-33-2Z" fill="#dc2b40" /><path d="M29-27C24-36 14-41 4-41C16-46 34-42 44-26C38-30 33-29 29-27Z" fill="#b01c31" /><path d="M-25-14C-22-28-13-37-2-41" stroke="#fff" strokeOpacity="0.35" strokeWidth="3.6" fill="none" strokeLinecap="round" />
+    <g fill="#fff">{[-32, -22, -11, 0, 11, 22, 32].map((x) => <circle key={x} cx={x} cy={2 - (32 - Math.abs(x)) * 0.1} r="7.6" />)}<circle cx="50" cy="-9" r="8.5" /></g><path d="M-37 5C-20 9 20 9 37 5" stroke="#d9e3f0" strokeWidth="2.4" fill="none" strokeLinecap="round" /><circle cx="47.500" cy="-11.500" r="2.600" fill="#eef4fb" /></> },
+
   shades: { at: 'fit', draw: (c) => <Specs c={c} dark /> },
   glasses: { at: 'fit', draw: (c) => <Specs c={c} /> },
   headphones: { at: 'fit', draw: ({ ears: { dx, y, top } }) => <>
@@ -59,6 +62,9 @@ export const WEAR: Record<string, Wear> = {
     <path d={`M${100 + h * 0.42 + 4.5} ${y + 36}v5M${100 + h * 0.42 + 9} ${y + 35.5}v5M${100 + h * 0.42 + 13.5} ${y + 35}v5M${100 + h * 0.42 + 18} ${y + 34}v5`} stroke={c1} strokeWidth="2.2" strokeLinecap="round" />
     <path d={`M${100 - h} ${y - 9}Q100 ${y + 11} ${100 + h} ${y - 9}Q${100 + h + 5} ${y + 1} ${100 + h - 2} ${y + 6}Q100 ${y + 25} ${100 - h + 2} ${y + 6}Q${100 - h - 5} ${y + 1} ${100 - h} ${y - 9}Z`} fill={c2} />
     <path d={`M${100 - h * 0.62} ${y - 2}l-3 12M${100 - h * 0.2} ${y + 2}l-1 13M${100 + h * 0.22} ${y + 2}l1 13`} stroke="#ffd9a0" strokeWidth="3" /><rect x={100 + h * 0.42 - 2} y={y - 2} width="17" height="15" rx="6" fill={c3} /></> } },
+  lights: { at: 'neck', draw: ({ neck: { y, w } }) => { const h = w / 2, at = (t: number): [number, number] => [100 + h * t, y - 8 + 26 * (1 - t * t)]; return <>
+    <path d={`M${100 - h} ${y - 8}Q100 ${y + 44} ${100 + h} ${y - 8}`} fill="none" stroke="#2c6b45" strokeWidth="3.600" strokeLinecap="round" />
+    {[-0.86, -0.56, -0.28, 0, 0.28, 0.56, 0.86].map((t, i) => { const [x, v] = at(t), f = ['#ff5a6e', '#ffcf45', '#57b0ff', '#5fd58a'][i % 4]; return <g key={t} className="cr-bulb" style={{ animationDelay: `${(i % 4) * -0.5}s` }}><circle cx={x} cy={v + 6} r="9" fill={f} opacity="0.28" /><rect x={x - 2.400} y={v - 1.500} width="4.800" height="4" rx="1" fill="#2c6b45" /><path d={`M${x} ${v + 13}C${x - 6} ${v + 8} ${x - 4.500} ${v + 2} ${x} ${v + 2}C${x + 4.500} ${v + 2} ${x + 6} ${v + 8} ${x} ${v + 13}Z`} fill={f} /><circle cx={x - 1.300} cy={v + 5} r="1.200" fill="#fff" opacity="0.85" /></g> })}</> } },
   medal: { at: 'neck', draw: ({ neck: { y, w } }) => { const h = Math.min(w / 2, 30); return <>
     <path d={`M${100 - h} ${y - 9}L96 ${y + 21}H104L${100 + h} ${y - 9}`} fill="none" stroke="#3f7fe0" strokeWidth="8" strokeLinejoin="round" /><path d={`M${100 - h} ${y - 9}L98 ${y + 21}M${100 + h} ${y - 9}L102 ${y + 21}`} stroke="#fff" strokeWidth="2.2" />
     <circle cx="100" cy={y + 31} r="13.5" fill="#f2a916" /><circle cx="100" cy={y + 31} r="10.5" fill="#ffd34d" /><path d={`M100 ${y + 37}C96 ${y + 33} 92.5 ${y + 31} 92.5 ${y + 28}C92.5 ${y + 24.5} 98 ${y + 24} 100 ${y + 27.5}C102 ${y + 24} 107.5 ${y + 24.5} 107.5 ${y + 28}C107.5 ${y + 31} 104 ${y + 33} 100 ${y + 37}Z`} fill="#e6335c" /></> } },

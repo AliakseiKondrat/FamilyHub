@@ -77,5 +77,8 @@ export const CHARACTER: Record<string, Partial<Look>> = {
     wall: pair((a) => `radial-gradient(circle at 25% 25%, rgba(225, 29, 72, ${at(0.09 * a)}) 0 4px, transparent 5px) 0 0 / 34px 34px, radial-gradient(circle at 75% 75%, rgba(225, 29, 72, ${at(0.06 * a)}) 0 3px, transparent 4px) 0 0 / 34px 34px`, '#fdeef2', '#17070b', 1, 1.5),
     font: 'hand', radius: 28,
   },
+  newyear: { family: [['#a11d33', '#e0566a'], ['#1f6b3d', '#5cb37c'], ['#8a5a12', '#e3b341'], ['#7a1830', '#1f7a45']] },
+  midnight: { family: [['#1a2a6c', '#b8860b'], ['#3a1f6c', '#e0719a'], ['#0f3d5c', '#5bb8f7'], ['#5a1f3d', '#ffb052']] },
+  lapland: { family: [['#0f4c5c', '#34d399'], ['#7a1f2f', '#e0716a'], ['#1e3a8a', '#7dd3fc'], ['#3b2f7a', '#a78bfa']] },
   starfall: { family: [['#0f172a', '#6366f1'], ['#1e1b4b', '#f59e0b'], ['#172554', '#22d3ee'], ['#3b0764', '#a78bfa']] },
 }

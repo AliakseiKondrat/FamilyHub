@@ -10,7 +10,8 @@ import { CATALOG, ITEMS, itemName, type Item } from '../lib/catalog'
 import { isOpen, ruleOf, statsOf, startTryOn } from '../lib/unlocks'
 import { ACHIEVEMENTS, CHAINS, MEDALS, ROMAN, TITLES, chainStep, nextTitle, progressionOf, titleOf, unlockKeys, type Chain } from '../lib/progression'
 import { claimCulture, cultureItem, cultureOfDate, joinMarathon, leaveMarathon, marathonOf, monthItem, type DayMark, type Marathon } from '../lib/marathon'
-import { ItemSheet } from './Collection'
+import { ItemIcon, ItemSheet } from './Collection'
+import { Art } from './Art'
 import type { State } from '../types'
 
 /*
@@ -75,7 +76,7 @@ export function RewardTrack() {
       <div className="track">
         {nodes.map((n) => (
           <button key={n.key} className="track-node" onClick={() => { haptic(); if (n.item && ITEMS[n.item]) setItem(ITEMS[n.item]); else if (n.chain) setChain(n.chain); else if (n.marathon) setMar(true); else if (n.how) toast(n.how, undefined, 3500) }}>
-            <span className="tn-emoji">{n.emoji}</span>
+            <span className="tn-emoji">{n.item && ITEMS[n.item] ? <ItemIcon item={ITEMS[n.item]} /> : <Art g={n.emoji} />}</span>
             <b>{n.title}</b>
             <span className="tn-sub">{n.sub}</span>
             <span className="tn-bar"><i style={{ width: pct(n.pct) }} /></span>
@@ -121,7 +122,7 @@ export function MarathonCard() {
           <b>{t('mr.week', { name: c.name[s.lang] })}</b>
           <span>{m.joined ? t('mr.days', { n: m.current.done }) : t('mr.joinShort')}</span>
         </span>
-        <span className="mr-deco">{c.deco.slice(0, 2).join(' ')}</span>
+        <span className="mr-deco">{c.deco.slice(0, 2).map((d) => <Art key={d} g={d} />)}</span>
       </button>
       {m.joined && <WeekDots m={m} />}
       {m.joined && (
@@ -151,7 +152,7 @@ export function MarathonSheet({ onClose }: { onClose: () => void }) {
       <div className="mr-hero" style={{ '--c1': c.a1, '--c2': c.a2 } as CSSProperties}>
         <div className="mr-hero-flag">{c.flag}</div>
         <b>{c.name[s.lang]}</b>
-        <span>{c.deco.join(' ')}</span>
+        <span className="mr-deco">{c.deco.map((d) => <Art key={d} g={d} />)}</span>
       </div>
       {m.joined && <WeekDots m={m} />}
       <Section footer={t('mr.pitch')}>

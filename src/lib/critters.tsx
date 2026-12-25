@@ -304,6 +304,27 @@ export const CRITTERS: Record<string, Critter> = {
       <path d="M100 60l6 8-6 8-6-8Z" fill="#2f9a55" opacity="0.7" /><Mirror><path d="M89 124l3 6 3-5Z" fill="#fff" /></Mirror></>,
     bare: (g) => <path d="M88 55L92 40L98 50L102 34L107 50L113 41L113 56C105 60 95 60 88 55Z" fill={g.b} />,
   },
+  snowman: {
+    a: ['#ffffff', '#eff6fe', '#bcd3ec'], b: ['#6b7488', '#474e60', '#2c3140'], w: ['#ffffff', '#f7fbff', '#d5e3f3'],
+    eyes: { dx: 18, y: 86, r: 7 }, mouth: { y: 112, w: 11 }, blush: { dx: 33, y: 104, c: '#ffa3b3' },
+    top: { y: 52, s: 0.92 }, side: { x: 129, y: 58, s: 0.95 }, neck: { y: 129, w: 66 }, ears: { dx: 46, y: 91, top: 46 },
+    body: (g, chest) => <><Mirror><g className="cr-arm"><path d="M64 146C50 142 38 130 28 116M38 128L24 128M32 121L34 108" fill="none" stroke="#fff" strokeOpacity="0.55" strokeWidth="8.500" strokeLinecap="round" /><path d="M64 146C50 142 38 130 28 116M38 128L24 128M32 121L34 108" fill="none" stroke="#8a5a34" strokeWidth="5" strokeLinecap="round" /></g></Mirror>
+      <path d="M100 116C132 116 150 136 150 157C150 179 128 190 100 190C72 190 50 179 50 157C50 136 68 116 100 116Z" fill={g.a} /><path d="M140 136C152 156 140 184 104 189C132 190 150 178 150 157C150 149 146 142 140 136Z" fill="#a9c4e2" opacity="0.4" />
+      {!chest && <circle cx="100" cy="146" r="4.600" fill="#3a3f4c" />}<circle cx="100" cy="162" r="4.600" fill="#3a3f4c" /><circle cx="100" cy="177" r="4.200" fill="#3a3f4c" /><circle cx="98.600" cy="160.500" r="1.300" fill="#fff" opacity="0.6" /></>,
+    head: (g) => <><path d="M100 48C128 48 147 67 147 91C147 116 127 131 100 131C73 131 53 116 53 91C53 67 72 48 100 48Z" fill={g.a} /><Shine x={76} y={66} rx={14} ry={7} />
+      <path d="M97 94C104 92 120 97 131 104C121 107 105 107 98 104C93 102 93 96 97 94Z" fill="#ff8f2e" /><path d="M108 95.500l-1.500 5M116 98l-1 4" stroke="#d96f12" strokeWidth="1.800" strokeLinecap="round" /></>,
+    bare: (g) => <g transform="rotate(-8 100 50)"><path d="M78 52L83 22H117L122 52C110 58 90 58 78 52Z" fill={g.b} /><ellipse cx="100" cy="22" rx="17" ry="4.500" fill="#7d879c" /><ellipse cx="100" cy="53" rx="33" ry="7" fill={g.b} /><path d="M79.500 44C92 50 108 50 120.500 44L121.500 50C110 56 90 56 78.500 50Z" fill="#e0304a" /><path d="M88 27L86 40" stroke="#fff" strokeOpacity="0.35" strokeWidth="3.600" strokeLinecap="round" /></g>,
+  },
+  deer: {
+    a: ['#dba878', '#b67d4e', '#875531'], b: ['#a97c52', '#7f5733', '#59391d'], w: ['#fff8ec', '#f8e6cb', '#e0c097'],
+    eyes: { dx: 22, y: 88, r: 8.400 }, mouth: { y: 122 }, blush: { dx: 37, y: 107 },
+    top: { y: 54, s: 0.8 }, side: { x: 131, y: 62, s: 0.9 }, neck: NECK, ears: EARS,
+    back: (g) => <path className="cr-tail" d="M136 176C148 166 160 168 160 178C156 186 144 186 136 182Z" fill={g.w} />,
+    body: (g) => <><Sit g={g} foot="#59391d" pad="#8a6a48" /><path d="M78 126C84 140 90 134 94 146C97 138 101 140 104 148C108 138 114 140 122 126C110 132 90 132 78 126Z" fill={g.w} /></>,
+    behind: (g) => <Mirror><path d="M76 58C68 44 60 34 50 26M64 41C60 32 60 20 64 11M55 31C46 30 38 24 34 14" fill="none" stroke={g.b} strokeWidth="8" strokeLinecap="round" /><path d="M73 52C66 41 59 33 51 27" fill="none" stroke="#fff" strokeOpacity="0.22" strokeWidth="2.400" strokeLinecap="round" /><g className="cr-ear"><path d="M58 82C44 84 30 78 24 66C36 60 52 62 62 72Z" fill={g.a} /><path d="M53 78C44 78 35 74 31 68C40 66 50 68 56 74Z" fill="#f3b9a6" /></g></Mirror>,
+    head: (g) => <><path d={SKULL} fill={g.a} /><ellipse cx="100" cy="115" rx="27" ry="19" fill={g.w} /><Shine y={64} /><circle cx="100" cy="106" r="9.500" fill="#ec3a4c" /><circle cx="103" cy="109" r="6" fill="#c41f36" opacity="0.4" /><ellipse cx="96.500" cy="102" rx="3" ry="2.200" fill="#fff" opacity="0.8" /></>,
+    bare: (g) => <path d="M86 57C86 47 94 41 101 40C100 46 106 44 112 48C108 50 114 53 114 58C106 63 94 63 86 57Z" fill={g.a} />,
+  },
   camel: {
     a: ['#f0c78f', '#d59f5b', '#b07a3a'], b: ['#a56d38', '#7e4d20', '#573010'], w: ['#fff3dd', '#f9e1ba', '#e2bd86'],
     eyes: { dx: 20, y: 62, r: 7.4 }, mouth: { y: 101, w: 10 }, blush: { dx: 32, y: 78 },

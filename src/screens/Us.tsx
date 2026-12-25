@@ -15,6 +15,7 @@ import { ITEMS } from '../lib/catalog'
 import { activeHat, activeMascot, activeScene } from '../lib/unlocks'
 import { FlameGlyph, SceneView, openCollection } from './Collection'
 import { Critter } from './Critter'
+import { Art } from './Art'
 import { FirstSteps, Tiles } from './UsHub'
 import { LoveNotesSection, notesOf } from './LoveNotes'
 import { CheckinSection } from './Checkin'
@@ -195,7 +196,7 @@ function Room() {
     <div className="section">
       <div className="list room">
         <SceneView id={scene} className={'mascot-scene' + (scene === 'scene:none' ? ' home' : '')}>
-          {scene === 'scene:none' && <><i className="room-window" aria-hidden /><i className="room-floor" aria-hidden /><i className="room-rug" aria-hidden /><span className="room-plant" aria-hidden><G e="🪴" /></span><span className="room-lamp" aria-hidden>🛋️</span></>}
+          {scene === 'scene:none' && <><i className="room-window" aria-hidden /><i className="room-floor" aria-hidden /><i className="room-rug" aria-hidden /><span className="room-plant" aria-hidden><Art g="🪴" /></span><span className="room-lamp" aria-hidden><Art g="lamp" /></span></>}
           <MascotView big onTap={g.taps ? tap : undefined} />
         </SceneView>
         <div className="room-info">

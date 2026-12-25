@@ -1,6 +1,10 @@
 import type { Dict } from '../i18n'
 
 const es: Partial<Dict> = {
+  'stg.own': "Míos",
+  'stg.day': "Trabajo y casa",
+  'stg.out': "De camino y fuera",
+  'stg.mood': "Cómo estoy",
   'lb.season': "Temporada: {m}",
   'lb.left': "días restantes: {n}",
   'lb.fair': "Cada mes todas las parejas empiezan de cero. Un nivel alto no da ventaja: solo cuenta la XP de este mes.",

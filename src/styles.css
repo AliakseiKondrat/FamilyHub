@@ -818,20 +818,50 @@ svg.pic.tinted { color: color-mix(in srgb, var(--c) 72%, var(--label)); }
 @keyframes amb-float { 0%, 100% { transform: translate3d(0, 0, 0); opacity: 0.15; } 50% { transform: translate3d(var(--dx), -36px, 0); opacity: 1; } }
 @keyframes amb-streak { 0% { transform: translate3d(0, 0, 0); opacity: 0; } 3% { opacity: 1; } 14% { transform: translate3d(-45vw, 38vh, 0); opacity: 0; } 100% { transform: translate3d(-45vw, 38vh, 0); opacity: 0; } }
 [data-motion='reduce'] .ambient { display: none; }
+/* Without movement the flakes would all lie in one heap at the top. */
+@media (prefers-reduced-motion: reduce) { .ambient { display: none; } }
 
 .mascot-scene { position: relative; width: 100%; max-width: 330px; height: 214px; border-radius: 28px; overflow: hidden; display: grid; place-items: center;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28), 0 10px 30px rgba(0, 0, 0, 0.18); }
 /* What hangs where the mascot's words appear makes way for them. */
-.room:has(.mascot-say) .deco.hi { opacity: 0; }
-.mascot-scene .deco { transition: opacity 0.3s; position: absolute; line-height: 1; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.15)); }
 .mascot-scene .mascot-view { position: relative; z-index: 1; }
+.scene-land { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.scene-land .hi { transition: opacity 0.3s; }
+.room:has(.mascot-say) .scene-land .hi { opacity: 0; }
+/* Our drawings stand in a line of text like a letter. */
+.art { display: inline-block; width: 1em; height: 1em; vertical-align: -0.14em; overflow: visible; }
+.item-ic { display: inline-block; position: relative; width: 40px; height: 40px; border-radius: 10px; overflow: hidden; vertical-align: middle; }
+.item-ic > * { position: absolute; left: 50%; top: 50%; width: 120px; height: 100px; border-radius: 0; transform: translate(-50%, -50%) scale(0.42); }
+.cr-bulb { animation: cr-bulb 2s ease-in-out infinite; }
+.critter.still .cr-bulb { animation: none; }
+@keyframes cr-bulb { 50% { opacity: 0.55; } }
 
 .postcard-edge { border-radius: 18px; padding: 5px; }
 .postcard { position: relative; border-radius: 14px; padding: 16px 14px; aspect-ratio: 1.5; display: flex; align-items: center; justify-content: center; text-align: center;
   font-size: 15px; font-weight: 600; line-height: 1.3; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06); }
 .postcard.serif { font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-weight: 500; }
-.postcard .pc-frame { position: absolute; font-size: 18px; }
-.postcard .pc-frame.tl { top: 6px; left: 8px; } .postcard .pc-frame.br { bottom: 6px; right: 8px; }
+.postcard .pc-frame { position: absolute; font-size: 34px; line-height: 1; }
+.postcard.small .pc-frame { font-size: 19px; }
+.postcard .pc-text { position: relative; }
+.postcard .pc-branch { position: absolute; top: -2px; left: -2px; font-size: 92px; line-height: 1; }
+.postcard .pc-branch.r { left: auto; right: -2px; transform: scaleX(-1); }
+.postcard.small .pc-branch { font-size: 42px; }
+/* The words start below the branches, however many there are. */
+.postcard:has(.pc-branch) { padding-top: 78px; }
+.col-prev.big .postcard:has(.pc-branch) { padding-top: 56px; }
+.postcard.small:has(.pc-branch), .col-prev:not(.big) .postcard:has(.pc-branch) { padding-top: 26px; }
+.postcard .pc-frame.up { top: 6px; left: 8px; } .postcard .pc-frame.down { bottom: 6px; right: 8px; }
+/* A whole postcard on the shelf, not the upper part of one. */
+.col-prev:not(.big) .postcard { aspect-ratio: auto; height: 84px; padding: 8px 10px; }
+.col-prev:not(.big) .postcard-edge .postcard { height: 78px; }
+.col-prev.big .postcard { aspect-ratio: auto; height: 162px; }
+.col-prev.big .postcard-edge .postcard { height: 152px; }
+/* Opened on its own, a thing is shown as large as the frame lets it. */
+.col-prev.big .couple-avatars { transform: scale(1.65); }
+.col-prev.big .piggy-prev .progress { height: 16px; border-radius: 8px; }
+.col-prev.big .piggy-prev .progress i { border-radius: 8px; }
+.col-prev.big .piggy-prev .g-ride { font-size: 64px; }
+.col-prev.big .tp-pic { zoom: 1.8; }
 
 .col-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 4px 16px 12px; scrollbar-width: none; }
 .col-tabs::-webkit-scrollbar { display: none; }
@@ -847,7 +877,7 @@ svg.pic.tinted { color: color-mix(in srgb, var(--c) 72%, var(--label)); }
 .col-item.on { box-shadow: 0 0 0 2.5px var(--blue), var(--card-shadow); }
 .col-prev { position: relative; height: 100px; border-radius: 16px; overflow: hidden; display: grid; place-items: center; font-size: 42px; background: var(--fill); }
 .col-prev.big { height: 190px; font-size: 72px; border-radius: 22px; }
-.col-name { font-weight: 700; font-size: 15px; padding: 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.col-name { font-weight: 700; font-size: 15px; line-height: 1.25; padding: 0 4px; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
 .col-st { font-size: 12px; color: var(--label2); padding: 0 4px; line-height: 1.3; }
 .col-st.ok { color: var(--green-t); font-weight: 600; }
 .col-bar { height: 4px; border-radius: 2px; background: var(--fill); overflow: hidden; margin: 2px 4px 0; }
@@ -861,7 +891,7 @@ svg.pic.tinted { color: color-mix(in srgb, var(--c) 72%, var(--label)); }
 .piggy-prev { width: 78%; }
 .piggy-prev .progress { position: relative; overflow: visible; height: 8px; border-radius: 4px; }
 .piggy-prev .progress i { border-radius: 4px; }
-.g-ride { position: absolute; top: 50%; transform: translate(-50%, -58%); font-size: 20px; line-height: 1; transition: left calc(0.7s * var(--pace)) var(--ease); }
+.g-ride { position: absolute; top: 50%; transform: translate(-50%, -58%); font-size: 28px; line-height: 1; transition: left calc(0.7s * var(--pace)) var(--ease); }
 .goal .progress.ride { position: relative; overflow: visible; margin-top: 14px; }
 
 .tryon-bar { position: fixed; top: calc(var(--safe-t) + 62px); left: 50%; transform: translateX(-50%); z-index: 72; display: flex; align-items: center; gap: 10px;
@@ -916,7 +946,7 @@ svg.pic.tinted { color: color-mix(in srgb, var(--c) 72%, var(--label)); }
 .couple-avatars > span + span { margin-left: -12px; }
 .couple-photo { width: 72px; height: 72px; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.6), 0 8px 20px rgba(0, 0, 0, 0.25); }
 .couple-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.couple-decor { position: absolute; top: -8px; right: -17px; font-style: normal; font-size: 20px; }
+.couple-decor { position: absolute; top: -8px; right: -17px; font-style: normal; font-size: 26px; line-height: 1; }
 .couple-names { font-size: 20px; font-weight: 800; color: #fff; letter-spacing: -0.3px; }
 .couple-since { border: 0; border-radius: 16px; padding: 6px 12px; font-size: 14px; font-weight: 600; color: #fff; margin-bottom: 6px; }
 .row.thought { font-size: 16px; line-height: 1.4; font-style: italic; padding-top: 14px; padding-bottom: 14px; }
@@ -1062,7 +1092,8 @@ svg.pic.tinted { color: color-mix(in srgb, var(--c) 72%, var(--label)); }
 }
 [data-header='soft'] .navbar, [data-header='soft'] .head, [data-header='soft'] .action, [data-header='soft'] .screen .status-chip,
 [data-header='soft'] .couple-names, [data-header='soft'] .couple-since, [data-header='soft'] .music-hero { color: var(--label); }
-[data-header='soft'] .navbar.scrolled { background: color-mix(in srgb, var(--bg) 96%, transparent); box-shadow: 0 0.5px 0 var(--sep); }
+/* Opaque on purpose: iOS paints the strip by the clock with the colour it finds here, and through a see-through bar it finds the cards behind it. */
+[data-header='soft'] .navbar.scrolled { background: var(--bg); box-shadow: 0 0.5px 0 var(--sep); -webkit-backdrop-filter: none; backdrop-filter: none; }
 [data-header='soft'] .navbar .lg, [data-header='soft'] .head .lg, [data-header='soft'] .action .lg, [data-header='soft'] .screen .on-accent {
   background: color-mix(in srgb, var(--cell) 74%, transparent); color: var(--label);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 4px 14px color-mix(in srgb, var(--a1) 16%, transparent);
@@ -1106,7 +1137,7 @@ button.xp { display: block; border: 0; background: none; padding: 0; color: inhe
 .mr-main { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .mr-main b { font-size: 17px; font-family: var(--display); }
 .mr-main span { font-size: 13px; opacity: 0.9; }
-.mr-deco { font-size: 22px; letter-spacing: 2px; opacity: 0.95; }
+.mr-deco { display: inline-flex; gap: 6px; font-size: 30px; line-height: 1; }
 .mr-dots { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; padding: 12px 14px 6px; }
 .mr-dot { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--label2); }
 .mr-dot i { width: 34px; height: 34px; border-radius: 12px; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 13px;
@@ -1179,7 +1210,7 @@ button.xp { display: block; border: 0; background: none; padding: 0; color: inhe
 .couple-avatars.framed > span.couple-photo { padding: 0; }
 .couple-avatars.framed.spin { animation: fr-spin 6s linear infinite; }
 @keyframes fr-spin { to { --fa: 360deg; } }
-.frame-deco { position: absolute; font-style: normal; font-size: 16px; pointer-events: none; animation: fl-flicker 3s ease-in-out infinite; }
+.frame-deco { position: absolute; font-style: normal; font-size: 22px; line-height: 1; pointer-events: none; animation: fl-flicker 3s ease-in-out infinite; }
 .frame-deco.d1 { left: -10px; bottom: -4px; }
 .frame-deco.d2 { right: -12px; top: -8px; animation-delay: -1.5s; }
 .mascot-view.still { display: inline-block; position: relative; cursor: default; }

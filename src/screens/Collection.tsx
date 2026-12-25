@@ -3,12 +3,13 @@ import { G } from '../icons'
 import { update, useApp } from '../store'
 import { useT, type TKey } from '../i18n'
 import { Critter } from './Critter'
+import { Art, Fire } from './Art'
 import { useNav } from '../nav'
 import { Row, Screen, Section, Segmented, SelectRow, Sheet, ToggleRow, haptic, toast } from '../ui'
 import { SYNC_ENABLED } from '../config'
 import { fmtDate } from '../lib/date'
 import { FONTS, loadFont } from '../theme'
-import { CARDS, CATALOG, DEFAULTS, FLAMES, FRAMES, ITEMS, TG_PERKS, KINDS, METRICS, PIGGIES, SCENES, isCulture, itemName, type Item, type Kind, type Metric, type Rule, type Tier } from '../lib/catalog'
+import { CARDS, CATALOG, DEFAULTS, FLAMES, FRAMES, ITEMS, TG_PERKS, KINDS, METRICS, PIGGIES, SCENES, isCulture, itemName, landscape, type Item, type Kind, type Metric, type Rule, type Tier } from '../lib/catalog'
 import { marathonOf, nextWeekOf } from '../lib/marathon'
 import {
   activeCard, activeFlame, activeFrame, activeHat, activeLook, activeMascot, activePiggy, devGrant, devGrants, devHouseholds, devRevoke, devSetFreeForAll, devSetRule,
@@ -39,20 +40,22 @@ function ThemePreview({ id }: { id: string }) {
         <div className="tp-row" style={{ background: pal[1], width: '72%', borderRadius: look.radius != null ? Math.min(10, look.radius / 2) : undefined }} />
         <div className="tp-dot" style={{ background: pal[3] }} />
       </div>
-      {look.decor && <span style={{ position: 'absolute', top: 6, right: 8, fontSize: 18 }}>{look.decor}</span>}
+      {look.decor && <span className="tp-pic" style={{ position: 'absolute', top: 6, right: 8, fontSize: 24, lineHeight: 1 }}><Art g={look.decor} /></span>}
       {look.ambient && look.ambient.glyphs.slice(0, 2).map((g, i) => (
-        <span key={i} style={{ position: 'absolute', left: `${18 + i * 44}%`, top: `${44 + i * 12}%`, fontSize: 12, color: look.ambient!.color, opacity: 0.85 }}>{g}</span>
+        <span key={i} className="tp-pic" style={{ position: 'absolute', left: `${18 + i * 44}%`, top: `${44 + i * 12}%`, fontSize: 15, lineHeight: 1, color: look.ambient!.color, opacity: 0.9 }}><Art g={g} /></span>
       ))}
     </div>
   )
 }
 
-/** The mascot's backdrop with its decorations; `scale` shrinks the decorations for small previews. */
-export function SceneView({ id, scale = 1, className, children }: { id: string; scale?: number; className?: string; children?: ReactNode }) {
-  const sc = SCENES[ITEMS[id]?.key ?? 'none'] ?? {}
+/** The mascot's room: a drawn landscape behind it. */
+export function SceneView({ id, className, children }: { id: string; className?: string; children?: ReactNode }) {
+  // Countries have scenes of their own that are not in the catalogue: the key comes from the id itself.
+  const key = id.replace(/^scene:/, '')
+  const land = landscape(key)
   return (
-    <div className={className} style={sc.bg ? { background: sc.bg } : undefined}>
-      {sc.deco?.map(([g, x, y, size], i) => <span key={i} className={'deco' + (x + (size / 3) > 38 && y < 46 ? ' hi' : '')} style={{ left: `${x}%`, top: `${y}%`, fontSize: size * scale }}>{g}</span>)}
+    <div className={className} style={SCENES[key]?.bg ? { background: SCENES[key].bg } : undefined}>
+      {land && <svg className="scene-land" viewBox="0 0 330 214" preserveAspectRatio="xMidYMax slice" aria-hidden dangerouslySetInnerHTML={{ __html: land }} />}
       {children}
     </div>
   )
@@ -61,9 +64,10 @@ export function SceneView({ id, scale = 1, className, children }: { id: string; 
 export function Postcard({ id, text, small }: { id: string; text: ReactNode; small?: boolean }) {
   const c = CARDS[ITEMS[id]?.key ?? 'plain'] ?? CARDS.plain
   const card = (
-    <div className={'postcard' + (c.serif ? ' serif' : '')} style={{ background: c.bg, color: c.ink, fontSize: small ? 11 : 16 }}>
-      {c.frame && <><span className="pc-frame tl" style={small ? { fontSize: 12 } : undefined}>{c.frame}</span><span className="pc-frame br" style={small ? { fontSize: 12 } : undefined}>{c.frame}</span></>}
-      <span>{text}</span>
+    <div className={'postcard' + (c.serif ? ' serif' : '') + (small ? ' small' : '')} style={{ background: c.bg, color: c.ink, fontSize: small ? 11 : 16 }}>
+      {c.frame && <><span className="pc-frame up"><Art g={c.frame} /></span><span className="pc-frame down"><Art g={c.frame} /></span></>}
+      {c.branch && <><span className="pc-branch"><Art g={c.branch} /></span><span className="pc-branch r"><Art g={c.branch} /></span></>}
+      <span className="pc-text">{text}</span>
     </div>
   )
   return c.edge ? <div className="postcard-edge" style={{ background: c.edge, padding: small ? 3 : 5 }}>{card}</div> : card
@@ -76,7 +80,7 @@ export function PiggyBar({ id, pct }: { id: string; pct: number }) {
   return (
     <div className={'progress' + (p.emoji ? ' ride' : '')}>
       <i style={{ width: `${w}%`, '--c': `linear-gradient(90deg, ${p.fill[0]}, ${p.fill[1]})` } as CSSProperties} />
-      {p.emoji && <span className="g-ride" style={{ left: `${Math.max(6, Math.min(94, w))}%` }}>{p.emoji}</span>}
+      {p.emoji && <span className="g-ride" style={{ left: `${Math.max(6, Math.min(94, w))}%` }}><Art g={p.emoji} /></span>}
     </div>
   )
 }
@@ -91,7 +95,7 @@ function ItemPreview({ item, big }: { item: Item; big?: boolean }) {
     case 'mascot':
       return <div className={cls}><Critter kind={item.key} still={!big} size={big ? 168 : 84} /></div>
     case 'scene':
-      return <SceneView id={item.id} className={cls} scale={big ? 1 : 0.55}><span style={{ position: 'relative', alignSelf: 'end' }}><Critter kind={ITEMS[activeMascot(s)].key} still={!big} size={big ? 130 : 66} /></span></SceneView>
+      return <SceneView id={item.id} className={cls}><span style={{ position: 'relative', alignSelf: 'end' }}><Critter kind={ITEMS[activeMascot(s)].key} still={!big} size={big ? 130 : 66} /></span></SceneView>
     case 'card':
       return <div className={cls} style={{ padding: big ? 14 : 8, display: 'block', background: 'var(--fill)' }}><Postcard id={item.id} text={t('col.sample')} small={!big} /></div>
     case 'piggy':
@@ -104,6 +108,9 @@ function ItemPreview({ item, big }: { item: Item; big?: boolean }) {
       return <div className={cls}><span style={{ alignSelf: 'end' }}><Critter kind={ITEMS[activeMascot(s)].key} hat={item.key} still={!big} size={big ? 156 : 82} /></span></div>
   }
 }
+
+/** The same picture, the size of an icon in a list. */
+export const ItemIcon = ({ item }: { item: Item }) => <span className="item-ic"><ItemPreview item={item} /></span>
 
 /* ---------- status ---------- */
 function useStatusLines() {
@@ -158,9 +165,11 @@ function choose(item: Item) {
 /* ---------- the collection screen ---------- */
 /** Shelves: themes and atmospheres share one (atmospheres are themes that come alive), the world's cultures have their own. */
 export type Shelf = 'look' | 'world' | 'mascot' | 'hat' | 'scene' | 'frame' | 'flame' | 'card' | 'piggy'
+/** Santa's home: a place of the world shelf that is not a week of the marathon. */
+const LAPLAND = 'atmo:lapland'
 const SHELVES: Shelf[] = ['look', 'world', 'mascot', 'hat', 'scene', 'frame', 'flame', 'card', 'piggy']
-const shelfItems = (sh: Shelf): Item[] => sh === 'look' ? CATALOG.filter((i) => (i.kind === 'theme' || i.kind === 'atmo') && !isCulture(i))
-  : sh === 'world' ? worldOrder() : itemsOf(sh)
+const shelfItems = (sh: Shelf): Item[] => sh === 'look' ? CATALOG.filter((i) => (i.kind === 'theme' || i.kind === 'atmo') && !isCulture(i) && i.id !== LAPLAND)
+  : sh === 'world' ? [ITEMS[LAPLAND], ...worldOrder()] : itemsOf(sh)
 /** Countries already ours first, then by when their week comes round. */
 const worldOrder = () => CATALOG.filter(isCulture).map((i) => ({ i, own: isOpen(i.id), at: nextWeekOf(i.key.slice(2)) ?? '9999' }))
   .sort((a, b) => Number(b.own) - Number(a.own) || a.at.localeCompare(b.at)).map((x) => x.i)
@@ -233,7 +242,7 @@ export function ItemSheet({ item, onClose }: { item: Item; onClose: () => void }
   const look = item.kind === 'theme' || item.kind === 'atmo'
   const partner = s.users[s.me === 'a' ? 'j' : 'a'].name
   return (
-    <Sheet title={`${item.emoji} ${itemName(item, s.lang)}`} onClose={onClose}>
+    <Sheet title={itemName(item, s.lang)} onClose={onClose}>
       <div style={{ margin: '0 16px 14px' }}><ItemPreview item={item} big /></div>
       <Section footer={pay ? t('col.paySoon') : undefined}>
         {st.open
@@ -241,7 +250,7 @@ export function ItemSheet({ item, onClose }: { item: Item; onClose: () => void }
           : l.bars
             ? l.bars.map((b, i) => (
                 <div key={i} className="row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 6 }}>
-                  <span>{i === 0 ? '🔒 ' : '💌 '}{b.text}</span>
+                  <span><G e={i === 0 ? '🔒' : '💌'} /> {b.text}</span>
                   <div className="col-bar" style={{ margin: 0 }}><i style={{ width: `${Math.min(100, b.pct)}%` }} /></div>
                 </div>
               ))
@@ -280,7 +289,7 @@ export function Ambient() {
           '--delay': a.motion === 'streak' ? `${rnd(i, 5) * dur}s` : `${-rnd(i, 5) * dur}s`,
           '--dx': `${(rnd(i, 6) - 0.5) * 90}px`,
         } as CSSProperties
-        return <i key={i} className={a.glow ? 'glow' : undefined} style={style}>{a.glyphs[i % a.glyphs.length]}</i>
+        return <i key={i} className={a.glow ? 'glow' : undefined} style={style}><Art g={a.glyphs[i % a.glyphs.length]} /></i>
       })}
     </div></div>
   )
@@ -317,7 +326,7 @@ export function GiftNotice() {
   return (
     <Sheet title="🎁" onClose={() => thankForGift(g.item)}>
       <div className="gift-card">
-        <div className="gift-emoji">{item.emoji}</div>
+        <div className="gift-emoji"><Art g="gift" /></div>
         <p style={{ fontWeight: 700, fontSize: 19, margin: '8px 16px 14px' }}>{t('col.giftFrom', { name: s.users[g.from_role].name, item: itemName(item, s.lang) })}</p>
       </div>
       <div style={{ margin: '0 16px 14px' }}><ItemPreview item={item} big /></div>
@@ -375,7 +384,7 @@ export function DevPage() {
         <Section key={k} header={`${t('dev.rules')} · ${t(`col.kind.${k}`)}`}>
           {itemsOf(k).map((i) => {
             const r = ruleOf(i.id)
-            return <Row key={i.id} icon={i.emoji} title={itemName(i, s.lang)} sub={r ? ruleText(r) : t('dev.makeFree')}
+            return <Row key={i.id} icon={<ItemIcon item={i} />} title={itemName(i, s.lang)} sub={r ? ruleText(r) : t('dev.makeFree')}
               detail={i.id in server.overrides ? t('dev.changed') : undefined} chevron onClick={() => setRule(i)} />
           })}
         </Section>
@@ -397,7 +406,7 @@ function RuleSheet({ item, onClose, onError }: { item: Item; onClose: () => void
   const [price, setPrice] = useState(cur?.price ?? 100)
   const save = () => devSetRule(item.id, free ? null : { m, n: Math.max(1, n), refs: refs || undefined, price }).then(() => toast(t('dev.saved'))).catch(onError)
   return (
-    <Sheet title={`${item.emoji} ${itemName(item, s.lang)}`} onClose={onClose} onDone={save}>
+    <Sheet title={itemName(item, s.lang)} onClose={onClose} onDone={save}>
       <Section><ToggleRow icon="🎁" label={t('dev.makeFree')} on={free} onChange={setFree} /></Section>
       {!free && (
         <Section footer={t('dev.rulesHint')}>
@@ -446,13 +455,13 @@ function CoupleSheet({ h, all, onClose, onChanged, onError }: {
         {grants.length === 0 && <Row title={<span style={{ color: 'var(--label2)' }}>{t('empty')}</span>} />}
         {grants.map((g) => {
           const it = ITEMS[g.item]
-          return <Row key={g.item} icon={it?.emoji ?? '❔'} title={it ? itemName(it, s.lang) : g.item} sub={srcLabel(g)}
+          return <Row key={g.item} icon={it ? <ItemIcon item={it} /> : '❔'} title={it ? itemName(it, s.lang) : g.item} sub={srcLabel(g)}
             right={<button className="glass-btn lg" style={{ height: 32, fontSize: 14 }} onClick={() => devRevoke(h.id, g.item).then(load).catch(onError)}>{t('dev.revoke')}</button>} />
         })}
       </Section>
       <Section>
         <SelectRow label={t('dev.grantWhat')} value={what} onChange={setWhat}
-          options={CATALOG.filter((i) => ruleOf(i.id)).map((i) => ({ value: i.id, label: `${i.emoji} ${itemName(i, s.lang)} · ${t(`col.kind.${i.kind}`)}` }))} />
+          options={CATALOG.filter((i) => ruleOf(i.id)).map((i) => ({ value: i.id, label: `${itemName(i, s.lang)} · ${t(`col.kind.${i.kind}`)}` }))} />
         <SelectRow label={t('dev.grantAs')} value={as} onChange={setAs} options={SOURCES.map((v) => ({ value: v, label: t(`dev.src.${v}`) }))} />
         <button className="row tap accent" onClick={grant}>{t('dev.grant')}</button>
       </Section>
@@ -521,8 +530,8 @@ function WorldHeader() {
   const m = marathonOf(s)
   return (
     <div className="col-world">
-      <span>{m.current.culture.flag} <b>{t('mr.week', { name: m.current.culture.name[s.lang] })}</b></span>
-      <span>🛂 {t('mr.stamps', { n: m.stamps.length })} · {t('mr.ofAll', { n: CATALOG.filter(isCulture).length })}</span>
+      <span><Art g={m.current.culture.deco[0]} /> <b>{t('mr.week', { name: m.current.culture.name[s.lang] })}</b></span>
+      <span><Art g="🛂" /> {t('mr.stamps', { n: m.stamps.length })} · {t('mr.ofAll', { n: CATALOG.filter(isCulture).length })}</span>
     </div>
   )
 }
@@ -532,7 +541,7 @@ function WorldHeader() {
 export function FlameGlyph({ id }: { id?: string }) {
   const s = useApp()
   const f = FLAMES[ITEMS[id ?? activeFlame(s)]?.key ?? 'classic'] ?? FLAMES.classic
-  return <span className={'flame-g' + (f.anim ? ` fl-${f.anim}` : '')} style={f.filter ? { filter: f.filter } : undefined}>{f.glyph}</span>
+  return <span className={'flame-g' + (f.anim ? ` fl-${f.anim}` : '')} >{f.fire ? <Fire c={f.fire} /> : <Art g={f.glyph!} />}</span>
 }
 /** Class, CSS variables and a little decoration for the ring around the couple's avatars. */
 export function frameOf(id: string): { cls: string; style?: CSSProperties; deco?: string } {
@@ -546,7 +555,7 @@ function FramedAvatars({ id }: { id: string }) {
   return (
     <span className={'couple-avatars' + fr.cls} style={fr.style}>
       <span>{s.users[s.me].emoji}</span><span>{s.users[s.me === 'a' ? 'j' : 'a'].emoji}</span>
-      {fr.deco && <><i className="frame-deco d1">{fr.deco}</i><i className="frame-deco d2">{fr.deco}</i></>}
+      {fr.deco && <><i className="frame-deco d1"><Art g={fr.deco} /></i><i className="frame-deco d2"><Art g={fr.deco} /></i></>}
     </span>
   )
 }

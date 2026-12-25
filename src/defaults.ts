@@ -7,7 +7,8 @@ export const defaultDesign = (): Design => ({
 })
 
 /** Status presets added after release: offered once to people whose saved list predates them. */
-const NEW_PRESETS = ['rest']
+const NEW_PRESETS = ['rest', 'meet', 'call', 'study', 'quiet', 'clean', 'cook', 'eat', 'bath', 'read', 'game', 'series', 'music', 'road', 'soon', 'walk', 'dogwalk', 'cafe', 'friends', 'family', 'doctor', 'salon', 'trip',
+  'hungry', 'hug', 'miss', 'tired', 'happy', 'sad', 'sick', 'later', 'cook2', 'cafe2', 'shop2', 'home2', 'sleep2', 'game2', 'guests2', 'trip2', 'sport2', 'party2', 'tree2', 'ny2']
 
 /** Sections that are gone, and where their things live now: old tabs, favourites, links and notifications go there. */
 const MOVED: Record<string, ModuleId> = { home: 'tasks', archive: 'inbox', photos: 'dates' }
@@ -23,7 +24,7 @@ export function upgradePrefs(saved: Partial<Prefs> | undefined): Prefs {
   const d = defaultPrefs()
   const p: Prefs = { ...d, ...saved, notify: { ...d.notify, ...saved?.notify } }
   const seen = new Set(saved?.presetsAdded ?? [])
-  const missing = d.statusPresets.filter((x) => NEW_PRESETS.includes(x.id) && !seen.has(x.id) && !p.statusPresets.some((y) => y.id === x.id))
+  const missing = d.statusPresets.filter((x) => NEW_PRESETS.includes(x.id) && !seen.has(x.id) && !p.statusPresets.some((y) => y.id === x.id || (!y.together === !x.together && y.label.trim().toLowerCase() === x.label.toLowerCase())))
   if (missing.length) p.statusPresets = [...p.statusPresets.filter((x) => !x.together), ...missing.filter((x) => !x.together),
     ...p.statusPresets.filter((x) => x.together), ...missing.filter((x) => x.together)]
   p.presetsAdded = NEW_PRESETS
@@ -47,6 +48,13 @@ export function upgradePrefs(saved: Partial<Prefs> | undefined): Prefs {
   p.startTab = liveModule(p.startTab) ?? 'today'
   return p
 }
+
+/** Where a ready-made status belongs in the picker; one's own statuses come first. */
+export const STATUS_GROUPS = {
+  day: ['work', 'busy', 'free', 'home', 'meet', 'call', 'study', 'quiet', 'clean', 'cook', 'eat', 'bath', 'rest', 'read', 'game', 'series', 'music', 'sport', 'sleep'],
+  out: ['drive', 'road', 'soon', 'shop', 'walk', 'dogwalk', 'cafe', 'friends', 'family', 'doctor', 'salon', 'trip'],
+  mood: ['hungry', 'hug', 'miss', 'tired', 'happy', 'sad', 'sick', 'later'],
+} as const
 
 export const defaultPrefs = (): Prefs => ({
   tabs: ['today', 'calendar', 'tasks', 'groceries'],
@@ -73,10 +81,52 @@ export const defaultPrefs = (): Prefs => ({
     { id: 'shop', emoji: '🛒', label: 'В магазине' },
     { id: 'sleep', emoji: '😴', label: 'Сплю' },
     { id: 'rest', emoji: '🛋️', label: 'Отдыхаю' },
+    { id: 'meet', emoji: '🤝', label: 'На встрече' },
+    { id: 'call', emoji: '🎧', label: 'На созвоне' },
+    { id: 'study', emoji: '🎓', label: 'Учусь' },
+    { id: 'quiet', emoji: '🤫', label: 'Не беспокоить' },
+    { id: 'clean', emoji: '🧹', label: 'Убираюсь' },
+    { id: 'cook', emoji: '🍳', label: 'Готовлю' },
+    { id: 'eat', emoji: '🥗', label: 'Ем' },
+    { id: 'bath', emoji: '🛁', label: 'В душе' },
+    { id: 'read', emoji: '📚', label: 'Читаю' },
+    { id: 'game', emoji: '🎮', label: 'Играю' },
+    { id: 'series', emoji: '📺', label: 'Смотрю сериал' },
+    { id: 'music', emoji: '🎵', label: 'Слушаю музыку' },
+    { id: 'road', emoji: '🚋', label: 'В дороге' },
+    { id: 'soon', emoji: '⏱️', label: 'Скоро буду' },
+    { id: 'walk', emoji: '🚶', label: 'Гуляю' },
+    { id: 'dogwalk', emoji: '🐕', label: 'Гуляю с собакой' },
+    { id: 'cafe', emoji: '☕', label: 'В кафе' },
+    { id: 'friends', emoji: '👯', label: 'С друзьями' },
+    { id: 'family', emoji: '👨‍👩‍👧', label: 'У родных' },
+    { id: 'doctor', emoji: '🩺', label: 'У врача' },
+    { id: 'salon', emoji: '💇', label: 'На стрижке' },
+    { id: 'trip', emoji: '✈️', label: 'В поездке' },
+    { id: 'hungry', emoji: '🍕', label: 'Хочу есть' },
+    { id: 'hug', emoji: '🤗', label: 'Хочу обниматься' },
+    { id: 'miss', emoji: '🥺', label: 'Скучаю по тебе' },
+    { id: 'tired', emoji: '🪫', label: 'Нет сил' },
+    { id: 'happy', emoji: '🥳', label: 'Радуюсь' },
+    { id: 'sad', emoji: '🌧️', label: 'Грущу' },
+    { id: 'sick', emoji: '🤒', label: 'Болею' },
+    { id: 'later', emoji: '📵', label: 'Напишу позже' },
     { id: 'drive2', emoji: '🚙', label: 'Едем вместе', together: true },
     { id: 'dinner2', emoji: '🍽️', label: 'Ужинаем', together: true },
     { id: 'movie2', emoji: '🍿', label: 'Смотрим кино', together: true },
     { id: 'walk2', emoji: '🐶', label: 'Гуляем с собакой', together: true },
+    { id: 'cook2', emoji: '👩‍🍳', label: 'Готовим', together: true },
+    { id: 'cafe2', emoji: '🥂', label: 'На свидании', together: true },
+    { id: 'shop2', emoji: '🛍️', label: 'За покупками', together: true },
+    { id: 'home2', emoji: '🏡', label: 'Дома вдвоём', together: true },
+    { id: 'sleep2', emoji: '💤', label: 'Спим', together: true },
+    { id: 'game2', emoji: '🎲', label: 'Играем', together: true },
+    { id: 'guests2', emoji: '🫶', label: 'В гостях', together: true },
+    { id: 'trip2', emoji: '🧳', label: 'Путешествуем', together: true },
+    { id: 'sport2', emoji: '🏋️', label: 'На тренировке', together: true },
+    { id: 'party2', emoji: '🎉', label: 'Празднуем', together: true },
+    { id: 'tree2', emoji: '🎄', label: 'Наряжаем ёлку', together: true },
+    { id: 'ny2', emoji: '🎆', label: 'Встречаем Новый год', together: true },
   ],
   presetsAdded: NEW_PRESETS,
   statusHours: 8,

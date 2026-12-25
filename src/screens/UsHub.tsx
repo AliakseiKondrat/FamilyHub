@@ -7,6 +7,7 @@ import { DateRow, Row, Section, Sheet, TextRow, haptic } from '../ui'
 import { addDays, diffDays, fmtDate, occursOn, today } from '../lib/date'
 import { thoughtFor } from '../lib/thoughts'
 import { activeFrame, activeLook, activePiggy, lookOf } from '../lib/unlocks'
+import { Art } from './Art'
 import { PiggyBar, frameOf, openCollection } from './Collection'
 import { MarathonSheet } from './Progress'
 import { PhotoThumb, useBlobUrl } from './Photos'
@@ -58,8 +59,8 @@ export function CoupleCard({ big }: { /** Our page: the names are the title ther
     <div className="couple-card">
       <button className={'couple-avatars' + fr.cls} style={fr.style} onClick={() => setSheet('photo')} aria-label={t('hub.photo')}>
         {photo ? <span className="couple-photo"><CouplePhoto id={photo} /></span> : <><span>{me.emoji}</span><span>{partner.emoji}</span></>}
-        {decor && <i className="couple-decor">{decor}</i>}
-        {fr.deco && <><i className="frame-deco d1">{fr.deco}</i><i className="frame-deco d2">{fr.deco}</i></>}
+        {decor && <i className="couple-decor"><Art g={decor} /></i>}
+        {fr.deco && <><i className="frame-deco d1"><Art g={fr.deco} /></i><i className="frame-deco d2"><Art g={fr.deco} /></i></>}
       </button>
       {!big && <div className="couple-names">{me.name} & {partner.name}</div>}
       {big && n
