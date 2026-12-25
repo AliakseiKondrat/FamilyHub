@@ -1,9 +1,10 @@
-﻿import { useState, type CSSProperties } from 'react'
+﻿import { useState } from 'react'
 import { useT, type TKey } from '../i18n'
 import { G } from '../icons'
 import { signIn, signUp, useSync } from '../sync'
 import { PairingScreen } from './Pairing'
 import { inTelegram, telegramSignIn } from '../lib/telegram'
+import { askedLook, iconUrl, savedLook } from '../lib/appicon'
 
 /** Server errors in plain words; the common one for newcomers ("Sign in" with a new address) points to sign-up. */
 function errKey(m: string): TKey | null {
@@ -47,7 +48,7 @@ export default function Login() {
   const ready = email.includes('@') && password.length >= 6
   return (
     <div className="login">
-      <div className="login-logo lg on-accent" style={{ width: 92 } as CSSProperties}><G e="❤️" /></div>
+      <img className="login-logo" src={iconUrl(askedLook() ?? savedLook())} alt="" />
       <h1>Family Hub</h1>
       <p className="login-tag">{t('tagline')}</p>
       <div className="login-tabs" role="tablist">

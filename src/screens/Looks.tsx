@@ -6,6 +6,7 @@ import { Check, Section, celebrate, haptic } from '../ui'
 import { ms } from '../lib/feel'
 import { Icon } from '../icons'
 import type { Character, Skin } from '../types'
+import { IconCard } from './AppIcon'
 
 /*
  * Settings → Look and character. The look (material, shapes, type) and the character (movement, vibration)
@@ -70,6 +71,7 @@ export function LookPicker() {
         ))}
       </div>
       <div className="section-footer lk-note">{t('lk.themeNote')}</div>
+      <IconCard />
       <div className="set-sub"><G e="🎭" /> {t('lk.mood')}</div>
       <div className="lk-moods" role="radiogroup" aria-label={t('lk.mood')}>
         {CHARACTERS.map((x) => (

@@ -285,11 +285,11 @@ function WheelSheet({ places, tags, onOpen, onClose }: { places: Note[]; tags: s
       <Section footer={t('pl.poolN', { n: pool.length })}>
         <ToggleRow icon="✨" label={t('pl.onlyNew')} on={fresh} onChange={setFresh} />
       </Section>
-      <div className="chips pl-filters" style={{ margin: '0 16px 10px' }}>
+      <div className="chips pl-filters" style={{ margin: '-12px 16px 10px' }}>
         {BUDGETS.map((b) => <button key={b} className={'chip' + (maxBudget === b ? ' on' : '')} onClick={() => setMaxBudget(b)}>≤ {budgetMark(b)}</button>)}
       </div>
       {tags.length > 0 && (
-        <div className="chips pl-filters" style={{ margin: '0 16px 14px' }}>
+        <div className="chips pl-filters" style={{ margin: '-12px 16px 14px' }}>
           {tags.map((x) => <button key={x} className={'chip' + (tag === x ? ' on' : '')} onClick={() => setTag(tag === x ? null : x)}>#{x}</button>)}
         </div>
       )}

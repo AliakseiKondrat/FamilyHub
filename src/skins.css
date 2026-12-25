@@ -163,7 +163,8 @@
   .check { border-color: color-mix(in srgb, var(--blue) 55%, transparent); }
   .check.on { box-shadow: 0 0 16px -1px var(--c, var(--blue)); }
   .check.on svg { color: #0a1024; }
-  .progress i { box-shadow: 0 0 12px var(--c, var(--blue)); }
+  .progress { overflow: visible; }
+  .progress i { box-shadow: 0 0 10px -1px var(--c, var(--blue)); }
   .tabbar { background: color-mix(in srgb, var(--cell) 94%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 20%, transparent), 0 14px 40px rgba(0, 0, 0, 0.6), 0 0 34px -10px color-mix(in srgb, var(--blue) 60%, transparent); }
   .tab-lens > i { box-shadow: 0 0 20px -2px color-mix(in srgb, var(--blue) 45%, transparent); }
   .toast { background: var(--cell-hi); color: var(--label); }

@@ -14,13 +14,18 @@ clientsClaim()
 // Push from the "push" edge function: { title, body, tag, url }.
 self.addEventListener('push', (event) => {
   const data = (() => { try { return event.data?.json() ?? {} } catch { return { title: event.data?.text() } } })()
-  event.waitUntil(self.registration.showNotification(data.title ?? 'Family Hub', {
-    body: data.body ?? '',
-    tag: data.tag,
-    icon: 'icons/icon-192.png',
-    badge: 'icons/icon-192.png',
-    data: { url: data.url ?? self.registration.scope },
-  }))
+  event.waitUntil((async () => {
+    // The page leaves the chosen look here (lib/appicon.ts); without it, the first icon.
+    const look = await caches.open('fh-look').then((c) => c.match('./look')).then((r) => r?.text()).catch(() => undefined)
+    const icon = `icons/${/^[a-z]+$/.test(look ?? '') ? look : 'glass'}-192.png`
+    await self.registration.showNotification(data.title ?? 'Family Hub', {
+      body: data.body ?? '',
+      tag: data.tag,
+      icon,
+      badge: icon,
+      data: { url: data.url ?? self.registration.scope },
+    })
+  })())
 })
 
 // Tapping a notification focuses the open app or opens it.

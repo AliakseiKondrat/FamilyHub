@@ -1,6 +1,19 @@
 import type { Dict } from '../i18n'
 
 const es: Partial<Dict> = {
+  'ai.title': "Icono de la app",
+  'ai.ios': "Cada aspecto tiene su icono. iPhone y iPad lo guardan al añadir la app a la pantalla de inicio, así que el nuevo hay que añadirlo otra vez.",
+  'ai.android': "Cada aspecto tiene su icono. Chrome propondrá cambiarlo en uno de los próximos inicios: basta con aceptar.",
+  'ai.other': "El icono de la pestaña cambia al momento. Si la app está instalada, hay que instalarla de nuevo.",
+  'ai.set': "Poner el icono nuevo",
+  'ai.s1': "Abre la app en Safari con el botón de abajo.",
+  'ai.s2': "Toca Compartir (si no se ve, está en •••) y luego Añadir a pantalla de inicio.",
+  'ai.s3': "Abre el icono nuevo, inicia sesión y activa las notificaciones: para el iPhone es otra app.",
+  'ai.s4': "Cuando todo esté en su sitio, borra el icono antiguo. Los datos compartidos se conservan.",
+  'ai.open': "Abrir en Safari",
+  'ai.copy': "Copiar el enlace",
+  'ai.ready': "El icono nuevo está listo",
+  'ai.close': "Cerrar",
   'stg.own': "Míos",
   'stg.day': "Trabajo y casa",
   'stg.out': "De camino y fuera",

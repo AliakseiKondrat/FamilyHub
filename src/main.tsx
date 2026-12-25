@@ -2,6 +2,8 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import App from './App'
+import { IconHint } from './screens/AppIcon'
+import { applyIcon, savedLook } from './lib/appicon'
 import { initSync } from './sync'
 import { loadLang } from './i18n'
 import { getState } from './store'
@@ -12,7 +14,22 @@ import './moods.css'
 // The screen-checking robot drives the app through these; the published build has no trace of them.
 if (import.meta.env.DEV) void Promise.all([import('./nav'), import('./store')]).then(([n, st]) => { Object.assign(window, { __nav: n.navigate, __st: st }) })
 
-registerSW({ immediate: true })
+/*
+ * An installed app sleeps in memory for days and comes back as it was, so it would not notice a new version until fully closed.
+ * Looking once more on every return (at most every 5 minutes, and never over something half typed) brings it at once.
+ */
+registerSW({
+  immediate: true,
+  onRegisteredSW: (_, reg) => {
+    let last = Date.now()
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden || !reg || Date.now() - last < 5 * 60000 || document.querySelector('.sheet, input:focus, textarea:focus')) return
+      last = Date.now()
+      reg.update().catch(() => { /* offline: next time */ })
+    })
+  },
+})
+applyIcon(savedLook())
 initSync()
 
 // Keyboard on iOS: instead of letting Safari push the whole app up, keep it pinned and
@@ -33,5 +50,6 @@ void Promise.race([loadLang(getState().lang), new Promise((r) => setTimeout(r, 2
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <App />
+      <IconHint />
     </StrictMode>,
   ))

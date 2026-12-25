@@ -1,3 +1,4 @@
+import { iconUrl, savedLook } from './appicon'
 import { supabase } from './supabase'
 import { getState } from '../store'
 
@@ -58,5 +59,5 @@ export async function testPush(title: string, body: string) {
     return
   }
   const reg = await navigator.serviceWorker.ready
-  await reg.showNotification(title, { body, icon: 'icons/icon-192.png' })
+  await reg.showNotification(title, { body, icon: iconUrl(savedLook()) })
 }

@@ -1,6 +1,19 @@
 import type { Dict } from '../i18n'
 
 const it: Partial<Dict> = {
+  'ai.title': "Icona dell'app",
+  'ai.ios': "Ogni aspetto ha la sua icona. iPhone e iPad la memorizzano quando aggiungi l'app alla schermata Home, quindi la nuova va aggiunta di nuovo.",
+  'ai.android': "Ogni aspetto ha la sua icona. Chrome proporrà di aggiornarla a uno dei prossimi avvii: basta accettare.",
+  'ai.other': "L'icona della scheda cambia subito. Se l'app è installata, va installata di nuovo.",
+  'ai.set': "Metti la nuova icona",
+  'ai.s1': "Apri l'app in Safari con il pulsante qui sotto.",
+  'ai.s2': "Tocca Condividi (se non si vede, è sotto •••), poi Aggiungi alla schermata Home.",
+  'ai.s3': "Apri la nuova icona, accedi e attiva le notifiche: per iPhone è un'app separata.",
+  'ai.s4': "Quando tutto è a posto, elimina la vecchia icona. I dati condivisi restano.",
+  'ai.open': "Apri in Safari",
+  'ai.copy': "Copia il link",
+  'ai.ready': "La nuova icona è pronta",
+  'ai.close': "Chiudi",
   'stg.own': "Miei",
   'stg.day': "Lavoro e casa",
   'stg.out': "In giro",

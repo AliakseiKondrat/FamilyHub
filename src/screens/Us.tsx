@@ -78,7 +78,7 @@ function MascotView({ big, onTap }: { big?: boolean; onTap?: () => void }) {
   const calm = useRef<ReturnType<typeof setTimeout>>()
   useEffect(() => () => clearTimeout(calm.current), [])
   // Petted it answers; left alone it says how it is.
-  const line = !big || !voice ? null : hearts > 0 ? voice.say('tap', hearts) : mood === 'happy' ? voice.say('glad', new Date().getDate()) : voice.say(mood)
+  const line = !big || !voice ? null : hearts > 0 ? voice.answer(hearts) : voice.mood(mood)
   const REPLY: Act[] = ['jump', 'wiggle', 'spin']
   const st = MASCOT_STAGES[stage]
   // Grows with the couple, but always fits its room together with a tall hat.
@@ -146,7 +146,7 @@ export function RitualCard() {
   const { g, p, marks, quests, mood } = useGame()
   const voice = useVoice()
   if (!g.enabled || (!g.mascot && !g.quests)) return null
-  const said = voice && (mood === 'happy' ? voice.say('glad', new Date().getDate()) : voice.say(mood))
+  const said = voice && voice.mood(mood)
   const done = quests.filter((q) => marks.has(q.id)).length
   return (
     <div className="section">

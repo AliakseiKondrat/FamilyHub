@@ -1,6 +1,19 @@
 import type { Dict } from '../i18n'
 
 const en: Partial<Dict> = {
+  'ai.title': "App icon",
+  'ai.ios': "Every look has its own icon. iPhone and iPad remember it when the app is put on the Home Screen, so a new one has to be added again.",
+  'ai.android': "Every look has its own icon. Chrome will offer to update it on one of the next launches: just agree.",
+  'ai.other': "The tab icon changes at once. An installed app has to be installed again to get the new icon.",
+  'ai.set': "Add the new icon",
+  'ai.s1': "Open the app in Safari with the button below.",
+  'ai.s2': "Tap Share (if you can’t see it, it is under •••), then Add to Home Screen.",
+  'ai.s3': "Open the new icon, sign in and turn notifications on: to iPhone it is a separate app.",
+  'ai.s4': "When everything is there, delete the old icon. Your shared data stays.",
+  'ai.open': "Open in Safari",
+  'ai.copy': "Copy the link",
+  'ai.ready': "The new icon is ready",
+  'ai.close': "Close",
   'stg.own': "Mine",
   'stg.day': "Work and home",
   'stg.out': "Out and about",

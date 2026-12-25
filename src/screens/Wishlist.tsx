@@ -68,7 +68,7 @@ export default function Wishlist({ back }: { back?: boolean }) {
       head={<>
         <Segmented value={tab} onChange={setTab} options={[{ value: 'gift', label: `🎁 ${t('wishGifts')}` }, { value: 'dream', label: `✨ ${t('wishDreams')}` }]} />
         {tab === 'gift' && (
-          <div className="chips" style={{ paddingBottom: 0 }}>
+          <div className="chips">
             {[s.me, partner].map((u) => (
               <button key={u} className={'chip' + (whose === u ? ' on' : '')} onClick={() => { haptic(); setWhose(u) }}>
                 {s.users[u].emoji} {u === s.me ? t('wantsMe') : t('wantsName', { name: s.users[u].name })}

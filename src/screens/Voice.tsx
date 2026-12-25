@@ -6,6 +6,7 @@ import { ITEMS } from '../lib/catalog'
 import { activeHat, activeMascot } from '../lib/unlocks'
 import { joy } from '../lib/feel'
 import { say, type Line } from '../lib/voice'
+import { themedLines, themesNow } from '../lib/themed'
 import { Critter } from './Critter'
 
 /** The couple's mascot as the app's voice: its name and lines, or null when the mascot is switched off. */
@@ -17,6 +18,17 @@ export function useVoice() {
   return {
     kind: item.key, emoji: item.emoji, name: s.game.mascotName || t('us.mascotDefault'),
     say: (line: Line, n = 0) => say(item.key, line, s.lang, n),
+    /** Petted: its own answers and words about the moment take turns. */
+    answer: (n: number) => { const th = themedLines(item.key, s.lang, themesNow(s)); return n % 2 === 0 && th.length ? th[(n / 2 - 1) % th.length] : say(item.key, 'tap', s.lang, Math.floor(n / 2)) },
+    /** Left alone: how it is, or something about the season, a holiday, a trip. Another line in the morning, by day and in the evening. */
+    mood: (mood: 'happy' | Line) => {
+      const now = new Date(), day = Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 86400000)
+      const part = now.getHours() < 11 ? 0 : now.getHours() < 18 ? 1 : 2
+      const own = mood === 'happy' ? say(item.key, 'glad', s.lang, day) : say(item.key, mood, s.lang)
+      if (mood !== 'happy' && mood !== 'waiting') return own
+      const all = [...themedLines(item.key, s.lang, themesNow(s, now)), own]
+      return all[(day * 3 + part) % all.length]
+    },
   }
 }
 
