@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { G } from '../icons'
 import { update, useApp } from '../store'
 import { useT, type TKey } from '../i18n'
@@ -11,6 +11,7 @@ import { fmtDate } from '../lib/date'
 import { FONTS, loadFont } from '../theme'
 import { CARDS, CATALOG, DEFAULTS, FLAMES, FRAMES, ITEMS, TG_PERKS, KINDS, METRICS, PIGGIES, SCENES, isCulture, itemName, landscape, type Item, type Kind, type Metric, type Rule, type Tier } from '../lib/catalog'
 import { marathonOf, nextWeekOf } from '../lib/marathon'
+import { RARITIES, isTheme, rarityOf, themesOf, type Rarity } from '../lib/rarity'
 import {
   activeCard, activeFlame, activeFrame, activeHat, activeLook, activeMascot, activePiggy, devGrant, devGrants, devHouseholds, devRevoke, devSetFreeForAll, devSetRule,
   devUpdateHousehold, isOpen, itemsOf, lookOf, ruleOf, startTryOn, stopTryOn, thankForGift, unseenGifts, useTryOn, useUnlocks,
@@ -22,7 +23,7 @@ import { telegramDiag, telegramSetup, type BotDiag } from '../lib/telegram'
 
 /* ---------- previews ---------- */
 const isDark = () => document.documentElement.dataset.theme === 'dark'
-const CLASSIC: Record<'light' | 'dark', [string, string, string, string]> = {
+export const CLASSIC: Record<'light' | 'dark', [string, string, string, string]> = {
   light: ['#f2f3f7', '#ffffff', '#ececf1', '#0a6cff'], dark: ['#000000', '#141416', '#232327', '#3d8bff'],
 }
 
@@ -33,6 +34,7 @@ function ThemePreview({ id }: { id: string }) {
   const [h1, h2] = look.headers ?? ['#4338ca', '#a855f7']
   return (
     <div className="theme-prev" style={{ background: look.wall?.[dark ? 1 : 0] ?? pal[0] }}>
+      {look.sky && <div className={`sky sky-${look.sky}`} aria-hidden><i /><i /><i /></div>}
       <div className="tp-head" style={{ background: `linear-gradient(135deg, ${h1}, ${h2})` }} />
       <div className="tp-body">
         {look.font && <span className="tp-font" style={{ fontFamily: FONTS[look.font].stack, color: pal[3] }} ref={() => loadFont(look.font!)}>Аа</span>}
@@ -163,20 +165,26 @@ function choose(item: Item) {
 }
 
 /* ---------- the collection screen ---------- */
-/** Shelves: themes and atmospheres share one (atmospheres are themes that come alive), the world's cultures have their own. */
-export type Shelf = 'look' | 'world' | 'mascot' | 'hat' | 'scene' | 'frame' | 'flame' | 'card' | 'piggy'
-/** Santa's home: a place of the world shelf that is not a week of the marathon. */
-const LAPLAND = 'atmo:lapland'
-const SHELVES: Shelf[] = ['look', 'world', 'mascot', 'hat', 'scene', 'frame', 'flame', 'card', 'piggy']
-const shelfItems = (sh: Shelf): Item[] => sh === 'look' ? CATALOG.filter((i) => (i.kind === 'theme' || i.kind === 'atmo') && !isCulture(i) && i.id !== LAPLAND)
-  : sh === 'world' ? [ITEMS[LAPLAND], ...worldOrder()] : itemsOf(sh)
+/** Everything that colours the app is a theme and stands on one shelf, by level; the world's countries are its last chapter. */
+export type Shelf = 'look' | 'mascot' | 'hat' | 'scene' | 'frame' | 'flame' | 'card' | 'piggy'
+const SHELVES: Shelf[] = ['look', 'mascot', 'hat', 'scene', 'frame', 'flame', 'card', 'piggy']
+/** What of the themes is shown: all of ours by level, one level, or the countries. */
+type Level = 'all' | Rarity | 'world'
+const LEVELS: Level[] = ['all', ...RARITIES, 'world']
 /** Countries already ours first, then by when their week comes round. */
 const worldOrder = () => CATALOG.filter(isCulture).map((i) => ({ i, own: isOpen(i.id), at: nextWeekOf(i.key.slice(2)) ?? '9999' }))
   .sort((a, b) => Number(b.own) - Number(a.own) || a.at.localeCompare(b.at)).map((x) => x.i)
 const toShelf = (k: Kind | Shelf): Shelf => (k === 'theme' || k === 'atmo' ? 'look' : k)
-let startKind: Shelf = 'look'
+let startKind: Shelf = 'look', startLevel: Level = 'all'
 /** Open the collection on a given shelf. */
-export function openCollection(nav: ReturnType<typeof useNav>, kind: Kind | Shelf = 'look') { startKind = toShelf(kind); nav.settings('collection') }
+export function openCollection(nav: ReturnType<typeof useNav>, kind: Kind | Shelf = 'look') { startKind = toShelf(kind); startLevel = 'all'; nav.settings('collection') }
+
+/** The level of a theme in words, on a colour of its own. */
+export function LevelMark({ id }: { id: string }) {
+  const t = useT()
+  const r = rarityOf(id)
+  return <span className={`rar rar-${r}`}>{t(`rar.${r}`)}</span>
+}
 
 export default function Collection() {
   const t = useT()
@@ -184,7 +192,31 @@ export default function Collection() {
   const { s, tier, real, stats, status } = useUnlocks()
   const lines = useStatusLines()
   const [kind, setKind] = useState<Shelf>(startKind)
+  const [level, setLevel] = useState<Level>(startLevel)
   const [open, setOpen] = useState<Item | null>(null)
+  const tabs = useRef<HTMLDivElement>(null)
+  const toLevel = (l: Level) => { haptic('select'); setLevel(l); startLevel = l }
+  const grid = (items: Item[]) => (
+    <div className="col-grid">
+      {items.map((item) => {
+        const st = status(item.id)
+        const l = lines(st)
+        const on = chosen(item, s)
+        return (
+          <button key={item.id} className={'col-item' + (on ? ' on' : '')} onClick={() => setOpen(item)}>
+            <div style={{ position: 'relative' }}>
+              <ItemPreview item={item} />
+              {!st.open && <span className="col-lock"><Art g="🔒" /></span>}
+              {isTheme(item) && <LevelMark id={item.id} />}
+            </div>
+            <div className="col-name">{itemName(item, s.lang)}</div>
+            <div className={'col-st' + (on ? ' ok' : '')}>{on ? t('col.active') : l.text}</div>
+            {!st.open && l.bars && <div className="col-bar"><i style={{ width: `${Math.min(100, Math.max(l.bars[0].pct, l.bars[1]?.pct ?? 0))}%` }} /></div>}
+          </button>
+        )
+      })}
+    </div>
+  )
   const sub = tier === 'dev' ? t('col.subDev') : tier === 'close' ? t('col.subClose') : t('col.subPublic')
   return (
     <Screen title={t('col.title')} back accent="us" subtitle={sub}>
@@ -197,32 +229,30 @@ export default function Collection() {
           <span><Art g="💌" /> <b>{stats.refs}</b> {t('col.s.refs')}</span>
         </div>
       )}
-      <div className="col-tabs">
+      <div className="col-tabs" ref={tabs}>
         {SHELVES.map((k) => (
           <button key={k} className={'chip' + (k === kind ? ' on' : '')} onClick={() => { setKind(k); startKind = k }}>{t(`col.shelf.${k}`)}</button>
         ))}
       </div>
-      <div className="col-hint">{t(`col.shelfHint.${kind}`).split('✨').map((x, i) => <Fragment key={i}>{i > 0 && <Art g="✨" />}{x}</Fragment>)}</div>
-      {kind === 'world' && <WorldHeader />}
-      <div className="col-grid">
-        {shelfItems(kind).map((item) => {
-          const st = status(item.id)
-          const l = lines(st)
-          const on = chosen(item, s)
-          return (
-            <button key={item.id} className={'col-item' + (on ? ' on' : '')} onClick={() => setOpen(item)}>
-              <div style={{ position: 'relative' }}>
-                <ItemPreview item={item} />
-                {!st.open && <span className="col-lock"><Art g="🔒" /></span>}
-                {item.kind === 'atmo' && kind === 'look' && <span className="col-live"><Art g="✨" /></span>}
-              </div>
-              <div className="col-name">{itemName(item, s.lang)}</div>
-              <div className={'col-st' + (on ? ' ok' : '')}>{on ? t('col.active') : l.text}</div>
-              {!st.open && l.bars && <div className="col-bar"><i style={{ width: `${Math.min(100, Math.max(l.bars[0].pct, l.bars[1]?.pct ?? 0))}%` }} /></div>}
+      {kind === 'look' && (
+        <div className="col-tabs col-levels" role="radiogroup" aria-label={t('rar.title')}>
+          {LEVELS.map((l) => (
+            <button key={l} role="radio" aria-checked={l === level} className={'chip' + (l === level ? ' on' : '')} onClick={() => toLevel(l)}>
+              {l !== 'all' && l !== 'world' && <i className={`rar-dot rar-${l}`} />}{t(l === 'all' ? 'rar.all' : l === 'world' ? 'rar.world' : `rar.${l}s`)}
             </button>
-          )
-        })}
-      </div>
+          ))}
+        </div>
+      )}
+      <div className="col-hint">{t(kind !== 'look' ? `col.shelfHint.${kind}` : level === 'world' ? 'col.shelfHint.world' : 'col.shelfHint.look')}</div>
+      {kind !== 'look' ? grid(itemsOf(kind)) : level === 'world' ? <><WorldHeader />{grid(worldOrder())}</> : <>
+        {(level === 'all' ? RARITIES : [level]).map((r) => (
+          <Fragment key={r}>
+            <div className="rar-head"><b><i className={`rar-dot rar-${r}`} />{t(`rar.${r}s`)}</b><span>{t(`rar.${r}What`)}</span></div>
+            {grid(themesOf(r))}
+          </Fragment>
+        ))}
+        {level === 'all' && <Section><Row icon={<Art g="🌍" />} title={t('rar.world')} sub={t('rar.worldSub', { n: CATALOG.filter(isCulture).length })} chevron onClick={() => { toLevel('world'); tabs.current?.closest('.screen')?.scrollTo({ top: 0 }) }} /></Section>}
+      </>}
       {real === 'dev' && (
         <Section><Row icon="🛠" title={t('dev.title')} chevron onClick={() => nav.settings('dev')} /></Section>
       )}
@@ -244,6 +274,7 @@ export function ItemSheet({ item, onClose }: { item: Item; onClose: () => void }
   return (
     <Sheet title={itemName(item, s.lang)} onClose={onClose}>
       <div style={{ margin: '0 16px 14px' }}><ItemPreview item={item} big /></div>
+      {look && <div className="rar-line"><LevelMark id={item.id} /><span>{t(`rar.${rarityOf(item.id)}What`)}</span></div>}
       <Section footer={pay ? t('col.paySoon') : undefined}>
         {st.open
           ? <Row icon={<Art g={on ? '✅' : '🔓'} />} title={on ? t('col.active') : l.text} />
@@ -262,7 +293,7 @@ export function ItemSheet({ item, onClose }: { item: Item; onClose: () => void }
           <button className="row tap accent" onClick={() => setPay(true)}><G e="🎁" /> {t('col.gift', { name: partner })}</button>
         </>}
       </Section>
-      <div className="col-hint" style={{ margin: '0 30px 16px' }}>{t(`col.hint.${item.kind}`)}</div>
+      <div className="col-hint" style={{ margin: '0 30px 16px' }}>{t(`col.hint.${look ? 'theme' : item.kind}`)}</div>
     </Sheet>
   )
 }
@@ -271,13 +302,14 @@ export function ItemSheet({ item, onClose }: { item: Item; onClose: () => void }
 /** Snow, petals, fireflies… drifting over the app while an atmosphere is on. */
 export function Ambient() {
   const { s } = useUnlocks()
-  const a = lookOf(activeLook(s)).ambient
+  const { ambient: a, sky } = lookOf(activeLook(s))
   if (!a || s.design.reduceMotion) return null
   const n = a.count ?? 14
   const rnd = (i: number, k: number) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x) }
   const durs = { fall: [9, 9], rise: [10, 8], float: [3, 4], streak: [7, 9] }[a.motion]
   return (
     <div className="ambient" aria-hidden><div>
+      {sky && <div className={`sky sky-${sky}`}><i /><i /><i /></div>}
       {Array.from({ length: n }, (_, i) => {
         const dur = durs[0] + rnd(i, 4) * durs[1]
         const style = {
@@ -313,6 +345,39 @@ export function TryOnBar() {
       <G e="👀" /> {t('col.trying', { name: itemName(ITEMS[tr.id], s.lang) })} · 0:{String(left).padStart(2, '0')}
       <button onClick={stopTryOn}>{t('col.tryEnd')}</button>
     </div>
+  )
+}
+
+/** Themes in a row, one touch puts one on. Settings show it beside the look and the character. */
+export function ThemeStrip() {
+  const t = useT()
+  const nav = useNav()
+  const { s, status } = useUnlocks()
+  const [open, setOpen] = useState<Item | null>(null)
+  const row = useRef<HTMLDivElement>(null)
+  const now = (s.prefs.look && isOpen(s.prefs.look, s) && ITEMS[s.prefs.look]) || ITEMS[DEFAULTS.theme]
+  // A country in use stands first: the strip itself holds only our own themes.
+  const items = [...(isCulture(now) ? [now] : []), ...RARITIES.flatMap(themesOf)]
+  useEffect(() => {
+    const el = row.current, on = el?.querySelector<HTMLElement>('.on')
+    if (el && on) el.scrollLeft = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2
+  }, [])
+  return (
+    <>
+      <div className="lk-row th-row" ref={row} role="radiogroup" aria-label={t('col.shelf.look')}>
+        {items.map((i) => {
+          const free = status(i.id).open, on = i.id === now.id
+          return (
+            <button key={i.id} role="radio" aria-checked={on} className={'lk-pick' + (on ? ' on' : '')} onClick={() => (free ? choose(i) : setOpen(i))}>
+              <span className="th-pic"><ThemePreview id={i.id} />{!free && <span className="col-lock"><Art g="🔒" /></span>}<LevelMark id={i.id} /></span>
+              <strong>{itemName(i, s.lang)}</strong>
+            </button>
+          )
+        })}
+      </div>
+      <Section className="compact"><Row icon="✨" title={t('rar.allThemes')} sub={t('rar.allThemesSub', { n: CATALOG.filter(isTheme).length })} chevron onClick={() => openCollection(nav, 'look')} /></Section>
+      {open && <ItemSheet item={open} onClose={() => setOpen(null)} />}
+    </>
   )
 }
 
@@ -380,9 +445,9 @@ export function DevPage() {
       {SYNC_ENABLED && <BotHealth />}
       <FeedbackList />
       <div className="col-hint" style={{ margin: '4px 30px 10px' }}>{t('dev.rulesHint')}</div>
-      {KINDS.map((k) => (
+      {KINDS.filter((k) => k !== 'atmo').map((k) => (
         <Section key={k} header={`${t('dev.rules')} · ${t(`col.kind.${k}`)}`}>
-          {itemsOf(k).map((i) => {
+          {(k === 'theme' ? CATALOG.filter(isTheme) : itemsOf(k)).map((i) => {
             const r = ruleOf(i.id)
             return <Row key={i.id} icon={<ItemIcon item={i} />} title={itemName(i, s.lang)} sub={r ? ruleText(r) : t('dev.makeFree')}
               detail={i.id in server.overrides ? t('dev.changed') : undefined} chevron onClick={() => setRule(i)} />

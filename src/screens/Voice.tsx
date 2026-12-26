@@ -78,14 +78,17 @@ export function JoyPeek() {
     if (!has) return
     let id: ReturnType<typeof setTimeout>
     const f = () => {
-      if (Date.now() - last.current < 12_000) return
+      // On the ground where characters are tried it answers every time.
+      if (Date.now() - last.current < (document.querySelector('.pg') ? 2600 : 12_000)) return
       last.current = Date.now()
       setN((x) => x + 1); setOn(true)
       clearTimeout(id)
       id = setTimeout(() => setOn(false), 2600)
     }
+    const hush = () => { clearTimeout(id); setOn(false) }
     joy.addEventListener('joy', f)
-    return () => { joy.removeEventListener('joy', f); clearTimeout(id) }
+    joy.addEventListener('hush', hush)
+    return () => { joy.removeEventListener('joy', f); joy.removeEventListener('hush', hush); clearTimeout(id) }
   }, [has])
   if (!v || !on) return null
   const line = v.say('glad', n)

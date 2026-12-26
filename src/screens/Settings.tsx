@@ -9,11 +9,11 @@ import { getState, replaceState, uid, update, useApp } from '../store'
 import { DEFAULT_EMOJI, LANG_NAMES, moduleLabel, useT, type TKey } from '../i18n'
 import { EmojiPicker, Empty, Icon, Row, Screen, Section, Segmented, SelectRow, Sheet, Switch, TextRow, ToggleRow, ask, haptic, toast } from '../ui'
 import { demoState } from '../demo'
-import { IconsPicker, LookPicker } from './Looks'
+import DesignPage from './Design'
 import { SUPABASE_URL, SYNC_ENABLED } from '../config'
 import { signOut, useSync } from '../sync'
 import { useNav, type SettingsPage } from '../nav'
-import { ALL_MODULES, defaultDesign, moduleOrder } from '../defaults'
+import { ALL_MODULES, moduleOrder } from '../defaults'
 import { Critter } from './Critter'
 import { MASCOT_STAGES, pausesOf, progress } from '../lib/game'
 import Collection, { DevPage, openCollection } from './Collection'
@@ -27,12 +27,11 @@ import LeadersPage from './Leaders'
 import { COMMUNITY_URL, inTelegram, telegramLinkCode, telegramPerks, telegramStatus, telegramUnlink } from '../lib/telegram'
 import { addDays, fmtDate, LOCALES, today } from '../lib/date'
 import { countRecords, readBackup } from '../lib/backup'
-import { accentColors, DEFAULT_ACCENT, PRESETS, type Accent } from '../theme'
+import { accentColors, DEFAULT_ACCENT, PRESETS } from '../theme'
 import { catTitle } from '../lib/cats'
-import type { Category, Design, Lang, ModuleId, State, StatusPreset, Theme, UserId } from '../types'
+import type { Category, Lang, ModuleId, State, StatusPreset, UserId } from '../types'
 import { BLOCK_LABEL } from './TodaySetup'
 
-const setDesign = (patch: Partial<Design>) => update((st) => { st.design = { ...st.design, ...patch } })
 const setPrefs = (patch: Partial<State['prefs']>) => update((st) => { st.prefs = { ...st.prefs, ...patch } })
 
 function move<T>(list: T[], i: number, d: number) {
@@ -314,94 +313,6 @@ function GuidesPage() {
         </Section>
       )}
     </Screen>
-  )
-}
-
-/* ---------- Appearance ---------- */
-function DesignPage() {
-  const s = useApp()
-  const t = useT()
-  const d = s.design
-  const [colorFor, setColorFor] = useState<Accent | null>(null)
-  const [showColors, setShowColors] = useState(false)
-  const accents: Accent[] = [...ALL_MODULES, 'more', 'settings']
-  return (
-    <Screen title={t('design')} back accent="settings" subtitle={t('designHint')}>
-      <LookPicker />
-      <div className="keep">
-        <div className="set-sub">{lead(`🧩 ${t('lk.icons')}`)}</div>
-        <IconsPicker />
-      </div>
-      <div className="set-sub"><G e="🌗" /> {t('design.g.theme')}</div>
-      {d.skin === 'midnight' && <div className="section-footer" style={{ margin: '0 14px 8px' }}>{t('lk.alwaysDark')}</div>}
-      <Choice label={t('theme')} value={s.theme} onChange={(theme) => update((st) => { st.theme = theme })}
-        options={(['auto', 'light', 'dark'] as Theme[]).map((x) => ({ value: x, label: t(`theme.${x}`) }))} />
-      <Choice label={`🖥️ ${t('layout')}`} value={s.prefs.layout} onChange={(layout) => setPrefs({ layout })}
-        options={(['auto', 'phone', 'wide'] as const).map((x) => ({ value: x, label: t(`layout.${x}`) }))} />
-      <div className="section-footer" style={{ margin: '-8px 14px 4px' }}>{t('layoutHint')}</div>
-      {(d.skin ?? 'glass') === 'glass' && <>
-      <div className="set-sub"><G e="🪟" /> {t('design.g.shape')}</div>
-      <Choice label={t('glass')} value={d.glass} onChange={(glass) => setDesign({ glass })}
-        options={(['strong', 'normal', 'off'] as const).map((x) => ({ value: x, label: t(`glass.${x}`) }))} />
-      <Choice label={t('headerStyle')} value={d.header} onChange={(header) => setDesign({ header })}
-        options={(['soft', 'gradient', 'mesh', 'solid'] as const).map((x) => ({ value: x, label: t(`header.${x}`) }))} />
-      <Choice label={t('cardsStyle')} value={d.cards} onChange={(cards) => setDesign({ cards })}
-        options={(['shadow', 'flat'] as const).map((x) => ({ value: x, label: t(`cards.${x}`) }))} />
-      <Choice label={t('radius')} value={d.radius} onChange={(radius) => setDesign({ radius })}
-        options={(['compact', 'normal', 'round'] as const).map((x) => ({ value: x, label: t(`radius.${x}`) }))} />
-      </>}
-      <div className="set-sub"><G e="🔤" /> {t('design.g.text')}</div>
-      <Choice label={t('textSize')} value={d.textSize} onChange={(textSize) => setDesign({ textSize })}
-        options={(['s', 'm', 'l'] as const).map((x) => ({ value: x, label: t(`text.${x}`) }))} />
-      <Choice label={t('tabTint')} value={d.tabTint} onChange={(tabTint) => setDesign({ tabTint })}
-        options={(['blue', 'accent', 'mono'] as const).map((x) => ({ value: x, label: t(`tint.${x}`) }))} />
-      <div style={{ height: 10 }} />
-      <Section className="compact">
-        <ToggleRow icon="🏷️" label={t('tabLabels')} on={d.tabLabels} onChange={(tabLabels) => setDesign({ tabLabels })} />
-        <ToggleRow icon="🐢" label={t('reduceMotion')} on={d.reduceMotion} onChange={(reduceMotion) => setDesign({ reduceMotion })} />
-        <ToggleRow icon="📳" label={t('haptics')} on={d.haptics} onChange={(haptics) => setDesign({ haptics })} />
-      </Section>
-      <div className="set-sub"><G e="🎨" /> {t('sectionColors')}</div>
-      <Section className="compact">
-        <Row title={t('design.colorsAll')} onClick={() => setShowColors(!showColors)}
-          right={<span className="swatch-strip">{accents.filter((a) => a !== 'cycle' || s.me === 'j').slice(0, 8).map((a) => {
-            const [c1, c2] = accentColors(a, s)
-            return <i key={a} style={{ background: `linear-gradient(135deg, ${c1}, ${c2})` }} />
-          })}<span className="faq-chev" style={{ transform: showColors ? 'rotate(90deg)' : undefined }}>›</span></span>} />
-        {showColors && accents.filter((a) => a !== 'cycle' || s.me === 'j').map((a) => {
-          const [c1, c2] = accentColors(a, s)
-          const label = a === 'more' ? t('more') : a === 'settings' ? t('settings') : moduleLabel(s, a as ModuleId).title
-          return <Row key={a} title={label} onClick={() => setColorFor(a)} chevron
-            right={<span className="swatch" style={{ background: `linear-gradient(135deg, ${c1}, ${c2})` }} />} />
-        })}
-      </Section>
-      <Section>
-        <button className="row tap destructive" onClick={() => update((st) => { st.design = defaultDesign() })}>{t('reset2')}</button>
-      </Section>
-      {colorFor && <ColorSheet accent={colorFor} onClose={() => setColorFor(null)} />}
-    </Screen>
-  )
-}
-
-function ColorSheet({ accent, onClose }: { accent: Accent; onClose: () => void }) {
-  const s = useApp()
-  const t = useT()
-  const current = s.design.accents[accent] ?? DEFAULT_ACCENT[accent]
-  const pick = (id: string) => update((st) => { st.design = { ...st.design, accents: { ...st.design.accents, [accent]: id === DEFAULT_ACCENT[accent] ? undefined : id } } })
-  const [c1, c2] = PRESETS[current]
-  return (
-    <Sheet title={t('color')} onClose={onClose}>
-      <div style={{ margin: '0 14px 16px', height: 110, borderRadius: 'var(--radius)', background: `radial-gradient(80% 60% at 90% -5%, rgba(255,255,255,.32), transparent 60%), linear-gradient(160deg, ${c1}, ${c2})`, color: '#fff', display: 'flex', alignItems: 'flex-end', padding: 16, fontSize: 26, fontWeight: 800 }}>
-        {accent === 'more' ? t('more') : accent === 'settings' ? t('settings') : moduleLabel(s, accent as ModuleId).title}
-      </div>
-      <div className="list" style={{ margin: '0 14px' }}>
-        <div className="preset-grid">
-          {Object.entries(PRESETS).map(([id, [a, b]]) => (
-            <button key={id} className={'preset' + (id === current ? ' on' : '')} style={{ background: `linear-gradient(135deg, ${a}, ${b})` }} onClick={() => pick(id)} aria-label={id} />
-          ))}
-        </div>
-      </div>
-    </Sheet>
   )
 }
 

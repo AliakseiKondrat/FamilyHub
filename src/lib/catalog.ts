@@ -53,11 +53,14 @@ export interface Look {
   ambient?: { glyphs: string[]; motion: 'fall' | 'rise' | 'float' | 'streak'; color?: string; glow?: string; count?: number }
   scene?: string
   decor?: string
+  /** Legendary themes: a sky that moves by itself, drawn in moods.css (.sky-…). */
+  sky?: Sky
   /** Character beyond colour: the font of titles, how cards look, how round things are. */
   font?: LookFont
   cards?: LookCards
   radius?: number
 }
+export type Sky = 'aurora' | 'stars' | 'gold' | 'meteors'
 export type LookFont = 'serif' | 'classic' | 'hand' | 'script' | 'rounded' | 'condensed' | 'festive' | 'bold'
 export type LookCards = 'paper' | 'outline' | 'neo' | 'glass' | 'pill' | 'sharp'
 
@@ -145,6 +148,16 @@ export const LOOKS: Record<string, Look> = {
 
 for (const [k, v] of Object.entries(CHARACTER)) LOOKS[k] = { ...LOOKS[k], ...v }
 
+/* What a level promises beyond colours (see rarity.ts): a drawing for the rare, everything at once for the legendary. */
+const MORE: Record<string, Partial<Look>> = {
+  sea: { decor: '🐚' }, berry: { decor: '🍓' }, forest: { decor: '🌲' }, sunrise: { decor: '☀️' }, noir: { decor: '🎭' },
+  aurora: { sky: 'aurora', ambient: { glyphs: ['●'], motion: 'float', color: '#7ff0d4', glow: '#2dd4bf', count: 12 }, scene: 'northern', decor: '🏔️' },
+  cosmos: { sky: 'stars', ambient: { glyphs: ['✦'], motion: 'float', color: '#c4b5fd', glow: '#a78bfa', count: 14 }, scene: 'space', decor: '🪐' },
+  gold: { sky: 'gold', ambient: { glyphs: ['✦', '●'], motion: 'fall', color: '#e6c35c', count: 12 }, scene: 'palace', decor: '👑' },
+  starfall: { sky: 'meteors' },
+}
+for (const [k, v] of Object.entries(MORE)) LOOKS[k] = { ...LOOKS[k], ...v }
+
 /* ---------- the mascot's scene ---------- */
 /** The colour of the sky; the landscape itself is drawn in scenes.ts. */
 export interface Scene { bg?: string }
@@ -167,6 +180,9 @@ export const SCENES: Record<string, Scene> = {
   newyear: { bg: '#8e2f3f' },
   fireworks: { bg: 'linear-gradient(180deg, #0b1140, #3a2f7d)' },
   lapland: { bg: 'linear-gradient(180deg, #0b1a3f, #3f62a8)' },
+  // Rooms that come only with their legendary themes.
+  northern: { bg: 'linear-gradient(180deg, #061426, #17506a)' },
+  palace: { bg: 'linear-gradient(180deg, #4a2f0c, #a87a26)' },
   globe: { bg: 'radial-gradient(circle at 50% 120%, #22c55e, #0ea5e9 45%, #1e3a8a)' },
 }
 

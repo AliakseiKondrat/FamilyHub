@@ -185,7 +185,8 @@ let closeOpen: (() => void) | undefined
  * The row itself stands still and stays readable; the coloured panel slides in over its edge. The finger moves one
  * layer directly, without React, and at rest both panels are not painted at all.
  */
-export function Swipe({ children, onDelete, onComplete }: { children: ReactNode; onDelete: () => void; onComplete?: () => void }) {
+/** `play`: a row to try things on (settings), so nothing is asked and there is nothing to bring back. */
+export function Swipe({ children, onDelete, onComplete, play }: { children: ReactNode; onDelete: () => void; onComplete?: () => void; play?: boolean }) {
   const t = useT()
   const [removing, setRemoving] = useState(false)
   const root = useRef<HTMLDivElement>(null), del = useRef<HTMLDivElement>(null), done = useRef<HTMLDivElement>(null)
@@ -220,9 +221,9 @@ export function Swipe({ children, onDelete, onComplete }: { children: ReactNode;
   const closer = useRef(() => close.current()).current
   useEffect(() => () => { clearTimeout(hide.current); if (closeOpen === closer) closeOpen = undefined }, [closer])
   const remove = async () => {
-    if (!(await confirmDelete())) { closer(); return }
+    if (!play && !(await confirmDelete())) { closer(); return }
     const prev = getState()
-    haptic('delete'); setRemoving(true); put(-(root.current?.clientWidth ?? innerWidth)); setTimeout(() => { onDelete(); offerUndo(prev) }, ms(260))
+    haptic('delete'); setRemoving(true); put(-(root.current?.clientWidth ?? innerWidth)); setTimeout(() => { onDelete(); if (!play) offerUndo(prev) }, ms(260))
   }
   const end = (cancel: boolean) => {
     const s = start.current
@@ -620,7 +621,8 @@ export function toast(text: string, action?: { label: string; onClick: () => voi
   const span = document.createElement('span')
   span.textContent = text
   el.appendChild(span)
-  const hide = () => { el.classList.add('out'); setTimeout(() => el.remove(), ms(250)) }
+  const root = document.documentElement.style
+  const hide = () => { el.classList.add('out'); setTimeout(() => { el.remove(); if (!document.querySelector('.toast')) root.removeProperty('--toast-h') }, ms(250)) }
   if (action) {
     const b = document.createElement('button')
     b.textContent = action.label
@@ -628,6 +630,8 @@ export function toast(text: string, action?: { label: string; onClick: () => voi
     el.appendChild(b)
   }
   document.body.appendChild(el)
+  // The mascot peeking in stands on top of a message, never behind it.
+  root.setProperty('--toast-h', `${el.offsetHeight + 10}px`)
   clearTimeout(toastTimer)
   toastTimer = setTimeout(hide, stay)
 }

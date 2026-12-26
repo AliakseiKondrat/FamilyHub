@@ -47,6 +47,8 @@ function iosTick() {
 }
 
 export function haptic(kind: Feel = 'tap') {
+  // Nobody is glad about a mistake: the mascot goes quiet at once.
+  if (kind === 'error') joy.dispatchEvent(new Event('hush'))
   if (!getState().design.haptics) return
   const p = PATTERNS[moodNow()][kind]
   if (!p.length) return

@@ -146,7 +146,7 @@ export function FaqPage() {
           {q && <button className="plus" onClick={() => setQ('')} aria-label="Clear"><Icon name="close" /></button>}
         </div>
         {!needle && (
-          <div className="chips" style={{ paddingTop: 12 }}>
+          <div className="chips" style={{ paddingTop: 30 }}>
             {[{ id: 'all', emoji: '✨' }, ...FAQ].map((c) => (
               <button key={c.id} className={'chip' + (cat === c.id ? ' on' : '')} onClick={() => setCat(c.id)}><G e={c.emoji} /> {t(`faq.c.${c.id}` as TKey)}</button>
             ))}
