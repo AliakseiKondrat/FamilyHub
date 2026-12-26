@@ -4,7 +4,7 @@ import { update, useApp } from '../store'
 import { moduleLabel, useT } from '../i18n'
 import { Screen, Section, Sheet, ask, haptic } from '../ui'
 import { ALL_MODULES, defaultDesign } from '../defaults'
-import { DEFAULT_ACCENT, PRESETS, accentColors, type Accent } from '../theme'
+import { PRESETS, accentColors, type Accent } from '../theme'
 import { activeLook, lookOf } from '../lib/unlocks'
 import { detectDevice } from '../lib/platform'
 import { wayToFeel } from '../lib/feel'
@@ -168,14 +168,13 @@ function ColorSheet({ accent, name, onClose }: { accent: Accent; name: string; o
   // Without a colour of its own a section wears the theme's.
   const [c1, c2] = accentColors(accent, s)
   const pick = (id?: string) => { haptic('select'); update((st) => { st.design = { ...st.design, accents: { ...st.design.accents, [accent]: id } } }) }
-  const themed = lookOf(activeLook(s)).family ?? lookOf(activeLook(s)).headers
   return (
     <Sheet title={t('color')} onClose={onClose}>
       <div style={{ margin: '0 14px 16px', height: 110, borderRadius: 'var(--radius)', background: `radial-gradient(80% 60% at 90% -5%, rgba(255,255,255,.32), transparent 60%), linear-gradient(160deg, ${c1}, ${c2})`, color: '#fff', display: 'flex', alignItems: 'flex-end', padding: 16, fontSize: 26, fontWeight: 800 }}>{name}</div>
       <div className="list" style={{ margin: '0 14px' }}>
         <div className="preset-grid">
           {Object.entries(PRESETS).map(([id, [a, b]]) => (
-            <button key={id} className={'preset' + ((own ?? (themed ? '' : DEFAULT_ACCENT[accent])) === id ? ' on' : '')} style={{ background: `linear-gradient(135deg, ${a}, ${b})` }} onClick={() => pick(!themed && id === DEFAULT_ACCENT[accent] ? undefined : id)} aria-label={id} />
+            <button key={id} className={'preset' + (own === id ? ' on' : '')} style={{ background: `linear-gradient(135deg, ${a}, ${b})` }} onClick={() => pick(id)} aria-label={id} />
           ))}
         </div>
       </div>

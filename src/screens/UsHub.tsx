@@ -8,7 +8,8 @@ import { addDays, diffDays, fmtDate, occursOn, today } from '../lib/date'
 import { thoughtFor } from '../lib/thoughts'
 import { activeFrame, activeLook, activePiggy, lookOf } from '../lib/unlocks'
 import { Art } from './Art'
-import { PiggyBar, frameOf, openCollection } from './Collection'
+import { FrameBits, PiggyBar, frameOf, openCollection } from './Collection'
+import { useMagic } from './Magic'
 import { MarathonSheet } from './Progress'
 import { PhotoThumb, useBlobUrl } from './Photos'
 import { NoteComposer } from './LoveNotes'
@@ -55,12 +56,14 @@ export function CoupleCard({ big }: { /** Our page: the names are the title ther
   const photo = s.couplePhoto && s.photos.some((p) => p.id === s.couplePhoto) ? s.couplePhoto : undefined
   const decor = lookOf(activeLook(s)).decor
   const fr = frameOf(activeFrame(s))
+  const magic = useMagic(activeFrame(s), { greet: true })
   return (
     <div className="couple-card">
-      <button className={'couple-avatars' + fr.cls} style={fr.style} onClick={() => setSheet('photo')} aria-label={t('hub.photo')}>
+      <button className={'couple-avatars' + fr.cls + magic.cls} style={fr.style} onClick={() => { magic.fire(); setSheet('photo') }} aria-label={t('hub.photo')}>
         {photo ? <span className="couple-photo"><CouplePhoto id={photo} /></span> : <><span><Art g={me.emoji} /></span><span><Art g={partner.emoji} /></span></>}
         {decor && <i className="couple-decor"><Art g={decor} /></i>}
-        {fr.deco && <><i className="frame-deco d1"><Art g={fr.deco} /></i><i className="frame-deco d2"><Art g={fr.deco} /></i></>}
+        <FrameBits id={activeFrame(s)} />
+        {magic.spray}
       </button>
       {!big && <div className="couple-names">{me.name} & {partner.name}</div>}
       {big && n

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type MutableRefObject } from 'react'
 import { G, Icon } from '../icons'
 import { createPortal } from 'react-dom'
 import { base, other, update, useApp } from '../store'
@@ -14,6 +14,10 @@ import type { State } from '../types'
 import { ITEMS } from '../lib/catalog'
 import { activeHat, activeMascot, activeScene } from '../lib/unlocks'
 import { FlameGlyph, SceneView, openCollection } from './Collection'
+import { Aura, useMagic } from './Magic'
+import { useWander } from './Wander'
+import { reachOf } from '../lib/gait'
+import type { RoomLine } from '../lib/room'
 import { Critter } from './Critter'
 import { Art } from './Art'
 import { FirstSteps, Tiles } from './UsHub'
@@ -66,12 +70,16 @@ export function setMood(value: number) {
 }
 
 /* ---------- pieces ---------- */
-function MascotView({ big, onTap }: { big?: boolean; onTap?: () => void }) {
+/** `big`: in its room, where it walks about and comes when `call` is used (a touch on the floor). */
+function MascotView({ big, onTap, call }: { big?: boolean; onTap?: () => void; call?: MutableRefObject<((x: number, y: number) => void) | undefined> }) {
   const s = useApp()
   const t = useT()
+  const kind = ITEMS[activeMascot(s)].key, hat = ITEMS[activeHat(s)]?.key
   const { stage, mood } = useGame()
   const voice = useVoice()
-  const { act, play } = useAlive(mood !== 'sleeping')
+  const walks = !!big && mood !== 'sleeping' && !s.design.reduceMotion && !matchMedia('(prefers-reduced-motion: reduce)').matches
+  const { act, play } = useAlive(mood !== 'sleeping' && !walks)
+  const magic = useMagic([`mascot:${kind}`, `hat:${hat}`])
   const [hearts, setHearts] = useState(0)
   // It laughs for a moment after being petted.
   const [joy, setJoy] = useState(false)
@@ -79,17 +87,40 @@ function MascotView({ big, onTap }: { big?: boolean; onTap?: () => void }) {
   useEffect(() => () => clearTimeout(calm.current), [])
   // Petted it answers; left alone it says how it is.
   const [reply, setReply] = useState<string | null>(null)
-  const line = !big || !voice ? null : hearts > 0 ? reply : voice.mood(mood)
-  const REPLY: Act[] = ['jump', 'wiggle', 'spin']
+  const line = !big || !voice ? null : reply ?? voice.mood(mood)
+  const el = useRef<HTMLButtonElement>(null)
+  const one = <T,>(l: T[], not?: T) => { const x = l.filter((a) => a !== not); return x[Math.floor(Math.random() * x.length)] }
+  const tell = (what: RoomLine) => { const x = voice?.room(what); if (x) setReply(x) }
+  const walk = useWander(el, kind, walks, reachOf(activeScene(s)), {
+    habit: () => play(one(walk.gait.habits)),
+    leave: () => { if (Math.random() < 0.3) tell('walk') },
+    came: () => tell('came'),
+  })
+  if (call) call.current = (x, y) => { if (walk.call(x, y)) { tell('called'); haptic('select') } }
+  /** The last answer, and how many touches came one right after another. */
+  const last = useRef<Act>(''), row = useRef({ n: 0, at: 0 })
+  const petted = () => {
+    onTap?.(); setHearts((n) => n + 1); magic.fire()
+    const now = Date.now(), n = (row.current = { n: now - row.current.at < 1600 ? row.current.n + 1 : 1, at: now }).n
+    const caught = walk.stop(), lots = n % 6 === 0
+    if (big) {
+      const a = lots ? 'near' : caught ? walk.gait.startle : one(walk.gait.answers, last.current)
+      last.current = a; play(a)
+      if (voice) setReply((lots ? voice.room('lots') : caught ? voice.room('caught') : null) ?? voice.answer())
+    } else play(one<Act>(['jump', 'wiggle', 'spin'], last.current))
+    setJoy(true); clearTimeout(calm.current); calm.current = setTimeout(() => setJoy(false), 1800)
+    haptic(lots ? 'reward' : 'tap')
+  }
   const st = MASCOT_STAGES[stage]
   // Grows with the couple, but always fits its room together with a tall hat.
   const size = big ? Math.min(128, 104 + (st.size - 64) * 0.3) : Math.min(76, st.size * 0.85)
   return (<>
     {line && <span className="say mascot-say" key={line}>{line}</span>}
-    <button className={`mascot-view mascot-${mood}`} style={{ '--mascot': `${size}px` } as CSSProperties}
-      onClick={() => { onTap?.(); setHearts((n) => n + 1); if (big && voice) setReply(voice.answer()); setJoy(true); clearTimeout(calm.current); calm.current = setTimeout(() => setJoy(false), 1800); play(REPLY[hearts % 3]); haptic(hearts % 5 === 4 ? 'reward' : 'tap') }} aria-label={mascotName(s, t)}>
-      <span className={'mascot-body act-' + act}><Critter kind={ITEMS[activeMascot(s)].key} hat={ITEMS[activeHat(s)]?.key} mood={mood} glad={joy} /></span>
-      {hearts > 0 && <span key={hearts} className="mascot-hearts">💗💕💗</span>}
+    <button ref={el} className={`mascot-view mascot-${mood}${walk.going ? ' going' : ''}`} style={{ '--mascot': `${size}px`, '--beat': `${walk.gait.beat}s` } as CSSProperties} onClick={petted} aria-label={mascotName(s, t)}>
+      {big && <Aura kind={kind} />}
+      <span className={'mascot-turn' + (walk.dir > 0 ? ' right' : '') + (walk.going ? ` go go-${walk.gait.step}` : '')}><span className={'mascot-body act-' + act}><Critter kind={kind} hat={hat} mood={mood} glad={joy} /></span></span>
+      {magic.spray}
+      {hearts > 0 && <span key={hearts} className="mascot-hearts"><Art g="💗" /><Art g="💕" /><Art g="💗" /></span>}
     </button>
   </>)
 }
@@ -99,7 +130,7 @@ function Flame() {
   const { p, pause } = useGame()
   return (
     <span className={'flame-chip' + (p.todayFed ? ' on' : '')}>
-      {pause ? '🏖️' : <FlameGlyph />} {t('us.days', { n: p.streak })}
+      {pause ? '🏖️' : <FlameGlyph fed={p.todayFed} />} {t('us.days', { n: p.streak })}
     </span>
   )
 }
@@ -192,13 +223,20 @@ function Room() {
   const { g, p, stage, taps, mood } = useGame()
   const scene = activeScene(s)
   const mine = taps[s.me], partner = other(s.me)
+  const call = useRef<(x: number, y: number) => void>()
+  /** The floor was touched, not the mascot: it comes there. */
+  const floor = (e: MouseEvent<HTMLElement>) => {
+    if ((e.target as Element).closest('.mascot-view')) return
+    const b = e.currentTarget.getBoundingClientRect(), y = e.clientY - b.top
+    call.current?.(e.clientX - b.left - b.width / 2, y < b.height * 0.55 ? 0 : -(b.bottom - e.clientY - 12) * 0.35)
+  }
   const pet = () => (document.querySelector('.room .mascot-view') as HTMLElement | null)?.click()
   return (
     <div className="section">
       <div className="list room">
-        <SceneView id={scene} className={'mascot-scene' + (scene === 'scene:none' ? ' home' : '')}>
+        <SceneView id={scene} className={'mascot-scene' + (scene === 'scene:none' ? ' home' : '')} onClick={floor}>
           {scene === 'scene:none' && <><i className="room-window" aria-hidden /><i className="room-floor" aria-hidden /><i className="room-rug" aria-hidden /><span className="room-plant" aria-hidden><Art g="🪴" /></span><span className="room-lamp" aria-hidden><Art g="lamp" /></span></>}
-          <MascotView big onTap={g.taps ? tap : undefined} />
+          <MascotView big onTap={g.taps ? tap : undefined} call={call} />
         </SceneView>
         <div className="room-info">
           <div className="room-line"><b>{mascotName(s, t)}</b><Flame /></div>

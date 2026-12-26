@@ -301,7 +301,7 @@ export interface Design {
   mood?: Character
   /** Signs of sections, categories and settings: drawn in one line, or emoji. */
   icons?: 'line' | 'emoji'
-  /** The app's icon chosen by hand; without it the icon goes with the look. */
+  /** The app's icon; without it the device keeps the one it has. */
   icon?: IconId
 }
 export type Skin = 'glass' | 'paper' | 'magazine' | 'midnight' | 'clay' | 'nordic'

@@ -46,9 +46,9 @@ function Sit({ g, belly = g.w, arm = g.a, foot = g.a, pad = '#f7a8a8', claws }: 
     <path d={PEAR} fill={g.a} />
     <ellipse cx="100" cy="162" rx="25" ry="25" fill={belly} />
     <Mirror>
-      <ellipse cx="72" cy="181" rx="18" ry="11" fill={foot} />
+      <g className="cr-foot"><ellipse cx="72" cy="181" rx="18" ry="11" fill={foot} />
       <ellipse cx="72" cy="183.5" rx="7.5" ry="5" fill={pad} opacity="0.85" />
-      <circle cx="61.5" cy="178" r="2.6" fill={pad} opacity="0.85" /><circle cx="69" cy="174.6" r="2.6" fill={pad} opacity="0.85" /><circle cx="77" cy="174.8" r="2.6" fill={pad} opacity="0.85" />
+      <circle cx="61.5" cy="178" r="2.6" fill={pad} opacity="0.85" /><circle cx="69" cy="174.6" r="2.6" fill={pad} opacity="0.85" /><circle cx="77" cy="174.8" r="2.6" fill={pad} opacity="0.85" /></g>
       <g className="cr-arm"><path d="M71 134C62 142 59 154 65 163C70 168 79 165 80 158C80 149 82 143 84 137Z" fill={arm} />
         <path d="M67 160.5v3.5M72.5 161.5v3.8" stroke={claws ?? 'rgba(0,0,0,0.25)'} strokeWidth={claws ? 3 : 1.6} strokeLinecap="round" /></g>
     </Mirror>
@@ -256,6 +256,54 @@ export const CRITTERS: Record<string, Critter> = {
     head: (g) => <><path d="M100 50C131 50 147 70 147 93C147 118 126 132 100 132C74 132 53 118 53 93C53 70 69 50 100 50Z" fill={g.a} /><Shine />
       <circle cx="118" cy="62" r="4" fill="#6fa838" opacity="0.6" /><circle cx="128" cy="71" r="3" fill="#6fa838" opacity="0.6" /><circle cx="111" cy="57" r="2.4" fill="#6fa838" opacity="0.6" />
       <circle cx="96.5" cy="102" r="1.5" fill="#4c7a22" /><circle cx="103.5" cy="102" r="1.5" fill="#4c7a22" /></>,
+  },
+  hamster: {
+    a: ['#ffdca6', '#f2b264', '#cc8433'], w: ['#ffffff', '#fff8ec', '#f3dfc0'],
+    eyes: { dx: 19, y: 92, r: 8 }, mouth: { y: 113 }, blush: { dx: 40, y: 112, c: '#ff9d9d' },
+    top: { y: 53, s: 0.94 }, side: { x: 129, y: 57, s: 0.95 }, neck: NECK, ears: { dx: 53, y: 97, top: 47 },
+    back: (g) => <circle className="cr-tail" cx="141" cy="176" r="7" fill={g.w} />,
+    body: (g, chest) => <><path d="M100 114C131 114 147 145 145 168C143 186 124 190 100 190C76 190 57 186 55 168C53 145 69 114 100 114Z" fill={g.a} /><ellipse cx="100" cy="162" rx="30" ry="26" fill={g.w} />
+      <Mirror><g className="cr-foot"><ellipse cx="74" cy="184" rx="14" ry="7.5" fill="#ffb9ae" /><path d="M64 184.500h5M70 186.500h5" stroke="#dd8476" strokeWidth="1.8" strokeLinecap="round" /></g></Mirror>
+      {!chest && <g transform="rotate(12 100 152)"><path d="M100 136C109 144 111 158 100 168C89 158 91 144 100 136Z" fill="#4a3b3f" /><path d="M100 140V164M95.500 146C94.500 152 95 158 97 162M104.500 146C105.500 152 105 158 103 162" stroke="#f4ead9" strokeWidth="1.8" strokeLinecap="round" fill="none" /></g>}
+      <Mirror><g className="cr-arm"><path d="M70 136C64 144 68 156 80 158C90 159 94 152 90 147C84 146 80 142 79 136Z" fill={g.a} /><path d="M86 149v5M90.500 149.500v4" stroke="#cc8433" strokeWidth="1.700" strokeLinecap="round" /></g></Mirror></>,
+    behind: (g) => <Mirror><g className="cr-ear"><circle cx="63" cy="57" r="14.500" fill={g.a} /><circle cx="64" cy="58.500" r="8.500" fill="#f7a9a4" /></g></Mirror>,
+    head: (g) => <><path d="M100 50C132 50 152 71 155 97C157 124 131 135 100 135C69 135 43 124 45 97C48 71 68 50 100 50Z" fill={g.a} />
+      <Mirror><path d="M100 98C88 92 60 92 47 104C48 126 72 135 100 135Z" fill={g.w} /></Mirror><path d="M93 52C95 66 96 78 100 90C104 78 105 66 107 52C103 50 97 50 93 52Z" fill="#cc8433" opacity="0.55" />
+      <Shine /><Whiskers /><path d="M95 104h10q1 0 0.2 1.200l-4 4.200q-1.200 1.100-2.400 0l-4-4.200q-0.800-1.200 0.200-1.200Z" fill="#ef7f86" /></>,
+  },
+  raccoon: {
+    a: ['#ccd2de', '#98a0b2', '#6b7386'], b: ['#5b6072', '#3e4252', '#2a2d3a'], w: ['#ffffff', '#f7f8fb', '#dde1ea'],
+    eyes: { dx: 21, y: 93, r: 7.8, ring: '#d9a24a' }, mouth: { y: 118 }, blush: { dx: 39, y: 113 },
+    top: { y: 54, s: 0.92 }, side: { x: 130, y: 58, s: 0.95 }, neck: NECK, ears: EARS,
+    back: (g) => <g className="cr-tail"><path d="M122 178C166 188 190 156 180 122C174 104 156 108 157 124C158 144 146 154 124 156Z" fill={g.a} />
+      <path d="M180 122C174 104 156 108 157 124C157 128 156.500 131 155.800 134C164 128 173 128 182 133C181.800 129 181 125.500 180 122ZM153 141C162 139 172 142 180 149C178 156 174.500 162 170 166.500C163 158 156 153 147 151C149.500 148 151.500 145 153 141ZM138 155C146 158 153 164 158 174C152 177 145 179 138 179.500C137 170 134 162 129 156Z" fill={g.b} /></g>,
+    body: (g) => <Sit g={g} arm={g.b} foot={g.b} pad="#9aa2b5" />,
+    behind: (g) => <Mirror><g className="cr-ear"><path d="M52 80C44 56 46 36 53 27C70 31 86 43 94 57Z" fill={g.a} /><path d="M58 66C53 52 54 42 57.500 37C67 41 76 49 81 57Z" fill={g.w} /></g></Mirror>,
+    head: (g) => <><path d={SKULL} fill={g.a} /><Mirror><path d="M100 78C88 74 62 76 50 92C48 108 60 118 76 116C90 114 98 104 100 94Z" fill={g.w} /><path d="M94 90C88 80 66 80 53 97C54 111 68 115 79 111C89 107 95 100 94 90Z" fill={g.b} /></Mirror>
+      <path d="M94 52C95 66 96 78 100 92C104 78 105 66 106 52C102 50 98 50 94 52Z" fill={g.b} opacity="0.75" /><ellipse cx="100" cy="115" rx="19" ry="14" fill={g.w} /><Shine x={74} y={66} rx={13} ry={5.500} /><Nose y={108} rx={7.500} ry={5.400} /></>,
+  },
+  axolotl: {
+    a: ['#ffe0ea', '#ffb3ca', '#ee83a6'], b: ['#ff9dbb', '#ec5f8c', '#c23f6d'], w: ['#fff6f9', '#ffe6ee', '#f9c3d4'],
+    eyes: { dx: 31, y: 95, r: 7.4 }, mouth: { y: 107, w: 15 }, blush: { dx: 42, y: 110, c: '#ff6f9c' },
+    top: { y: 55, s: 1 }, side: { x: 129, y: 60, s: 0.95 }, neck: { y: 133, w: 62 }, ears: { dx: 57, y: 98, top: 50 },
+    back: (g) => <g className="cr-tail"><path d="M124 180C160 192 186 172 184 138C176 146 168 148 162 146C156 156 144 160 126 158Z" fill={g.b} opacity="0.75" /><path d="M124 178C154 186 176 168 180 146C168 158 150 162 126 160Z" fill={g.a} /></g>,
+    body: (g) => <Sit g={g} belly={g.w} pad="#ec5f8c" />,
+    behind: (g) => <Mirror>{[[52, 74, -58], [44, 92, -84], [47, 110, -112]].map(([x, y, r], i) => <g key={i} className="cr-ear"><g transform={`translate(${x} ${y}) rotate(${r})`}><path d="M-5 4C-7-10-5-26 0-38C5-26 7-10 5 4Z" fill={g.a} />
+      <path d="M-4-4l-7-5M-4.500-12l-7-6M-4-20l-6-6M-3-28l-4-5M4-4l7-5M4.500-12l7-6M4-20l6-6M3-28l4-5" stroke="#ec5f8c" strokeWidth="3.400" strokeLinecap="round" /></g></g>)}</Mirror>,
+    head: (g) => <><path d="M100 53C136 53 156 74 156 97C156 123 130 134 100 134C70 134 44 123 44 97C44 74 64 53 100 53Z" fill={g.a} /><path d="M50 112C64 122 136 122 150 112C142 128 122 134 100 134C78 134 58 128 50 112Z" fill={g.w} opacity="0.8" />
+      <Shine y={66} rx={19} /><circle cx="118" cy="64" r="3" fill="#ec5f8c" opacity="0.35" /><circle cx="127" cy="70" r="2.200" fill="#ec5f8c" opacity="0.35" /><circle cx="110" cy="60" r="1.800" fill="#ec5f8c" opacity="0.35" /></>,
+  },
+  moonfox: {
+    a: ['#ffffff', '#dfe5ff', '#a5b1ec'], b: ['#b9a6ff', '#8571ee', '#5a48c4'], w: ['#ffffff', '#ffffff', '#dfe4fb'],
+    eyes: { dx: 21, y: 93, r: 8.4, ring: '#6f8bff' }, mouth: { y: 118 }, blush: { dx: 36, y: 110, c: '#c79bff' },
+    top: { y: 55, s: 0.9 }, side: { x: 130, y: 57, s: 0.95 }, neck: NECK, ears: EARS,
+    back: (g) => <>{[[-34, 0.98], [-6, 1.04], [20, 0.94]].map(([r, k], i) => <g key={i} className="cr-tail"><g transform={`translate(128 172) rotate(${r}) scale(${k})`}><path d="M-8 8C22 12 58-8 58-52C58-72 40-76 34-60C28-38 12-22-10-16Z" fill={g.a} /><path d="M58-52C58-72 40-76 34-60C32-53 29-47 25-41C33-46 37-38 42-43C46-37 52-38 56-36C57.500-41 58-46 58-52Z" fill={g.b} /></g></g>)}</>,
+    body: (g) => <Sit g={g} arm={g.b} foot={g.b} pad="#dcd3ff" />,
+    behind: (g) => <Mirror><g className="cr-ear"><path d="M55 82C43 50 47 26 54 15C72 23 90 40 97 58Z" fill={g.a} /><path d="M54 15C47 26 44 44 48 62C54 48 62 38 74 28C67 22 60 18 54 15Z" fill={g.b} opacity="0.9" /><path d="M61 69C56 52 58 41 61 34C71 40 79 49 84 58Z" fill="#c9bcff" /></g></Mirror>,
+    head: (g) => <><path d={SKULL} fill={g.a} />
+      <path d="M49 98C62 90 80 96 89 109C93 115 96 117 100 117C104 117 107 115 111 109C120 96 138 90 151 98C150 123 127 135 100 135C73 135 50 123 49 98Z" fill={g.w} />
+      <path d="M103 60A10.500 10.500 0 1 0 110 77A9 9 0 0 1 103 60Z" fill="#8571ee" /><circle cx="100" cy="86" r="1.900" fill="#8571ee" /><Mirror><path d="M52 104l9 1.500M54 112l8-1" stroke="#8571ee" strokeWidth="2.800" strokeLinecap="round" opacity="0.7" /></Mirror>
+      <Shine x={76} /><Nose y={110} c="#4a3f8f" /></>,
   },
   octopus: {
     a: ['#d9a8ff', '#ab6be8', '#7d3fc0'], w: ['#f8e8ff', '#e8caff', '#c79af0'],

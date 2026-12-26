@@ -13,6 +13,8 @@ interface WebApp {
   platform?: string
   isVersionAtLeast?(v: string): boolean
   ready(): void; expand(): void
+  /** Telegram 7.7+: a pull down no longer folds the mini app (its own header still does). */
+  disableVerticalSwipes?(): void
   setHeaderColor(c: string): void; setBackgroundColor(c: string): void
   BackButton: { show(): void; hide(): void; onClick(f: () => void): void; offClick(f: () => void): void }
   HapticFeedback?: { impactOccurred(s: 'light' | 'medium' | 'heavy'): void; notificationOccurred?(s: 'success' | 'warning' | 'error'): void }
@@ -33,6 +35,8 @@ export function loadTelegram(): Promise<WebApp | undefined> {
     s.onload = () => {
       const app = w.Telegram?.WebApp
       app?.ready(); app?.expand()
+      // Our own windows close by pulling down; without this Telegram folds the whole app instead.
+      try { app?.disableVerticalSwipes?.() } catch { /* older clients */ }
       resolve(app)
     }
     s.onerror = () => resolve(undefined)

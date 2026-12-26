@@ -775,7 +775,7 @@ svg.pic.tinted { color: color-mix(in srgb, var(--c) 72%, var(--label)); }
 .mascot-missing .critter { filter: saturate(0.75); }
 .mascot-sleeping .critter { filter: brightness(0.92); }
 .mascot-view:active .critter { scale: 0.94; }
-.mascot-hearts { position: absolute; z-index: 2; left: 50%; top: 10%; transform: translateX(-50%); font-size: calc(var(--mascot) * 0.32); white-space: nowrap;
+.mascot-hearts { position: absolute; z-index: 2; left: 50%; top: -6%; transform: translateX(-50%); font-size: calc(var(--mascot) * 0.32); white-space: nowrap;
   pointer-events: none; animation: mascot-hearts 1.2s ease-out forwards; }
 @keyframes mascot-bounce { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-6%) } }
 @keyframes mascot-sway { 0%, 100% { transform: rotate(-4deg) } 50% { transform: rotate(4deg) } }
@@ -1230,7 +1230,8 @@ button.xp { display: block; border: 0; background: none; padding: 0; color: inhe
 .couple-avatars.framed > span.couple-photo { padding: 0; }
 .couple-avatars.framed.spin { animation: fr-spin 6s linear infinite; }
 @keyframes fr-spin { to { --fa: 360deg; } }
-.frame-deco { position: absolute; font-style: normal; font-size: 22px; line-height: 1; pointer-events: none; animation: fl-flicker 3s ease-in-out infinite; }
+.frame-deco { position: absolute; font-style: normal; font-size: 22px; line-height: 1; pointer-events: none; }
+.alive > .frame-deco { animation: fl-flicker 3s ease-in-out infinite; }
 .frame-deco.d1 { left: -10px; bottom: -4px; }
 .frame-deco.d2 { right: -12px; top: -8px; animation-delay: -1.5s; }
 .mascot-view.still { display: inline-block; position: relative; cursor: default; }

@@ -19,7 +19,7 @@ describe('the collection is drawn', () => {
     for (const c of Object.values(CARDS)) [c.frame, c.branch].forEach((g) => g && used.add(g))
     for (const p of Object.values(PIGGIES)) if (p.emoji) used.add(p.emoji)
     for (const f of Object.values(FLAMES)) { expect(f.fire ?? f.glyph).toBeTruthy(); if (f.glyph) used.add(f.glyph) }
-    for (const f of Object.values(FRAMES)) if (f.deco) used.add(f.deco)
+    for (const f of Object.values(FRAMES)) for (const g of [f.deco, f.orbit]) if (g) used.add(g)
     expect([...used].filter((g) => !SIGNS.includes(g) && !good(ART[g]))).toEqual([])
   })
   it('has a landscape for every scene and every country', () => {

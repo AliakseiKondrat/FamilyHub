@@ -21,36 +21,32 @@ export function IconCard() {
   const t = useT()
   const [open, setOpen] = useState<'pick' | 'set' | null>(null)
   if (inTelegram()) return null
-  const own = s.design.icon, icon = iconOf(s.design), skinIcon = iconOf({ skin: s.design.skin })
+  const icon = iconOf(s.design)
   const dev = deviceOf(), url = safariUrl(icon), app = installed()
   const name = (x: IconId) => (isLook(x) ? t(`lk.${x}`) : ITEMS[`mascot:${x}`] ? itemName(ITEMS[`mascot:${x}`], s.lang) : t(`ai.n.${x as Named}`))
-  const set = (x?: IconId) => { haptic('select'); update((st) => { const d = { ...st.design }; if (x) d.icon = x; else delete d.icon; st.design = d }) }
+  const set = (x: IconId) => { haptic('select'); update((st) => { st.design = { ...st.design, icon: x } }) }
   const copy = async () => { try { await navigator.clipboard.writeText(url); toast(t('copied')) } catch { toast(url) } }
   const steps = [...(app ? [t('ai.s1')] : []), t('ai.s2'), t('ai.s3'), t('ai.s4')]
-  const tile = (x: IconId, auto = false) => {
-    const on = auto ? !own : own === x
-    return (
-      <button key={auto ? 'auto' : x} role="radio" aria-checked={on} className={'ai-tile' + (on ? ' on' : '')} onClick={() => set(auto ? undefined : x)}>
-        <img src={iconThumb(x)} alt="" /><small>{auto ? t('ai.auto') : name(x)}</small>
-      </button>
-    )
-  }
+  const tile = (x: IconId) => (
+    <button key={x} role="radio" aria-checked={x === icon} className={'ai-tile' + (x === icon ? ' on' : '')} onClick={() => set(x)}>
+      <img src={iconThumb(x)} alt="" /><small>{name(x)}</small>
+    </button>
+  )
   return (
     <>
       <div className="ai-card" key={icon}>
         <img src={iconThumb(icon)} alt="" />
-        <div><b>{t('ai.title')}</b><small>{own ? `${name(icon)}. ${t('ai.ownNote')}` : t('ai.autoNote')}</small>
+        <div><b>{t('ai.title')}</b><small>{name(icon)}. {t('ai.ownNote')}</small>
           <button className="chip on" onClick={() => { haptic('select'); setOpen('pick') }}>{t('ai.pick')}</button>
         </div>
       </div>
       {open === 'pick' && (
         <Sheet title={t('ai.title')} onClose={() => setOpen(null)}>
           <figure className="ai-now" key={icon}><img src={iconUrl(icon, 512)} style={{ backgroundImage: `url(${iconThumb(icon)})` }} alt="" /><figcaption>Family Hub</figcaption></figure>
-          <p className="ai-note" role="status">{t(own ? 'ai.ownNote' : 'ai.autoNote')} {t(`ai.${dev}`)}</p>
+          <p className="ai-note" role="status">{t('ai.ownNote')} {t(`ai.${dev}`)}</p>
           <div role="radiogroup" aria-label={t('ai.title')}>
-            <div className="ai-grid">{tile(skinIcon, true)}</div>
             {GROUPS.map((g) => (
-              <Fragment key={g.id}><h3 className="ai-h">{t(`ai.g.${g.id}`)}</h3><div className="ai-grid">{g.icons.map((x) => tile(x))}</div></Fragment>
+              <Fragment key={g.id}><h3 className="ai-h">{t(`ai.g.${g.id}`)}</h3><div className="ai-grid">{g.icons.map(tile)}</div></Fragment>
             ))}
           </div>
           {dev === 'ios' && <button className="chip on ai-put" onClick={() => { haptic('select'); setOpen('set') }}>{t('ai.set')}</button>}

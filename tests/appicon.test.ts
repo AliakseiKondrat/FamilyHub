@@ -21,11 +21,13 @@ describe('the icon of the app', () => {
       expect(existsSync('public/' + iconThumb(k)), k).toBe(true)
     }
   })
-  it('goes with the look until one is chosen, and a name it does not know is not an icon', () => {
+  it('does not depend on the look: without a choice the device keeps what it has', () => {
+    localStorage.clear()
     expect(iconOf({})).toBe('glass')
-    expect(iconOf({ skin: 'clay' })).toBe('clay')
-    expect(iconOf({ skin: 'clay', icon: 'fox' })).toBe('fox')
-    expect(iconOf({ skin: 'clay', icon: 'from-a-newer-version' as IconId })).toBe('clay')
+    localStorage.setItem('familyhub:icon', 'paper')
+    expect(iconOf({ skin: 'clay' } as never)).toBe('paper')
+    expect(iconOf({ icon: 'fox' })).toBe('fox')
+    expect(iconOf({ icon: 'from-a-newer-version' as IconId })).toBe('paper')
     expect(askedLook('?look=window')).toBe('window')
   })
   it('changes all three links and remembers the look', () => {
