@@ -2,6 +2,10 @@ import type { Lang, ModuleId, State } from './types'
 import { refresh, useApp } from './store'
 
 const ru = {
+  'ward.sub': "Всё ваше: нажми — и сразу надето",
+  'ward.more': "Все вещи — в коллекции",
+  'ward.moreSub': "Ещё не открыто: {n}. Там видно, как получить",
+  'ward.levels': "По уровням, от обычных до легендарных",
   'rar.touch': "Коснитесь картинки!",
   'rar.x.common': "Обычный",
   'rar.x.rare': "Редкий",
@@ -431,7 +435,7 @@ const ru = {
   'us.home': "Дома: {name}",
   'us.ofN': "{n} из {all}",
   'us.wardrobe': "Гардероб",
-  'us.wardrobeSub': "наряды и комнаты",
+  'us.wardrobeSub': "переодеть талисман",
   'us.flameTile': "Огонёк",
   'ask.find': "Найти",
   'ask.ask': "Спросить",
@@ -1092,7 +1096,7 @@ const ru = {
   'hub.eveningCook': 'Готовим',
   'hub.eveningAnother': 'Ещё вариант',
   'hub.eveningEmpty': 'Добавьте фильмы в «Смотреть» и рецепты — и вечер подберётся сам.',
-  'hub.collectionSub': 'темы и талисманы',
+  'hub.collectionSub': "все темы и вещи",
   'hub.dates': 'Важные даты',
   'hub.addDate': 'Добавить дату',
   'hub.dateName': 'Что за дата',

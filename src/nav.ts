@@ -7,7 +7,7 @@ import { visited } from './lib/often'
 /** A tab is any section the person put in the bottom bar, or "More". */
 export type Tab = ModuleId | 'more'
 export type SettingsPage = 'root' | 'design' | 'tabs' | 'today' | 'sections' | 'groceryCats' | 'budget' | 'people' | 'region' | 'data'
-  | 'notifications' | 'siri' | 'widget' | 'google' | 'statuses' | 'shortcuts' | 'game' | 'collection' | 'world' | 'dev' | 'faq' | 'progress' | 'leaders' | 'guides'
+  | 'notifications' | 'siri' | 'widget' | 'google' | 'statuses' | 'shortcuts' | 'game' | 'collection' | 'wardrobe' | 'world' | 'dev' | 'faq' | 'progress' | 'leaders' | 'guides'
   | 'g:look' | 'g:screens' | 'g:game' | 'g:lists' | 'g:connect' | 'g:couple' | 'g:help'
 /** A pushed screen: a section, a trip detail, or a settings page. */
 export type Route = { mod: ModuleId } | { trip: string; /** 'all' = every day as a tile, a date = that day in detail. */ day?: string } | { settings: SettingsPage } | { search: true; /** The section it was opened from. */ from?: string }

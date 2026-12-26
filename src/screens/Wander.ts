@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { gaitOf } from '../lib/gait'
+import { isResting } from '../lib/rest'
 
 /**
  * The mascot walks about its room while nobody touches it: a walk, a rest with one of its habits, a walk again.
@@ -29,7 +30,7 @@ export function useWander(el: RefObject<HTMLElement>, kind: string, on: boolean,
   const rest = (k = 1) => {
     clearTimeout(timer.current)
     const [a, b] = gait.rest
-    timer.current = setTimeout(roam, (a + Math.random() * (b - a)) * 1000 * k)
+    timer.current = setTimeout(roam, (a + Math.random() * (b - a)) * 1000 * k * (isResting() ? 3 : 1))
   }
   const go = (x: number, y: number, called = false) => {
     const max = room(), to = { x: Math.max(-max, Math.min(max, x)), y: Math.max(-24, Math.min(0, y)) }

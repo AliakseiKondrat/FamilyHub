@@ -11,6 +11,7 @@ import { guessEmoji, recordEmoji } from './lib/emoji'
 import { celebrate, haptic, ms } from './lib/feel'
 import { G, Icon, PATHS, lead } from './icons'
 import { Ambient } from './screens/Collection'
+import { seen } from './lib/rest'
 
 export { Icon }
 
@@ -146,7 +147,7 @@ export function Section({ header, footer, children, big, action, className }: {
   header?: ReactNode; footer?: ReactNode; children: ReactNode; big?: boolean; action?: ReactNode; className?: string
 }) {
   return (
-    <div className={className ? `section ${className}` : 'section'}>
+    <div ref={seen} className={className ? `section ${className}` : 'section'}>
       {header && !big && <div className="section-header"><span>{lead(header)}</span>{action}</div>}
       <div className="list">
         {header && big && <div className="card-head"><span>{lead(header)}</span>{action}</div>}

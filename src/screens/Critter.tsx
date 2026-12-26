@@ -1,6 +1,7 @@
-import { memo, useId } from 'react'
+import { memo, useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react'
 import { critterOf, type Critter as Spec } from '../lib/critters'
 import { Straps, WEAR } from '../lib/wear'
+import { isResting } from '../lib/rest'
 
 export type CritterMood = 'happy' | 'waiting' | 'missing' | 'sleeping' | 'vacation'
 /** What the face does: open eyes, laughing, missed you (raised brows and a shy smile: it is glad you are back), asleep. */
@@ -33,8 +34,26 @@ function Mouth({ c, face }: { c: Spec; face: Face }) {
     <ellipse className="cr-talk" cx="100" cy={y + 4} rx={w * 0.6} ry="5" fill="#7d2836" /></>
 }
 
+const Part = ({ children }: { children: ReactNode }) => <svg viewBox="0 0 200 200">{children}</svg>
+/** What a living one does by itself, and for how long: a wink most of all, then the tail, the ears, what moves on its hat. */
+const FIDGETS: [string, number][] = [['blink', 240], ['tail', 2600], ['blink', 240], ['hat', 3200], ['ear', 800], ['blink', 240], ['tail', 1800], ['hat', 2400]]
+
 /** The mascot itself: alive (breathes, blinks, looks about, wags) and dressed. `still` is for lists and tiny sizes. */
 export const Critter = memo(function Critter({ kind, hat = 'none', mood = 'happy', glad, still, size }: { kind: string; hat?: string; mood?: CritterMood; glad?: boolean; still?: boolean; size?: number }) {
+  const el = useRef<HTMLSpanElement>(null)
+  // One small movement at a time and a rest after it: while a part of the picture moves, the phone has to draw it anew.
+  useEffect(() => {
+    if (still) return
+    let i = Math.floor(Math.random() * FIDGETS.length), timer: ReturnType<typeof setTimeout>
+    const next = () => {
+      const e = el.current, [what, ms] = FIDGETS[i++ % FIDGETS.length]
+      if (e) delete e.dataset.f
+      if (!e || document.hidden || isResting() || e.closest('.off, .covered-wrap')) { timer = setTimeout(next, 3000); return }
+      timer = setTimeout(() => { e.dataset.f = what; timer = setTimeout(next, ms) }, 600 + Math.random() * 1400)
+    }
+    timer = setTimeout(next, 500)
+    return () => clearTimeout(timer)
+  }, [still])
   const id = 'cr' + useId().replace(/[^a-zA-Z0-9]/g, '')
   const c = critterOf(kind)
   const wear = WEAR[hat]
@@ -43,17 +62,15 @@ export const Critter = memo(function Critter({ kind, hat = 'none', mood = 'happy
   const g = { a: `url(#${id}a)`, b: `url(#${id}b)`, w: `url(#${id}w)` }
   const Grad = ({ k, t }: { k: string; t?: [string, string, string] }) => t
     ? <radialGradient id={id + k} cx="0.38" cy="0.28" r="0.85"><stop offset="0" stopColor={t[0]} /><stop offset="0.5" stopColor={t[1]} /><stop offset="1" stopColor={t[2]} /></radialGradient> : null
-  return (
-    <svg className={`critter${still ? ' still' : ''} is-${face}`} viewBox="0 0 200 200" style={size ? { width: size, height: size } : undefined} aria-hidden>
-      <defs>{Grad({ k: 'a', t: c.a })}{Grad({ k: 'b', t: c.b })}{Grad({ k: 'w', t: c.w })}</defs>
-      <ellipse cx="100" cy="190" rx="56" ry="6.5" fill="#000" opacity="0.13" />
-      <g className="cr-all">
-        {c.back?.(g)}
-        {wear?.at === 'back' && wear.draw(c)}
-        {c.body(g, wear?.at === 'neck')}
-        {wear?.at === 'neck' && wear.draw(c)}
-        {wear?.at === 'back' && <Straps c={c} />}
-        <g className="cr-head">
+  const paints = <defs>{Grad({ k: 'a', t: c.a })}{Grad({ k: 'b', t: c.b })}{Grad({ k: 'w', t: c.w })}</defs>
+  const shade = <ellipse className="cr-shade" cx="100" cy="190" rx="56" ry="6.5" fill="#000" opacity="0.13" />
+  const back = <>{c.back?.(g)}{wear?.at === 'back' && wear.draw(c)}</>
+  const body = <>
+    {c.body(g, wear?.at === 'neck')}
+    {wear?.at === 'neck' && wear.draw(c)}
+    {wear?.at === 'back' && <Straps c={c} />}
+  </>
+  const head = <>
           {c.behind?.(g)}
           {c.head(g)}
           {c.blush && [-1, 1].map((k) => <ellipse key={k} cx={100 + k * c.blush!.dx} cy={c.blush!.y} rx="7.5" ry="4.8" fill={c.blush!.c ?? '#ff8f8f'} opacity="0.5" />)}
@@ -64,9 +81,22 @@ export const Critter = memo(function Critter({ kind, hat = 'none', mood = 'happy
           {wear?.at === 'top' && <g transform={`translate(${top.x} ${top.y}) rotate(${top.rot}) scale(${top.s})`}>{wear.draw(c)}</g>}
           {wear?.at === 'side' && <g transform={`translate(${c.side.x} ${c.side.y}) scale(${c.side.s})`}>{wear.draw(c)}</g>}
           {c.front?.(g)}
-        </g>
-        {face === 'sleep' && <g className="cr-zzz" fill="none" stroke="#7c8bd9" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round"><path d="M160 58h11l-11 13h11" /><path d="M176 34h8l-8 10h8" /></g>}
-      </g>
+  </>
+  const zzz = face === 'sleep' && <g className="cr-zzz" fill="none" stroke="#7c8bd9" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round"><path className="cr-z" d="M160 58h11l-11 13h11" /><path className="cr-z late" d="M176 34h8l-8 10h8" /></g>
+  if (still) return (
+    <svg className={`critter still is-${face}`} viewBox="0 0 200 200" style={size ? { width: size, height: size } : undefined} aria-hidden>
+      {paints}{shade}{back}{body}{head}{zzz}
     </svg>
+  )
+  return (
+    <span ref={el} className={`critter ly is-${face}${glad ? ' is-joy' : ''}`} style={size ? { '--cs': `${size}px` } as CSSProperties : undefined} aria-hidden>
+      <svg className="cr-shade" viewBox="0 0 200 200">{paints}{shade}</svg>
+      <span className="cr-all">
+        <Part>{back}</Part>
+        <Part>{body}</Part>
+        <span className="cr-head"><Part>{head}</Part></span>
+        {zzz && <Part>{zzz}</Part>}
+      </span>
+    </span>
   )
 })

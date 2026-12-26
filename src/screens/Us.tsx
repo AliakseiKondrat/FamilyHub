@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type MutableRefObject } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type MutableRefObject } from 'react'
 import { G, Icon } from '../icons'
 import { createPortal } from 'react-dom'
 import { base, other, update, useApp } from '../store'
@@ -13,7 +13,8 @@ import {
 import type { State } from '../types'
 import { ITEMS } from '../lib/catalog'
 import { activeHat, activeMascot, activeScene } from '../lib/unlocks'
-import { FlameGlyph, SceneView, openCollection } from './Collection'
+import { FlameGlyph, SceneView } from './Collection'
+import { seen } from '../lib/rest'
 import { Aura, useMagic } from './Magic'
 import { useWander } from './Wander'
 import { reachOf } from '../lib/gait'
@@ -29,10 +30,15 @@ import { titleOf } from '../lib/progression'
 import { useAlive, useVoice, type Act } from './Voice'
 
 /** Everything the ritual screens show, computed once per state change. */
+/** Several parts of one screen ask the same thing at once: it is counted once. */
+let counted: { key: unknown[]; res: ReturnType<typeof countGame> } | undefined
 export function useGame() {
   const s = useApp()
-  const d = today()
-  return useMemo(() => {
+  const key = [s.acts, s.game, s.trips, today(), new Date().getHours()]
+  if (!counted || key.some((x, i) => x !== counted!.key[i])) counted = { key, res: countGame(s, today()) }
+  return counted.res
+}
+function countGame(s: State, d: string) {
     const g = s.game
     const pauses = pausesOf(s)
     const p = progress(s.acts, pauses, d)
@@ -43,19 +49,18 @@ export function useGame() {
     const taps = tapsOn(s.acts, d)
     const pause = pauses.filter((x) => d >= x.from && d <= x.to).sort((a, b) => (a.to < b.to ? 1 : -1))[0]
     return { g, p, stage, quests, marks, taps, pause, mood: mascotMood(p, pauses, d) }
-  }, [s.acts, s.game, s.trips, d]) // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 const mascotName = (s: State, t: ReturnType<typeof useT>) => s.game.mascotName || t('us.mascotDefault')
 
-/** One love tap from me today (each person's count lives in one act per day). */
-function tap() {
+/** Love taps from me today (each person's count lives in one act per day). */
+function addTaps(n: number) {
   update((st) => {
     const d = today()
     const id = `act:taps:${d}:${st.me}`
     const a = st.acts.find((x) => x.id === id)
-    if (a) a.count = Math.min(TAP_GOAL, (a.count ?? 0) + 1)
-    else st.acts.unshift({ id, kind: 'taps', ref: `${d}:${st.me}`, date: d, createdBy: st.me, createdAt: new Date().toISOString(), count: 1 })
+    if (a) a.count = Math.min(TAP_GOAL, (a.count ?? 0) + n)
+    else st.acts.unshift({ id, kind: 'taps', ref: `${d}:${st.me}`, date: d, createdBy: st.me, createdAt: new Date().toISOString(), count: Math.min(TAP_GOAL, n) })
   })
 }
 
@@ -181,7 +186,7 @@ export function RitualCard() {
   const said = voice && voice.mood(mood)
   const done = quests.filter((q) => marks.has(q.id)).length
   return (
-    <div className="section">
+    <div className="section" ref={seen}>
       <div className="list ritual-card" role="button" onClick={() => nav.open('us')}>
         <div className="rc-visual">{g.mascot ? <MascotView onTap={() => nav.open('us')} /> : <span className="rc-flame"><G e="🔥" /></span>}</div>
         <div className="rc-info">
@@ -221,8 +226,23 @@ function Room() {
   const s = useApp()
   const t = useT()
   const { g, p, stage, taps, mood } = useGame()
-  const scene = activeScene(s)
-  const mine = taps[s.me], partner = other(s.me)
+  const scene = activeScene(s), voice = useVoice()
+  // Quick touches are written down together when the hand stops: writing makes the whole app count again, and the mascot would stumble.
+  const [fresh, setFresh] = useState(0)
+  const pending = useRef(0), writing = useRef<ReturnType<typeof setTimeout>>()
+  const write = useRef(() => { clearTimeout(writing.current); const n = pending.current; pending.current = 0; if (n) { addTaps(n); setFresh(0) } }).current
+  const tap = () => {
+    if (taps[s.me] + pending.current >= TAP_GOAL) return
+    setFresh(++pending.current)
+    clearTimeout(writing.current)
+    writing.current = setTimeout(write, 900)
+  }
+  useEffect(() => {
+    const hide = () => { if (document.hidden) write() }
+    document.addEventListener('visibilitychange', hide)
+    return () => { document.removeEventListener('visibilitychange', hide); write() }
+  }, [write])
+  const mine = Math.min(TAP_GOAL, taps[s.me] + fresh), partner = other(s.me)
   const call = useRef<(x: number, y: number) => void>()
   /** The floor was touched, not the mascot: it comes there. */
   const floor = (e: MouseEvent<HTMLElement>) => {
@@ -232,8 +252,8 @@ function Room() {
   }
   const pet = () => (document.querySelector('.room .mascot-view') as HTMLElement | null)?.click()
   return (
-    <div className="section">
-      <div className="list room">
+    <div className="section" ref={seen}>
+      <div className={'list room' + (voice ? ' says' : '')}>
         <SceneView id={scene} className={'mascot-scene' + (scene === 'scene:none' ? ' home' : '')} onClick={floor}>
           {scene === 'scene:none' && <><i className="room-window" aria-hidden /><i className="room-floor" aria-hidden /><i className="room-rug" aria-hidden /><span className="room-plant" aria-hidden><Art g="🪴" /></span><span className="room-lamp" aria-hidden><Art g="lamp" /></span></>}
           <MascotView big onTap={g.taps ? tap : undefined} call={call} />
@@ -292,7 +312,7 @@ export default function Us({ back }: { back?: boolean }) {
 
       <div className="us-tiles">
         {g.quests && tile('quests', '🎯', t('us.quests'), t('us.ofN', { n: done, all: quests.length }))}
-        <button className="us-tile" onClick={() => openCollection(nav, 'look')}><span><G e="🎩" /></span><b>{t('us.wardrobe')}</b><small>{t('us.wardrobeSub')}</small></button>
+        <button className="us-tile" onClick={() => nav.settings('wardrobe')}><span><G e="🎩" /></span><b>{t('us.wardrobe')}</b><small>{t('us.wardrobeSub')}</small></button>
         {tile('rewards', '🏆', t('us.tab.rewards'), t('us.level', { n: p.level }))}
         {tile('flame', '🔥', t('us.flameTile'), t('us.days', { n: p.streak }))}
       </div>

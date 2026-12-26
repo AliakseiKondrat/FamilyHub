@@ -97,7 +97,13 @@ function PlayButton({ track, big }: { track: Track; big?: boolean }) {
 }
 
 export function MiniPlayer() {
-  const p = usePlayer()
+  const p = usePlayer(), shown = !!p.track
+  // Told by a variable, not by «:has»: that one makes the phone look through the page again after every change on it.
+  useEffect(() => {
+    if (!shown) return
+    document.documentElement.style.setProperty('--player-h', '70px')
+    return () => { document.documentElement.style.removeProperty('--player-h') }
+  }, [shown])
   if (!p.track) return null
   return (
     <div className="mini-player lg">

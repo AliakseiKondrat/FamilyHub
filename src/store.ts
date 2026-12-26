@@ -27,7 +27,16 @@ let state: State = load()
 setMoneyRounding(state.prefs.roundMoney)
 const listeners = new Set<() => void>()
 
+/** Writing everything down takes the phone a while, so quick edits are written once, a moment later. What must reach the server is kept apart at once (sync.ts, outbox). */
+let later: ReturnType<typeof setTimeout> | undefined
+const saveSoon = () => { later ??= setTimeout(save, 400) }
+if (typeof window !== 'undefined') {
+  const now = () => { if (later) save() }
+  window.addEventListener('pagehide', now)
+  document.addEventListener('visibilitychange', () => { if (document.hidden) now() })
+}
 function save() {
+  clearTimeout(later); later = undefined
   try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* ignore quota / private mode */ }
 }
 
@@ -44,7 +53,7 @@ export function update(fn: (s: State) => void) {
   deriveActs(prev, next)
   state = next
   setMoneyRounding(next.prefs.roundMoney)
-  save()
+  saveSoon()
   listeners.forEach((l) => l())
   onLocalChange?.(prev, next)
 }

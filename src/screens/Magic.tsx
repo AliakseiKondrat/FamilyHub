@@ -3,6 +3,7 @@ import { useApp } from '../store'
 import { haptic } from '../ui'
 import { AURA, MAGIC } from '../lib/rarity'
 import { Art } from './Art'
+import { seen } from '../lib/rest'
 
 const N = 12
 /** Drawings that fly apart from one point and melt. */
@@ -58,5 +59,5 @@ export function useMagic(ids: string | string[], { event, greet }: { event?: num
 export function Aura({ kind }: { kind: string }) {
   const still = useApp().design.reduceMotion, g = AURA[kind]
   if (!g || still) return null
-  return <span className="pet-aura" aria-hidden>{[[4, 0], [90, 1.700], [18, 3.100], [80, 4.300]].map(([x, w], i) => <i key={i} style={{ left: `${x}%`, '--w': `-${w}s`, '--k': 0.8 + (i % 2) * 0.35 } as CSSProperties}><Art g={g} /></i>)}</span>
+  return <span className="pet-aura" aria-hidden ref={seen}>{[[4, 0], [90, 1.700], [18, 3.100], [80, 4.300]].map(([x, w], i) => <i key={i} style={{ left: `${x}%`, '--w': `-${w}s`, '--k': 0.8 + (i % 2) * 0.35 } as CSSProperties}><Art g={g} /></i>)}</span>
 }

@@ -44,7 +44,7 @@ import { JoyPeek } from './screens/Voice'
 takeInviteParams()
 import { GiftNotice, TryOnBar } from './screens/Collection'
 import { UnlockBanner } from './screens/Progress'
-import { useServerUnlocks, useTryOn } from './lib/unlocks'
+import { activeLook, useServerUnlocks, useTryOn } from './lib/unlocks'
 
 
 function moduleScreen(id: ModuleId, back: boolean): ReactNode {
@@ -227,12 +227,14 @@ export default function App() {
   // The look also changes when the server's unlocks arrive or a theme is being tried on.
   const unlocks = useServerUnlocks()
   const trying = useTryOn()
+  const look = activeLook(s)
   useEffect(() => {
     applyDesign(s, theme)
     const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()
     paintTelegram(bg)
     paintStatus()
-  }, [s, theme, unlocks, trying])
+    // Not on every change of the data: the look touches <html>, and then the styles of the whole page are counted anew.
+  }, [s.design, look, s.lang, theme, unlocks, trying]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(paintStatus, [nav.stack.length, nav.tab])
   // Inside Telegram: its back button mirrors our screen stack, and the bot learns who's signed in.
   useEffect(() => { telegramBack(nav.stack.length > 0) }, [nav.stack.length])

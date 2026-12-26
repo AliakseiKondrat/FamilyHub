@@ -16,7 +16,7 @@ import { useNav, type SettingsPage } from '../nav'
 import { ALL_MODULES, moduleOrder } from '../defaults'
 import { Critter } from './Critter'
 import { MASCOT_STAGES, pausesOf, progress } from '../lib/game'
-import Collection, { DevPage, WorldPage, openCollection } from './Collection'
+import Collection, { DevPage, Wardrobe, WorldPage, openCollection } from './Collection'
 import { itemsOf, realTier, statusOf } from '../lib/unlocks'
 import { ITEMS, itemName } from '../lib/catalog'
 import { hasExamples, removeExamples } from '../lib/examples'
@@ -66,6 +66,7 @@ export default function Settings({ page = 'root' }: { page?: SettingsPage }) {
     case 'shortcuts': return <ShortcutsPage />
     case 'game': return <GamePage />
     case 'collection': return <Collection />
+    case 'wardrobe': return <Wardrobe />
     case 'world': return <WorldPage />
     case 'progress': return <ProgressPage />
     case 'leaders': return <LeadersPage />

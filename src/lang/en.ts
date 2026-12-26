@@ -1,6 +1,10 @@
 import type { Dict } from '../i18n'
 
 const en: Partial<Dict> = {
+  'ward.sub': "All yours: tap to put it on",
+  'ward.more': "Everything is in the collection",
+  'ward.moreSub': "Still to unlock: {n}. See how to get them",
+  'ward.levels': "By level, from common to legendary",
   'rar.touch': "Touch the picture!",
   'rar.x.common': "Common",
   'rar.x.rare': "Rare",
@@ -430,7 +434,7 @@ const en: Partial<Dict> = {
   'us.home': "At home: {name}",
   'us.ofN': "{n} of {all}",
   'us.wardrobe': "Wardrobe",
-  'us.wardrobeSub': "outfits and rooms",
+  'us.wardrobeSub': "dress the mascot",
   'us.flameTile': "Flame",
   'ask.find': "Find",
   'ask.ask': "Ask",
@@ -1091,7 +1095,7 @@ const en: Partial<Dict> = {
   'hub.eveningCook': 'We\'re cooking',
   'hub.eveningAnother': 'Another idea',
   'hub.eveningEmpty': 'Add films to «Watch» and some recipes — and the evening picks itself.',
-  'hub.collectionSub': 'themes and mascots',
+  'hub.collectionSub': "all themes and items",
   'hub.dates': 'Important dates',
   'hub.addDate': 'Add a date',
   'hub.dateName': 'What\'s the date',

@@ -29,7 +29,7 @@ function PeekPet() {
 export function MoodDemo({ id }: { id: Character }) {
   return (
     <span className={`md md-${id}`} aria-hidden>
-      <i className="md-check"><Icon name="check" />{id === 'lively' && Array.from({ length: 8 }, (_, i) => <i key={i} className="md-spark" style={{ rotate: `${i * 45}deg` }}><i /></i>)}</i>
+      <i className="md-check"><Icon name="check" />{id === 'lively' && Array.from({ length: 8 }, (_, i) => <i key={i} className={'md-spark s' + ((i % 3) + 1)} style={{ rotate: `${i * 45}deg` }}><i /></i>)}</i>
       <i className="md-line" />
       {id === 'cozy' && <PeekPet />}
     </span>

@@ -850,7 +850,7 @@ svg.pic.tinted { color: color-mix(in srgb, var(--c) 72%, var(--label)); }
 .mascot-scene .mascot-view { position: relative; z-index: 1; }
 .scene-land { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .scene-land .hi { transition: opacity 0.3s; }
-.room:has(.mascot-say) .scene-land .hi { opacity: 0; }
+.room.says .scene-land .hi { opacity: 0; }
 /* Our drawings stand in a line of text like a letter. */
 .art { display: inline-block; width: 1em; height: 1em; vertical-align: -0.14em; overflow: visible; }
 .item-ic { display: inline-block; position: relative; width: 40px; height: 40px; border-radius: 10px; overflow: hidden; vertical-align: middle; }
@@ -1000,11 +1000,11 @@ svg.pic.tinted { color: color-mix(in srgb, var(--c) 72%, var(--label)); }
 .note-card-pick.on { box-shadow: 0 0 0 2.5px var(--blue); }
 .note-card-pick .postcard { aspect-ratio: 1.45; padding: 0; }
 .note-new { display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px; border: 0; text-align: left; color: #fff;
-  background: linear-gradient(135deg, #e11d48, #f472b6); animation: note-glow 2s ease-in-out infinite; }
+  background: linear-gradient(135deg, #e11d48, #f472b6); position: relative; } .note-new::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: 0 0 0 6px rgba(244, 114, 182, 0.25); animation: note-glow 2s ease-in-out infinite; }
 .note-new .nn-emoji { font-size: 34px; animation: mascot-bounce calc(1.4s * var(--pace)) var(--ease) infinite; display: inline-block; }
 .note-new b { display: block; font-size: 17px; }
 .note-new small { font-size: 14px; opacity: 0.9; }
-@keyframes note-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(244, 114, 182, 0.0); } 50% { box-shadow: 0 0 0 6px rgba(244, 114, 182, 0.25); } }
+@keyframes note-glow { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
 .note-open .postcard { font-size: 19px; aspect-ratio: auto; min-height: 220px; }
 .rc-note { color: var(--pink) !important; font-weight: 600; }
 .badge.example { --c: var(--orange); font-size: 11px; font-weight: 600; padding: 1px 6px; white-space: nowrap; }
@@ -1235,18 +1235,21 @@ button.xp { display: block; border: 0; background: none; padding: 0; color: inhe
 @keyframes fl-pulse { 50% { transform: scale(1.18); } }
 .fl-flicker { animation: fl-flicker 2.2s ease-in-out infinite; }
 @keyframes fl-flicker { 0%, 100% { transform: rotate(-5deg) scale(1); } 50% { transform: rotate(5deg) scale(1.08); } }
-@property --fa { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 .couple-avatars.framed > span { border: 3px solid transparent; box-shadow: 0 0 14px var(--glow);
   background: linear-gradient(color-mix(in srgb, var(--cell) 92%, transparent), color-mix(in srgb, var(--cell) 92%, transparent)) padding-box, var(--ring) border-box; }
 .couple-avatars.framed > span.couple-photo { padding: 0; }
-.couple-avatars.framed.spin { animation: fr-spin 6s linear infinite; }
-@keyframes fr-spin { to { --fa: 360deg; } }
+/* The turning ring is a disc behind the face: the graphics chip turns it, nothing is drawn anew. */
+.couple-avatars.couple-avatars.framed.spin > span:is(span, .couple-photo) { position: relative; isolation: isolate; overflow: visible; background: none; }
+.couple-avatars.framed.spin > span::before { content: ''; position: absolute; inset: -3px; z-index: -2; border-radius: 50%; background: var(--ring); animation: fr-spin 6s linear infinite; }
+.couple-avatars.framed.spin > span::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: var(--cell); }
+.couple-avatars.framed.spin > .couple-photo img { border-radius: 50%; }
+@keyframes fr-spin { to { transform: rotate(360deg); } }
 .frame-deco { position: absolute; font-style: normal; font-size: 22px; line-height: 1; pointer-events: none; }
 .alive > .frame-deco { animation: fl-flicker 3s ease-in-out infinite; }
 .frame-deco.d1 { left: -10px; bottom: -4px; }
 .frame-deco.d2 { right: -12px; top: -8px; animation-delay: -1.5s; }
 .mascot-view.still { display: inline-block; position: relative; cursor: default; }
-@media (prefers-reduced-motion: reduce) { .fl-rainbow, .fl-pulse, .fl-flicker, .couple-avatars.framed.spin, .frame-deco { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .fl-rainbow, .fl-pulse, .fl-flicker, .couple-avatars.framed.spin > span::before, .frame-deco { animation: none; } }
 [data-header] .couple-avatars.framed > span:not(.couple-photo), [data-header] .couple-avatars.framed > span.couple-photo {
   border: 3px solid transparent; box-shadow: 0 0 14px var(--glow);
   background: linear-gradient(color-mix(in srgb, var(--cell) 92%, transparent), color-mix(in srgb, var(--cell) 92%, transparent)) padding-box, var(--ring) border-box; }
@@ -1372,10 +1375,10 @@ button.xp { display: block; border: 0; background: none; padding: 0; color: inhe
 [data-device='desktop'] .row.tap:hover, [data-device='desktop'] .more-item:hover, [data-device='desktop'] .mod-tile:hover { filter: brightness(1.06); }
 [data-device='desktop'] .more-item:hover { background: var(--fill2, var(--fill)); }
 /* Headers with quick buttons: text on the left, the buttons on the right instead of a row under it. */
-[data-layout='wide'] .head:has(> .actions) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; }
-[data-layout='wide'] .head:has(> .actions) > * { grid-column: 1; }
-[data-layout='wide'] .head:has(> .actions) > .actions { grid-column: 2; grid-row: 1 / span 3; align-self: end; display: grid; grid-template-columns: repeat(4, auto); gap: 14px 18px; padding: 0 28px 4px 0; }
-[data-layout='wide'] .head:has(> .actions) > :is(.seg, .quick, .chips, .head-extra) { grid-column: 1 / -1; }
+@media (min-width: 600px) { [data-layout='wide'] .head:has(> .actions) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; } }
+@media (min-width: 600px) { [data-layout='wide'] .head:has(> .actions) > * { grid-column: 1; } }
+@media (min-width: 600px) { [data-layout='wide'] .head:has(> .actions) > .actions { grid-column: 2; grid-row: 1 / span 3; align-self: end; display: grid; grid-template-columns: repeat(4, auto); gap: 14px 18px; padding: 0 28px 4px 0; } }
+@media (min-width: 600px) { [data-layout='wide'] .head:has(> .actions) > :is(.seg, .quick, .chips, .head-extra) { grid-column: 1 / -1; } }
 .cycle-line { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; color: inherit; font: inherit; padding: 9px 0; margin-bottom: -7px; text-align: left; cursor: pointer; }
 .cycle-line svg { opacity: 0.75; flex: none; }
 .thought-card b { font-weight: 650; line-height: 1.35; }
@@ -1507,7 +1510,7 @@ html.carrying, html.carrying * { -webkit-user-select: none !important; user-sele
 .hero-stat .hero-lbl { max-width: 34vw; overflow-wrap: anywhere; }
 .hero-stat .hero-num { line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hero-stat .hero-lbl { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.2; }
-.hero-row.arranging .hero-stat, .screen:has(.tblocks.editing) .actions .ttile .circle { outline: 1.5px dashed currentColor; outline-offset: 2px; }
+.hero-row.arranging .hero-stat, .screen[data-arranging] .actions .ttile .circle { outline: 1.5px dashed currentColor; outline-offset: 2px; }
 .hero-row.arranging .hero-stat { padding: 4px 8px; }
 textarea.cap, .title .cap, .large-title .cap { display: inline-block; }
 .ttile { -webkit-user-select: none; user-select: none; }
@@ -1852,9 +1855,9 @@ textarea.cap, .title .cap, .large-title .cap { display: inline-block; }
 [data-layout='wide'] .memory-pic { height: 340px; }
 
 /* Safari tears a block in two after one of full width whatever break-inside says; an inline block it leaves whole. */
-[data-layout='wide'] .screen-body:not(:has(> :is(.menu-week, .health-grid, .week, .duo-head, .board, .tdays, .sorter, .chat, .lands, .tday-head, .pick-grid))) > :is(.section, .section-footer, .wish-note, .wide-btn, .banner, .whole) { display: inline-block; width: 100%; vertical-align: top; }
+@media (min-width: 600px) { [data-layout='wide'] .screen-body:not(:has(> :is(.menu-week, .health-grid, .week, .duo-head, .board, .tdays, .sorter, .chat, .lands, .tday-head, .pick-grid))) > :is(.section, .section-footer, .wish-note, .wide-btn, .banner, .whole) { display: inline-block; width: 100%; vertical-align: top; } }
 /* It also paints columns wrongly around a block of full width, so these screens are laid out as a grid. */
-[data-layout='wide'] .screen-body:has(> :is(.menu-week, .health-grid, .week, .duo-head, .board, .tdays, .sorter, .chat, .lands, .tday-head, .pick-grid)) { columns: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; align-items: start; align-content: start; }
+@media (min-width: 600px) { [data-layout='wide'] .screen-body:has(> :is(.menu-week, .health-grid, .week, .duo-head, .board, .tdays, .sorter, .chat, .lands, .tday-head, .pick-grid)) { columns: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; align-items: start; align-content: start; } }
 [data-layout='wide'] .screen-body > :is(.board, .board-hint, .menu-week, .health-grid, .tdays, .duo-head, .pick-grid, .sets-h, .sorter, .chat, .lands, .week, .tday-head) { grid-column: 1 / -1; }
 [data-layout='wide'] .screen-body > :is(.sorter, .chat) { width: 100%; }
 [data-layout='wide'] .whole > .goal-grid { margin-left: 0; margin-right: 0; grid-template-columns: 1fr 1fr; }

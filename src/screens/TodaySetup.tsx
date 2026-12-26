@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ModIcon, G } from '../icons'
 import { getState, update, useApp, visible } from '../store'
 import { moduleLabel, useT, type TKey } from '../i18n'
@@ -228,6 +228,12 @@ export function BlockBoard({ editing, setEditing, render }: { editing: boolean; 
     update((st) => { st.prefs = { ...st.prefs, todayBlocks: st.prefs.todayBlocks.map((b) => (b.id === id ? { ...b, on: !b.on } : b)) } })
   }
 
+  useEffect(() => {
+    const screen = root.current
+    if (!screen || !editing) return
+    screen.dataset.arranging = ''
+    return () => { delete screen.dataset.arranging }
+  }, [editing])
   return (
     <div className={'tblocks' + (editing ? ' editing' : '')} ref={(el) => { list.current = el; root.current = el?.closest<HTMLElement>('.screen') ?? null }}>
       {ids.map((id) => {

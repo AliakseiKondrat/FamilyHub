@@ -14,8 +14,10 @@ import { marathonOf, nextWeekOf } from '../lib/marathon'
 import { RARITIES, isTheme, levelKey, moves, rarityOf, themesOf, type Rarity } from '../lib/rarity'
 import { LIVE_CARDS } from '../lib/scenes'
 import { Aura, useMagic } from './Magic'
+import { Drawing } from './Art'
+import { seen } from '../lib/rest'
 import {
-  activeCard, activeFlame, activeFrame, activeHat, activeLook, activeMascot, activePiggy, devGrant, devGrants, devHouseholds, devRevoke, devSetFreeForAll, devSetRule,
+  activeCard, activeFlame, activeFrame, activeHat, activeLook, activeMascot, activePiggy, activeScene, devGrant, devGrants, devHouseholds, devRevoke, devSetFreeForAll, devSetRule,
   devUpdateHousehold, isOpen, itemsOf, lookOf, ruleOf, startTryOn, stopTryOn, thankForGift, unseenGifts, useTryOn, useUnlocks,
   type Grant, type Household, type HouseholdGrant, type Status,
 } from '../lib/unlocks'
@@ -60,7 +62,7 @@ export function SceneView({ id, className, children, onClick }: { id: string; cl
   const m = useMagic(id)
   return (
     <div className={(className ?? '') + m.cls} style={SCENES[key]?.bg ? { background: SCENES[key].bg } : undefined} onClick={m.touch || onClick ? (e) => { m.touch?.(e); onClick?.(e) } : undefined}>
-      {land && <svg className="scene-land" viewBox="0 0 330 214" preserveAspectRatio="xMidYMax slice" aria-hidden dangerouslySetInnerHTML={{ __html: land }} />}
+      {land && <Drawing className="scene-land" d={land} w={330} h={214} fit="xMidYMax slice" />}
       {children}
       {m.spray}
     </div>
@@ -74,7 +76,7 @@ export function Postcard({ id, text, small, greet }: { id: string; text: ReactNo
   const m = useMagic(small ? [] : id, { greet })
   const card = (
     <div className={'postcard' + (c.serif ? ' serif' : '') + (small ? ' small' : '') + m.cls} style={{ background: c.bg, color: c.ink, fontSize: small ? 11 : 16 }} onClick={m.touch}>
-      {LIVE_CARDS[key] && <svg className="pc-live" viewBox="0 0 300 200" preserveAspectRatio="xMidYMid slice" aria-hidden dangerouslySetInnerHTML={{ __html: LIVE_CARDS[key] }} />}
+      {LIVE_CARDS[key] && <Drawing className="pc-live" d={LIVE_CARDS[key]} w={300} h={200} fit="xMidYMid slice" />}
       {c.frame && <><span className="pc-frame up"><Art g={c.frame} /></span><span className="pc-frame down"><Art g={c.frame} /></span></>}
       {c.branch && <><span className="pc-branch"><Art g={c.branch} /></span><span className="pc-branch r"><Art g={c.branch} /></span></>}
       <span className="pc-text">{text}</span>
@@ -226,7 +228,7 @@ function ItemGrid({ items }: { items: Item[] }) {
         const l = lines(st)
         const on = chosen(item, s)
         return (
-          <button key={item.id} className={'col-item' + (on ? ' on' : '')} onClick={() => setOpen(item)}>
+          <button key={item.id} ref={seen} className={'col-item' + (on ? ' on' : '')} onClick={() => setOpen(item)}>
             <div style={{ position: 'relative' }}>
               <ItemPreview item={item} />
               {!st.open && <span className="col-lock"><Art g="🔒" /></span>}
@@ -242,6 +244,36 @@ function ItemGrid({ items }: { items: Item[] }) {
     </div>
     {open && <ItemSheet item={open} onClose={() => setOpen(null)} />}
   </>
+}
+
+/* ---------- the wardrobe ---------- */
+const HANGERS = ['hat', 'scene', 'mascot'] as const
+/** Dressing the mascot: only what is already ours, a touch puts it on at once. What there is besides and how to get it is told by the collection. */
+export function Wardrobe() {
+  const s = useApp()
+  const t = useT()
+  const nav = useNav()
+  const [kind, setKind] = useState<(typeof HANGERS)[number]>('hat')
+  const all = itemsOf(kind), mine = all.filter((i) => isOpen(i.id, s))
+  const pet = ITEMS[activeMascot(s)].key, hat = ITEMS[activeHat(s)]?.key
+  return (
+    <Screen title={t('us.wardrobe')} back accent="us" subtitle={t('ward.sub')}>
+      <div className="ward-room"><SceneView id={activeScene(s)} className="col-prev big"><span className="ward-pet"><Aura kind={pet} /><Critter kind={pet} hat={hat} size={132} /></span></SceneView></div>
+      <div className="col-tabs">
+        {HANGERS.map((k) => <button key={k} aria-pressed={k === kind} className={'chip' + (k === kind ? ' on' : '')} onClick={() => { haptic('select'); setKind(k) }}>{t(`col.shelf.${k}`)}</button>)}
+      </div>
+      <div className="ward-grid">
+        {mine.map((i) => {
+          const on = kind === 'scene' ? activeScene(s) === i.id : chosen(i, s)
+          return <button key={i.id} ref={seen} aria-pressed={on} className={'ward-item' + (on ? ' on' : '')} onClick={() => { if (!on) choose(i) }}>
+            {kind === 'scene' ? <ItemIcon item={i} /> : <Critter kind={kind === 'mascot' ? i.key : pet} hat={kind === 'hat' ? i.key : 'none'} still size={62} />}
+            <span>{itemName(i, s.lang)}</span>
+          </button>
+        })}
+      </div>
+      <Section><Row icon="✨" title={t('ward.more')} sub={mine.length < all.length ? t('ward.moreSub', { n: all.length - mine.length }) : t('ward.levels')} chevron onClick={() => openCollection(nav, kind)} /></Section>
+    </Screen>
+  )
 }
 
 /** The way to the countries, first thing in the collection: this week's country in its own colours. */
