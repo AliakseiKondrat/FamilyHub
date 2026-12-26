@@ -7,6 +7,7 @@ import { applyIcon, savedLook } from './lib/appicon'
 import { initSync } from './sync'
 import { loadLang } from './i18n'
 import { getState } from './store'
+import { startFeel } from './lib/feel'
 import './styles.css'
 import './skins.css'
 import './moods.css'
@@ -31,6 +32,7 @@ registerSW({
 })
 applyIcon(savedLook())
 initSync()
+startFeel()
 
 // Keyboard on iOS: instead of letting Safari push the whole app up, keep it pinned and
 // tell the CSS how much room the keyboard takes (--kb), so sheets shrink above it.

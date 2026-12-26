@@ -1927,3 +1927,8 @@ a.row { text-decoration: none; }
 .wg-bar { height: 6px; margin-top: 6px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, currentColor 22%, transparent); }
 .wg-bar i { display: block; height: 100%; border-radius: 3px; background: currentColor; }
 .preset.wg-auto { background: linear-gradient(135deg, #fff 50%, #1c1c1e 50%); }
+
+/* iPhone since iOS 26.5: the transparent label over a button that passes the finger on to the system switch (lib/fingertick.ts). */
+:where([data-tick]) { position: relative; isolation: isolate; }
+.fh-tick { position: absolute !important; inset: 0 !important; z-index: 3 !important; display: block !important; margin: 0; padding: 0; border-radius: inherit; background: none; opacity: 0; cursor: inherit; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+:disabled > .fh-tick { display: none !important; }

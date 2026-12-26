@@ -6,7 +6,8 @@ import { Screen, Section, Sheet, ask, haptic } from '../ui'
 import { ALL_MODULES, defaultDesign } from '../defaults'
 import { DEFAULT_ACCENT, PRESETS, accentColors, type Accent } from '../theme'
 import { activeLook, lookOf } from '../lib/unlocks'
-import { useDevice } from '../lib/platform'
+import { detectDevice } from '../lib/platform'
+import { wayToFeel } from '../lib/feel'
 import type { Design, ModuleId, State, Theme } from '../types'
 import { CharacterPicker, IconsPicker, LookPicker } from './Looks'
 import { Playground } from './Feel'
@@ -38,6 +39,14 @@ function Picks<T extends string>({ label, note, value, options, onChange }: {
   )
 }
 
+/** Which way this very device vibrates, so the words under the question are true for it. */
+function buzzNote() {
+  const way = wayToFeel(), device = detectDevice()
+  if (way === 'telegram' || way === 'finger') return way
+  if (way === 'clicks') return 'ios'
+  return device === 'android' ? 'android' : device === 'ios' ? 'old' : 'none'
+}
+
 /* ---------- the pictures ---------- */
 /** A small phone in the colours of the theme that is on. */
 function Phone({ dark, half }: { dark: boolean; half?: boolean }) {
@@ -56,7 +65,6 @@ export default function DesignPage() {
   const s = useApp()
   const t = useT()
   const d = s.design
-  const device = useDevice()
   const glass = (d.skin ?? 'glass') === 'glass'
   const [colorFor, setColorFor] = useState<Accent | null>(null)
   const parts = useRef<Partial<Record<Part, HTMLElement | null>>>({})
@@ -99,7 +107,7 @@ export default function DesignPage() {
           { value: 'full', label: t('dz.motionFull'), pic: <span className="px-move"><i /></span> },
           { value: 'less', label: t('dz.motionLess'), pic: <span className="px-move still"><i /></span> },
         ]} />
-        <Picks label={t('haptics')} note={t(!d.haptics ? 'dz.n.buzz.off' : device === 'ios' ? 'dz.n.buzz.ios' : device === 'android' ? 'dz.n.buzz.android' : 'dz.n.buzz.none')} value={d.haptics ? 'on' : 'off'} onChange={(v) => setDesign({ haptics: v === 'on' })} options={[
+        <Picks label={t('haptics')} note={t(`dz.n.buzz.${d.haptics ? buzzNote() : 'off'}`)} value={d.haptics ? 'on' : 'off'} onChange={(v) => setDesign({ haptics: v === 'on' })} options={[
           { value: 'on', label: t('dz.on'), pic: <span className="px-buzz"><i /></span> },
           { value: 'off', label: t('dz.off'), pic: <span className="px-buzz off"><i /></span> },
         ]} />

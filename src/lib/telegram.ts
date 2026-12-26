@@ -10,6 +10,8 @@ import type { Feel } from './feel'
 
 interface WebApp {
   initData: string
+  platform?: string
+  isVersionAtLeast?(v: string): boolean
   ready(): void; expand(): void
   setHeaderColor(c: string): void; setBackgroundColor(c: string): void
   BackButton: { show(): void; hide(): void; onClick(f: () => void): void; offClick(f: () => void): void }
@@ -56,14 +58,23 @@ export function telegramBack(show: boolean) {
   else { backHandler = null; app.BackButton.hide() }
 }
 
-/** Telegram has real haptics on both systems: choices, results and plain touches each feel different. */
+/**
+ * Can this Telegram vibrate? Its script always offers HapticFeedback, but before version 6.1 a call only writes a warning
+ * to the console, and on computers and in the web version nothing happens.
+ */
+export function telegramHaptics() {
+  const app = webApp()
+  return !!app?.HapticFeedback && (app.isVersionAtLeast?.('6.1') ?? false) && (app.platform === 'ios' || app.platform === 'android')
+}
+
+/** Telegram's own vibration: choices, touches and results each feel different. */
 export function telegramFeel(kind: Feel) {
   const h = webApp()?.HapticFeedback
-  if (!h) return false
+  if (!h) return
   if ((kind === 'done' || kind === 'reward') && h.notificationOccurred) h.notificationOccurred('success')
   else if (kind === 'error' && h.notificationOccurred) h.notificationOccurred('error')
-  else h.impactOccurred(kind === 'delete' || kind === 'long' ? 'heavy' : kind === 'select' ? 'light' : 'medium')
-  return true
+  else if (kind === 'delete' && h.notificationOccurred) h.notificationOccurred('warning')
+  else h.impactOccurred(kind === 'select' ? 'medium' : 'heavy')
 }
 
 const FN = `${SUPABASE_URL}/functions/v1/telegram`
