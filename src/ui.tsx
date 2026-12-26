@@ -553,6 +553,25 @@ export function ToggleRow({ label, on, onChange, icon }: { label: ReactNode; on:
   )
 }
 
+/** The list with item `i` moved by `d` places. */
+export function move<T>(list: T[], i: number, d: number) {
+  const next = [...list]
+  const j = i + d
+  if (j < 0 || j >= next.length) return next
+  ;[next[i], next[j]] = [next[j], next[i]]
+  return next
+}
+
+/** ▲▼ at the end of a row. */
+export function Order({ i, n, onMove }: { i: number; n: number; onMove: (d: number) => void }) {
+  return (
+    <div className="order-btns" onClick={(e) => e.stopPropagation()}>
+      <button disabled={i === 0} onClick={() => onMove(-1)} aria-label="Up">▲</button>
+      <button disabled={i === n - 1} onClick={() => onMove(1)} aria-label="Down">▼</button>
+    </div>
+  )
+}
+
 export function RepeatRow({ value, onChange }: { value: Repeat; onChange: (v: Repeat) => void }) {
   const t = useT()
   const opts: Repeat[] = ['none', 'daily', 'weekly', 'monthly', 'yearly']

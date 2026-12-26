@@ -3,12 +3,17 @@
 //  POST|GET /api/add      { list: groceries|tasks|inbox|music|watch|expense|status|wish|place|recipe, text, ... }  → plain-text confirmation
 //                         expense: amount, merchant, shared?  ·  status: event (code from Settings → Statuses), end?=1 — or text
 //  GET      /api/list     ?name=groceries|tasks|events                         → plain text, one item per line
-//  GET      /api/summary                                                       → JSON for the widget
+//  GET      /api/summary                                                       → JSON for the first widget script (still on some phones)
+//  POST     /api/widget   { name, size }                                       → what my widget with this name shows, laid out
 //  GET      /api/meta     ?url=  (no key)                                      → link preview for Spotify/YouTube/Netflix/Apple TV
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { decodeEntities, readCaption } from './caption.ts'
+import { thoughtFor } from './thoughts.ts'
+import { NEEDS, cleanWidgets, compose, gather, pickWidget, type WidgetSize } from './widget.ts'
 
 type Role = 'a' | 'j'
+type Lang = 'ru' | 'en' | 'pl' | 'es' | 'it'
+const SIZES: WidgetSize[] = ['small', 'medium', 'large', 'lock', 'inline', 'circle']
 const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, content-type, apikey, x-client-info' }
 const text = (s: string, status = 200) => new Response(s, { status, headers: { ...cors, 'Content-Type': 'text/plain; charset=utf-8' } })
@@ -322,53 +327,14 @@ async function add(role: Role, hh: string, list: string, input: string, tz: stri
   return ru ? 'Неизвестный список' : 'Unknown list'
 }
 
-async function summary(role: Role, hh: string, tz: string) {
+/** Everything the widgets and lists can show this person. */
+async function mine(role: Role, hh: string, tz: string, lang: Lang, settings: any, statusHours?: number) {
   const today = localToday(tz)
-  const { data } = await sb.from('records').select('collection,data,private_to,surprise_for,reveal_at').eq('household', hh).eq('deleted', false).in('collection', ['groceries', 'tasks', 'events'])
-  const rows = (data ?? []).filter((r) => visibleTo(r, role, today))
-  const groceries = rows.filter((r) => r.collection === 'groceries' && !r.data.done).map((r) => r.data.title as string)
-  const tasks = rows.filter((r) => r.collection === 'tasks' && !r.data.done && r.data.due && r.data.due <= today && (r.data.assignee === role || r.data.assignee === 'both'))
-    .map((r) => ({ title: r.data.title, time: r.data.time ?? null, overdue: r.data.due < today })).sort((a, b) => (a.time ?? '99').localeCompare(b.time ?? '99'))
-  const events = rows.filter((r) => r.collection === 'events' && r.data.date >= today && (r.data.who === role || r.data.who === 'both'))
-    .map((r) => ({ title: r.data.title, date: r.data.date, time: r.data.time ?? null })).sort((a, b) => (a.date + (a.time ?? '')).localeCompare(b.date + (b.time ?? ''))).slice(0, 5)
-  return { today, tasks, events, groceries, counts: { tasks: tasks.length, groceries: groceries.length }, ...(await extras(role, hh, today)) }
-}
-
-/** A warm line for the day: the partner's latest note to me (last 3 days), else a phrase that changes daily. */
-const THOUGHTS = [
-  'Ты — моё любимое «дома».', 'Обними сегодня чуть дольше обычного.', 'Маленькие «спасибо» делают большой день.', 'Вместе даже понедельник тёплый.',
-  'Напиши друг другу что-нибудь доброе до обеда.', 'Лучшее в дне — вечер вдвоём.', 'Сегодня отличный день, чтобы сказать «я горжусь тобой».',
-  'Вспомни, как вы познакомились, — и улыбнись.', 'Кофе вкуснее, когда его сварил любимый человек.', 'Запланируйте маленькое свидание на этой неделе.',
-  'Любовь — это когда помнят, какой чай ты пьёшь.', 'Похвали сегодня то, что обычно не замечаешь.', 'Самые важные слова — самые простые.',
-  'Вы — команда. Даже в споре о том, что посмотреть.', 'Пять минут без телефонов — только вы двое.', 'Сделай сегодня приятное без повода.',
-  'Счастье — это обычный вечер с правильным человеком.', 'Спроси сегодня: «Как ты на самом деле?»', 'Улыбка с утра — лучший будильник.',
-  'Вспомните сегодня вашу лучшую поездку.', 'Ты — моя любимая привычка.', 'Держаться за руки — тоже разговор.',
-  'Пусть сегодня будет повод посмеяться вместе.', 'Небольшой сюрприз меняет весь день.', 'Скажи «люблю» просто так.',
-  'Лучшие планы — те, что вы придумали вдвоём.', 'Тёплый плед, чай и ты — идеальный вечер.', 'Сегодня можно никуда не спешить вместе.',
-  'Хорошие отношения строятся из маленьких дней.', 'Ты делаешь мои дни лучше.',
-]
-async function extras(role: Role, hh: string, today: string) {
-  const { data } = await sb.from('records').select('collection,data,private_to,surprise_for,reveal_at').eq('household', hh).eq('deleted', false).in('collection', ['loveNotes', 'trips', 'goals'])
-  const rows = (data ?? []).filter((r) => visibleTo(r, role, today))
-  const now = new Date().toISOString()
-  const recent = new Date(Date.now() - 3 * 86400000).toISOString()
-  const note = rows.filter((r) => r.collection === 'loveNotes' && r.data.to === role && r.data.deliverAt <= now && r.data.deliverAt >= recent)
-    .sort((a, b) => String(b.data.deliverAt).localeCompare(String(a.data.deliverAt)))[0]
-  const { data: meta } = await sb.from('records').select('data').eq('household', hh).eq('id', 'meta:settings').maybeSingle()
-  const users = meta?.data?.users ?? {}
-  const day = Math.floor(Date.parse(today + 'T12:00:00Z') / 86400000)
-  const thought = note ? { text: String(note.data.text).slice(0, 160), from: users[note.data.createdBy]?.name ?? null } : { text: THOUGHTS[day % THOUGHTS.length], from: null }
-  // The next trip, and what's saved for it: a savings goal named like the trip, else its booked costs against its budget.
-  const trip = rows.filter((r) => r.collection === 'trips' && r.data.end >= today).sort((a, b) => String(a.data.start).localeCompare(String(b.data.start)))[0]?.data
-  let next = null
-  if (trip) {
-    const names = [trip.title, trip.destination].filter(Boolean).map((x: string) => x.toLowerCase())
-    const goal = rows.find((r) => r.collection === 'goals' && names.some((n: string) => String(r.data.title).toLowerCase().includes(n) || n.includes(String(r.data.title).toLowerCase())))?.data
-    const booked = (trip.costs ?? []).filter((c: any) => c.booked).reduce((a: number, c: any) => a + (Number(c.amount) || 0), 0)
-    const days = Math.round((Date.parse(trip.start + 'T12:00:00Z') - Date.parse(today + 'T12:00:00Z')) / 86400000)
-    next = { title: trip.title, destination: trip.destination ?? '', start: trip.start, days, saved: goal ? goal.saved : booked, target: goal ? goal.target : trip.budget ?? null, goal: !!goal, currency: meta?.data?.country === 'ES' ? 'EUR' : 'PLN' }
-  }
-  return { thought, trip: next }
+  // One request each: a single answer stops at 1000 rows, and a Google calendar alone can fill it.
+  const data = (await Promise.all(NEEDS.map((c) => sb.from('records').select('collection,data,private_to,surprise_for,reveal_at').eq('household', hh).eq('deleted', false).eq('collection', c)))).flatMap((r) => r.data ?? [])
+  return gather(data.filter((r) => visibleTo(r, role, today)), {
+    me: role, today, now: Date.now(), users: settings.users ?? {}, currency: settings.country === 'ES' ? 'EUR' : 'PLN', statusHours, phrase: thoughtFor(today, lang),
+  })
 }
 
 Deno.serve(async (req) => {
@@ -401,7 +367,7 @@ Deno.serve(async (req) => {
   const { data: meta } = await sb.from('records').select('id,data').eq('household', hh).in('id', ['meta:settings', `meta:prefs:${role}`])
   const settings = meta?.find((m) => m.id === 'meta:settings')?.data ?? {}
   const personal = meta?.find((m) => m.id === `meta:prefs:${role}`)?.data
-  const lang = personal?.lang ?? 'ru'
+  const lang: Lang = personal?.lang ?? 'ru'
   const tz = settings.country === 'ES' ? 'Europe/Madrid' : 'Europe/Warsaw'
 
   if (route === 'add') {
@@ -413,13 +379,21 @@ Deno.serve(async (req) => {
     return text(await add(role, hh, list, input, tz, lang, args, settings.country, personal?.prefs?.statusPresets))
   }
   if (route === 'list') {
-    const s = await summary(role, hh, tz)
+    const s = await mine(role, hh, tz, lang, settings)
     const name = url.searchParams.get('name') ?? 'groceries'
     const items = name === 'tasks' ? s.tasks.map((x) => (x.time ? `${x.time} ${x.title}` : x.title))
-      : name === 'events' ? s.events.map((e) => `${e.date === s.today ? '' : e.date.slice(8) + '.' + e.date.slice(5, 7) + ' '}${e.time ?? ''} ${e.title}`.trim())
+      : name === 'events' ? s.events.slice(0, 5).map((e) => `${e.date === s.today ? '' : e.date.slice(8) + '.' + e.date.slice(5, 7) + ' '}${e.time ?? ''} ${e.title}`.trim())
       : s.groceries
     return text(items.length ? items.join('\n') : (lang === 'ru' ? 'Список пуст' : 'The list is empty'))
   }
-  if (route === 'summary') return json(await summary(role, hh, tz))
+  if (route === 'summary') {
+    const { today, tasks, events, groceries, thought, trip } = await mine(role, hh, tz, lang, settings)
+    return json({ today, tasks, events: events.slice(0, 5), groceries, counts: { tasks: tasks.length, groceries: groceries.length }, thought, trip })
+  }
+  if (route === 'widget') {
+    const size = SIZES.includes(body.size) ? body.size as WidgetSize : 'medium'
+    const cfg = pickWidget(cleanWidgets(personal?.prefs?.widgets, lang), String(body.name ?? ''), lang)
+    return json(compose(cfg, await mine(role, hh, tz, lang, settings, personal?.prefs?.statusHours), size, lang))
+  }
   return text('not found', 404)
 })

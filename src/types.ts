@@ -1,3 +1,4 @@
+import type { WidgetCfg } from '../supabase/functions/api/widget'
 export type UserId = 'a' | 'j'
 export type Who = UserId | 'both'
 export type Lang = 'ru' | 'en' | 'pl' | 'es' | 'it'
@@ -336,6 +337,8 @@ export interface Prefs {
   look?: string
   /** Developers only: preview the app as a close couple or an ordinary one. */
   devAs?: 'close' | 'public'
+  /** My Home Screen widgets; read by the server when the phone asks. Unset = one with today's things. */
+  widgets?: WidgetCfg[]
   /** Fetch a picture and title for pasted links. */
   linkPreviews: boolean
   showStatuses: boolean

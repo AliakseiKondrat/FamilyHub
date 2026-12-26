@@ -2,12 +2,12 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { G, ModIcon, CatIcon, lead } from '../icons'
 import { supabase } from '../lib/supabase'
 import { disablePush, enablePush, pushStatus, pushSupport, testPush } from '../lib/push'
-import { API_BASE, widgetScript } from '../lib/widget'
+import { API_BASE } from '../lib/widget'
 import { ANDROID, PRESETS as SHORTCUTS, PRESET_KINDS, androidSteps, androidUrl, presetFields, presetSteps } from '../lib/shortcuts'
 import { detectDevice, setPlatformChoice, usePlatform, usePlatformChoice } from '../lib/platform'
 import { getState, replaceState, uid, update, useApp } from '../store'
 import { DEFAULT_EMOJI, LANG_NAMES, moduleLabel, useT, type TKey } from '../i18n'
-import { EmojiPicker, Empty, Icon, Row, Screen, Section, Segmented, SelectRow, Sheet, Switch, TextRow, ToggleRow, ask, haptic, toast } from '../ui'
+import { EmojiPicker, Empty, Icon, Order, Row, Screen, Section, Segmented, SelectRow, Sheet, Switch, TextRow, ToggleRow, ask, haptic, move, toast } from '../ui'
 import { demoState } from '../demo'
 import DesignPage from './Design'
 import { SUPABASE_URL, SYNC_ENABLED } from '../config'
@@ -24,6 +24,7 @@ import { DeleteDataSection, FAQ, FaqPage, FeedbackSheet, InviteSection, focusFaq
 import { guideKeys, openGuide, openTour } from './Tour'
 import ProgressPage from './Progress'
 import LeadersPage from './Leaders'
+import { WidgetBuilder, WidgetInstall } from './Widgets'
 import { COMMUNITY_URL, inTelegram, telegramLinkCode, telegramPerks, telegramStatus, telegramUnlink } from '../lib/telegram'
 import { addDays, fmtDate, LOCALES, today } from '../lib/date'
 import { countRecords, readBackup } from '../lib/backup'
@@ -33,23 +34,6 @@ import type { Category, Lang, ModuleId, State, StatusPreset, UserId } from '../t
 import { BLOCK_LABEL } from './TodaySetup'
 
 const setPrefs = (patch: Partial<State['prefs']>) => update((st) => { st.prefs = { ...st.prefs, ...patch } })
-
-function move<T>(list: T[], i: number, d: number) {
-  const next = [...list]
-  const j = i + d
-  if (j < 0 || j >= next.length) return next
-  ;[next[i], next[j]] = [next[j], next[i]]
-  return next
-}
-
-function Order({ i, n, onMove }: { i: number; n: number; onMove: (d: number) => void }) {
-  return (
-    <div className="order-btns" onClick={(e) => e.stopPropagation()}>
-      <button disabled={i === 0} onClick={() => onMove(-1)} aria-label="Up">▲</button>
-      <button disabled={i === n - 1} onClick={() => onMove(1)} aria-label="Down">▼</button>
-    </div>
-  )
-}
 
 /** One settings segmented control with a title above it. */
 function Choice<T extends string>({ label, value, options, onChange }: { label: ReactNode; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
@@ -783,7 +767,6 @@ function KeySection({ api }: { api: ReturnType<typeof useApiKey> }) {
 function WidgetPage() {
   const t = useT()
   const api = useApiKey()
-  const { key } = api
   // Android has no Scriptable; the installed app's icon shortcuts and Share target do that job.
   if (usePlatform() === 'android') return (
     <Screen title={t('quickActions')} back accent="recipes" subtitle={t('quickActionsIntro')}>
@@ -794,12 +777,9 @@ function WidgetPage() {
   )
   return (
     <Screen title={t('widgetTitle')} back accent="recipes" subtitle={t('widgetIntro')}>
+      <WidgetBuilder />
       <KeySection api={api} />
-      <Section>
-        {(['w1', 'w2', 'w3', 'w4', 'w5'] as const).map((k, i) => <Row key={k} icon={<b>{i + 1}</b>} title={<span style={{ fontWeight: 400 }}>{t(k)}</span>} />)}
-        <button className="row tap accent" disabled={!key} style={{ opacity: key ? 1 : 0.4 }}
-          onClick={() => key && navigator.clipboard.writeText(widgetScript(key, t('nothingToday'))).then(() => toast(t('copied')))}><G e="📋" /> {key ? t('copyScript') : t('needKey')}</button>
-      </Section>
+      <WidgetInstall apiKey={api.key} />
     </Screen>
   )
 }

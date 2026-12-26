@@ -1896,3 +1896,21 @@ a.row { text-decoration: none; }
 .ai-hint > div { flex: 1; min-width: 0; }
 .ai-hint > button { flex: none; width: 44px; height: 44px; margin: -6px -6px -6px 0; border: 0; border-radius: 50%; background: none; color: var(--label2); display: grid; place-items: center; }
 .ai-hint > button svg { width: 20px; height: 20px; }
+
+/* ---------- Home Screen widgets: the builder ---------- */
+.wg-tabs { padding: 4px 14px 12px; }
+.wg-stage { padding: 18px 12px; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; margin: 0 14px 14px; border-radius: var(--radius); background: var(--fill); overflow: hidden; }
+.wg { max-width: 100%; box-sizing: border-box; border-radius: 24px; color: #fff; display: flex; flex-direction: column; overflow: hidden; line-height: 1.25; box-shadow: 0 10px 26px -10px rgba(0, 0, 0, 0.45); }
+.wg.auto { background: #fff; color: #000; }
+[data-theme='dark'] .wg.auto { background: #1c1c1e; color: #fff; }
+.wg > * { flex: none; min-width: 0; }
+.wg-title { font-size: 13px; font-weight: 600; opacity: 0.8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wg-big { font-size: 38px; line-height: 46px; font-weight: 700; font-family: ui-rounded, inherit; white-space: nowrap; }
+.wg-line { display: flex; align-items: flex-start; font-size: 13px; }
+.wg-step .row-title { display: block; }
+.wg-line > i { flex: none; width: 22px; font-style: normal; font-size: 12px; line-height: 16px; }
+.wg-line > span { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.wg-line > small { flex: none; margin-left: 6px; font-size: 12px; font-weight: 500; opacity: 0.75; }
+.wg-bar { height: 6px; margin-top: 6px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, currentColor 22%, transparent); }
+.wg-bar i { display: block; height: 100%; border-radius: 3px; background: currentColor; }
+.preset.wg-auto { background: linear-gradient(135deg, #fff 50%, #1c1c1e 50%); }
