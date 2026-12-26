@@ -1163,6 +1163,12 @@ button.xp { display: block; border: 0; background: none; padding: 0; color: inhe
 .mr-main b { font-size: 17px; font-family: var(--display); }
 .mr-main span { font-size: 13px; opacity: 0.9; }
 .mr-deco { display: inline-flex; gap: 6px; font-size: 30px; line-height: 1; }
+/* The door to the countries on top of the collection. The words stay readable on the pale colours of some flags. */
+.world-card { width: calc(100% - 28px); margin: 0 14px 16px; padding: 16px 18px; border-radius: var(--radius); box-shadow: var(--card-shadow); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  background: linear-gradient(rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.18)), linear-gradient(135deg, var(--c1), var(--c2)); transition: transform calc(0.25s * var(--pace)) var(--spring); }
+.world-card:active { transform: scale(0.97); }
+.world-card .mr-main b { font-size: 20px; }
+.world-card > svg { width: 20px; height: 20px; flex: none; opacity: 0.85; }
 .mr-dots { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; padding: 12px 14px 6px; }
 .mr-dot { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--label2); }
 .mr-dot i { width: 34px; height: 34px; border-radius: 12px; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 13px;

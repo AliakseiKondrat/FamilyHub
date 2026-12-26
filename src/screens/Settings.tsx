@@ -16,7 +16,7 @@ import { useNav, type SettingsPage } from '../nav'
 import { ALL_MODULES, moduleOrder } from '../defaults'
 import { Critter } from './Critter'
 import { MASCOT_STAGES, pausesOf, progress } from '../lib/game'
-import Collection, { DevPage, openCollection } from './Collection'
+import Collection, { DevPage, WorldPage, openCollection } from './Collection'
 import { itemsOf, realTier, statusOf } from '../lib/unlocks'
 import { ITEMS, itemName } from '../lib/catalog'
 import { hasExamples, removeExamples } from '../lib/examples'
@@ -66,6 +66,7 @@ export default function Settings({ page = 'root' }: { page?: SettingsPage }) {
     case 'shortcuts': return <ShortcutsPage />
     case 'game': return <GamePage />
     case 'collection': return <Collection />
+    case 'world': return <WorldPage />
     case 'progress': return <ProgressPage />
     case 'leaders': return <LeadersPage />
     case 'dev': return <DevPage />
@@ -96,7 +97,7 @@ function useEntries(openFeedback: () => void): Record<GroupId, Entry[]> {
   const platform = usePlatform()
   const tint = (c: string) => `color-mix(in srgb, var(--${c}) 20%, transparent)`
   const page = (icon: string, bg: string, title: string, p: SettingsPage, detail?: ReactNode, kw?: string): Entry => ({ icon, bg, title, detail, go: () => nav.settings(p), kw })
-  const collection = page('✨', 'linear-gradient(135deg,#a855f7,#f59e0b)', t('col.title'), 'collection', undefined, 'theme themes тема темы flag флаг mascot талисман')
+  const collection = page('✨', 'linear-gradient(135deg,#a855f7,#f59e0b)', t('col.title'), 'collection', undefined, 'theme themes тема темы flag флаг mascot талисман countries страны мира')
   return {
     look: [
       page('🎨', 'linear-gradient(135deg,#ff2d55,#af52de,#0a84ff)', t('design'), 'design', t(`theme.${s.theme}`), 'theme тема dark light тёмная светлая font шрифт radius glass стекло color цвет'),

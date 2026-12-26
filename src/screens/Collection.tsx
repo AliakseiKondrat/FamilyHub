@@ -5,7 +5,7 @@ import { useT, type TKey } from '../i18n'
 import { Critter } from './Critter'
 import { Art, Fire } from './Art'
 import { useNav } from '../nav'
-import { Row, Screen, Section, Segmented, SelectRow, Sheet, ToggleRow, haptic, toast } from '../ui'
+import { Icon, Row, Screen, Section, Segmented, SelectRow, Sheet, ToggleRow, haptic, toast } from '../ui'
 import { SYNC_ENABLED } from '../config'
 import { fmtDate } from '../lib/date'
 import { FONTS, loadFont } from '../theme'
@@ -189,12 +189,12 @@ function choose(item: Item) {
 }
 
 /* ---------- the collection screen ---------- */
-/** Everything that colours the app is a theme and stands on one shelf, by level; the world's countries are its last chapter. */
+/** Everything that colours the app is a theme and stands on one shelf, by level; the world's countries have a page of their own. */
 export type Shelf = 'look' | 'mascot' | 'hat' | 'scene' | 'frame' | 'flame' | 'card' | 'piggy'
 const SHELVES: Shelf[] = ['look', 'mascot', 'hat', 'scene', 'frame', 'flame', 'card', 'piggy']
-/** What of the themes is shown: all of ours by level, one level, or the countries. */
-type Level = 'all' | Rarity | 'world'
-const LEVELS: Level[] = ['all', ...RARITIES, 'world']
+/** What of a shelf is shown: everything by level or one level. */
+type Level = 'all' | Rarity
+const LEVELS: Level[] = ['all', ...RARITIES]
 /** Countries already ours first, then by when their week comes round. */
 const worldOrder = () => CATALOG.filter(isCulture).map((i) => ({ i, own: isOpen(i.id), at: nextWeekOf(i.key.slice(2)) ?? '9999' }))
   .sort((a, b) => Number(b.own) - Number(a.own) || a.at.localeCompare(b.at)).map((x) => x.i)
@@ -213,17 +213,13 @@ export function LevelMark({ id }: { id: string }) {
 /** What the level of this shelf promises. */
 const whatKey = (r: Rarity, kind: Kind | Shelf) => (kind === 'look' || kind === 'theme' || kind === 'atmo' ? `rar.${r}What` as const : `rar.w.${kind}.${r}` as const)
 
-export default function Collection() {
+/** Things side by side; a touch opens one. */
+function ItemGrid({ items }: { items: Item[] }) {
   const t = useT()
-  const nav = useNav()
-  const { s, tier, real, stats, status } = useUnlocks()
+  const { s, status } = useUnlocks()
   const lines = useStatusLines()
-  const [kind, setKind] = useState<Shelf>(startKind)
-  const [level, setLevel] = useState<Level>(startLevel)
   const [open, setOpen] = useState<Item | null>(null)
-  const tabs = useRef<HTMLDivElement>(null)
-  const toLevel = (l: Level) => { haptic('select'); setLevel(l); startLevel = l }
-  const grid = (items: Item[]) => (
+  return <>
     <div className="col-grid">
       {items.map((item) => {
         const st = status(item.id)
@@ -244,10 +240,49 @@ export default function Collection() {
         )
       })}
     </div>
+    {open && <ItemSheet item={open} onClose={() => setOpen(null)} />}
+  </>
+}
+
+/** The way to the countries, first thing in the collection: this week's country in its own colours. */
+function WorldCard() {
+  const s = useApp()
+  const t = useT()
+  const nav = useNav()
+  const m = marathonOf(s)
+  const c = m.current.culture
+  return (
+    <button className="mr-card world-card" style={{ '--c1': c.a1, '--c2': c.a2 } as CSSProperties} onClick={() => nav.settings('world')}>
+      <span className="mr-flag"><Art g="🌍" /></span>
+      <span className="mr-main"><b>{t('rar.world')}</b><span>{c.flag} {t('mr.week', { name: c.name[s.lang] })} · {t('mr.stamps', { n: m.stamps.length })}</span></span>
+      <Icon name="fwd" />
+    </button>
   )
+}
+
+/** The countries of the world: a page of its own, so «back» leads to the collection as it was left. */
+export function WorldPage() {
+  const t = useT()
+  return (
+    <Screen title={t('rar.world')} back accent="us" subtitle={t('rar.worldSub', { n: CATALOG.filter(isCulture).length })}>
+      <div className="col-hint">{t('col.shelfHint.world')}</div>
+      <WorldHeader />
+      <ItemGrid items={worldOrder()} />
+    </Screen>
+  )
+}
+
+export default function Collection() {
+  const t = useT()
+  const nav = useNav()
+  const { s, tier, real, stats } = useUnlocks()
+  const [kind, setKind] = useState<Shelf>(startKind)
+  const [level, setLevel] = useState<Level>(startLevel)
+  const toLevel = (l: Level) => { haptic('select'); setLevel(l); startLevel = l }
   const sub = tier === 'dev' ? t('col.subDev') : tier === 'close' ? t('col.subClose') : t('col.subPublic')
   return (
     <Screen title={t('col.title')} back accent="us" subtitle={sub}>
+      <WorldCard />
       {tier === 'close' && (
         <div className="col-stats">
           <span><Art g="⭐" /> <b>{stats.level}</b> {t('col.s.level')}</span>
@@ -257,34 +292,30 @@ export default function Collection() {
           <span><Art g="💌" /> <b>{stats.refs}</b> {t('col.s.refs')}</span>
         </div>
       )}
-      <div className="col-tabs" ref={tabs}>
+      <div className="col-tabs">
         {SHELVES.map((k) => (
           <button key={k} className={'chip' + (k === kind ? ' on' : '')} onClick={() => { setKind(k); startKind = k; setLevel('all'); startLevel = 'all' }}>{t(`col.shelf.${k}`)}</button>
         ))}
       </div>
       {(
         <div className="col-tabs col-levels" role="radiogroup" aria-label={t('rar.title')}>
-          {LEVELS.filter((l) => l !== 'world' || kind === 'look').map((l) => (
+          {LEVELS.map((l) => (
             <button key={l} role="radio" aria-checked={l === level} className={'chip' + (l === level ? ' on' : '')} onClick={() => toLevel(l)}>
-              {l !== 'all' && l !== 'world' && <i className={`rar-dot rar-${l}`} />}{t(l === 'all' ? 'rar.all' : l === 'world' ? 'rar.world' : levelKey(l, kind === 'look' ? 'theme' : kind, s.lang, true))}
+              {l !== 'all' && <i className={`rar-dot rar-${l}`} />}{t(l === 'all' ? 'rar.all' : levelKey(l, kind === 'look' ? 'theme' : kind, s.lang, true))}
             </button>
           ))}
         </div>
       )}
-      <div className="col-hint">{t(kind !== 'look' ? `col.shelfHint.${kind}` : level === 'world' ? 'col.shelfHint.world' : 'col.shelfHint.look')}</div>
-      {level === 'world' ? <><WorldHeader />{grid(worldOrder())}</> : <>
-        {(level === 'all' ? RARITIES : [level]).map((r) => (
-          <Fragment key={r}>
-            <div className="rar-head"><b><i className={`rar-dot rar-${r}`} />{t(levelKey(r, kind === 'look' ? 'theme' : kind, s.lang, true))}</b><span>{t(whatKey(r, kind))}</span></div>
-            {grid(kind === 'look' ? themesOf(r) : itemsOf(kind).filter((i) => rarityOf(i.id) === r))}
-          </Fragment>
-        ))}
-        {level === 'all' && kind === 'look' && <Section><Row icon={<Art g="🌍" />} title={t('rar.world')} sub={t('rar.worldSub', { n: CATALOG.filter(isCulture).length })} chevron onClick={() => { toLevel('world'); tabs.current?.closest('.screen')?.scrollTo({ top: 0 }) }} /></Section>}
-      </>}
+      <div className="col-hint">{t(`col.shelfHint.${kind}`)}</div>
+      {(level === 'all' ? RARITIES : [level]).map((r) => (
+        <Fragment key={r}>
+          <div className="rar-head"><b><i className={`rar-dot rar-${r}`} />{t(levelKey(r, kind === 'look' ? 'theme' : kind, s.lang, true))}</b><span>{t(whatKey(r, kind))}</span></div>
+          <ItemGrid items={kind === 'look' ? themesOf(r) : itemsOf(kind).filter((i) => rarityOf(i.id) === r)} />
+        </Fragment>
+      ))}
       {real === 'dev' && (
         <Section><Row icon="🛠" title={t('dev.title')} chevron onClick={() => nav.settings('dev')} /></Section>
       )}
-      {open && <ItemSheet item={open} onClose={() => setOpen(null)} />}
     </Screen>
   )
 }
