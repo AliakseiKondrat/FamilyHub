@@ -561,9 +561,8 @@ svg.pic.tinted { color: color-mix(in srgb, var(--c) 72%, var(--label)); }
 /* Sheets become centered cards */
 [data-layout='wide'] .sheet { top: 6vh; bottom: 6vh; left: 50%; right: auto; width: min(640px, 92vw); transform: translateX(-50%); border-radius: 30px; animation: sheet-pop calc(0.38s * var(--pace)) var(--spring); }
 [data-layout='wide'] .sheet.closing { animation: sheet-pop-out calc(0.22s * var(--pace)) ease-in forwards; }
-[data-layout='wide'] .sheet-grabber { display: none; }
 @keyframes sheet-pop { from { opacity: 0; transform: translateX(-50%) scale(0.92); } }
-@keyframes sheet-pop-out { to { opacity: 0; transform: translateX(-50%) scale(0.94); } }
+@keyframes sheet-pop-out { from { transform: var(--from, translateX(-50%)); } to { opacity: 0; transform: var(--from, translateX(-50%)) scale(0.94); } }
 [data-layout='wide'] .toast { bottom: 32px; }
 
 /* ---------- Design settings ---------- */

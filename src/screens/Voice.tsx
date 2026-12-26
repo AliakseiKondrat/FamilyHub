@@ -1,13 +1,24 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import { useApp } from '../store'
+import { getState, useApp, visible } from '../store'
 import { useT } from '../i18n'
 import { ITEMS } from '../lib/catalog'
 import { activeHat, activeMascot } from '../lib/unlocks'
 import { joy } from '../lib/feel'
 import { say, type Line } from '../lib/voice'
 import { themedLines, themesNow } from '../lib/themed'
+import { fresh, praise, type Praise } from '../lib/praise'
+import { today } from '../lib/date'
+import type { State } from '../types'
 import { Critter } from './Critter'
+
+const three = (kind: string, line: 'glad' | 'tap', lang: State['lang']) => [0, 1, 2].map((n) => say(kind, line, lang, n)).filter((x): x is string => !!x)
+
+/** How much is left: the shopping list, and my tasks up to today. */
+const left = (s: State) => ({
+  bought: visible(s.groceries, s.me).filter((x) => !x.done).length,
+  clear: visible(s.tasks, s.me).filter((x) => !x.done && x.due && x.due <= today() && (x.assignee === s.me || x.assignee === 'both')).length,
+})
 
 /** The couple's mascot as the app's voice: its name and lines, or null when the mascot is switched off. */
 export function useVoice() {
@@ -18,8 +29,13 @@ export function useVoice() {
   return {
     kind: item.key, emoji: item.emoji, name: s.game.mascotName || t('us.mascotDefault'),
     say: (line: Line, n = 0) => say(item.key, line, s.lang, n),
-    /** Petted: its own answers and words about the moment take turns. */
-    answer: (n: number) => { const th = themedLines(item.key, s.lang, themesNow(s)); return n % 2 === 0 && th.length ? th[(n / 2 - 1) % th.length] : say(item.key, 'tap', s.lang, Math.floor(n / 2)) },
+    /** Petted: its own answers, now and then words about the moment. Asked once per touch: every call is a new line. */
+    answer: () => fresh((Math.random() < 0.3 && themedLines(item.key, s.lang, themesNow(s))) || [...three(item.key, 'tap', s.lang), ...praise(item.key, 'pet', s.lang)]),
+    /** Glad for you: about what has just been done, now and then about the moment. */
+    cheer: (what: Praise) => {
+      if (what !== 'done') return fresh(praise(item.key, what, s.lang))
+      return fresh((Math.random() < 0.2 && themedLines(item.key, s.lang, themesNow(s))) || [...three(item.key, 'glad', s.lang), ...praise(item.key, 'done', s.lang)])
+    },
     /** Left alone: how it is, or something about the season, a holiday, a trip. Another line in the morning, by day and in the evening. */
     mood: (mood: 'happy' | Line) => {
       const now = new Date(), day = Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 86400000)
@@ -70,7 +86,9 @@ export function MascotFace({ size, act = '' }: { size: number; act?: Act }) {
 /** Cozy character: the mascot peeks in and is glad when something gets done; at most once in 12 seconds. */
 export function JoyPeek() {
   const v = useVoice()
-  const [n, setN] = useState(0)
+  const voice = useRef(v)
+  voice.current = v
+  const [said, setSaid] = useState<{ n: number; line: string | null }>({ n: 0, line: null })
   const [on, setOn] = useState(false)
   const last = useRef(0)
   const has = !!v
@@ -81,9 +99,16 @@ export function JoyPeek() {
       // On the ground where characters are tried it answers every time.
       if (Date.now() - last.current < (document.querySelector('.pg') ? 2600 : 12_000)) return
       last.current = Date.now()
-      setN((x) => x + 1); setOn(true)
+      const before = left(getState())
       clearTimeout(id)
-      id = setTimeout(() => setOn(false), 2600)
+      // A moment later the thing is really done: was it the last one on its list?
+      id = setTimeout(() => {
+        const now = left(getState())
+        const what: Praise = before.bought && !now.bought ? 'bought' : before.clear && !now.clear ? 'clear' : 'done'
+        const line = voice.current?.cheer(what) ?? null
+        setSaid((x) => ({ n: x.n + 1, line })); setOn(true)
+        id = setTimeout(() => setOn(false), 2600)
+      }, 60)
     }
     const hush = () => { clearTimeout(id); setOn(false) }
     joy.addEventListener('joy', f)
@@ -91,10 +116,9 @@ export function JoyPeek() {
     return () => { joy.removeEventListener('joy', f); joy.removeEventListener('hush', hush); clearTimeout(id) }
   }, [has])
   if (!v || !on) return null
-  const line = v.say('glad', n)
   return createPortal(
-    <div className="joy-peek" key={n} role="status">
-      {line && <span className="say">{line}</span>}
+    <div className="joy-peek" key={said.n} role="status">
+      {said.line && <span className="say">{said.line}</span>}
       <MascotFace size={58} act="jump" />
     </div>, document.body)
 }

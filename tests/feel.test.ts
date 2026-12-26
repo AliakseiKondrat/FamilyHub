@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getState, update } from '../src/store'
-import { haptic, PATTERNS, type Feel } from '../src/lib/feel'
+import { haptic, iosBeat, PATTERNS, type Feel } from '../src/lib/feel'
 import { defaultDesign } from '../src/defaults'
 
 const vibrate = vi.fn()
@@ -33,9 +33,25 @@ describe('vibration', () => {
     haptic('done')
     expect(vibrate).toHaveBeenCalledWith(PATTERNS.calm.done)
   })
-  it('settings saved before looks existed keep the app as it was', () => {
+  it('can be felt: nothing is shorter than 13 ms, and what matters is longer than a touch', () => {
+    for (const [mood, w] of Object.entries(PATTERNS)) {
+      for (const [k, p] of Object.entries(w)) p.forEach((x, i) => { if (i % 2 === 0) expect(x, `${mood}.${k}`).toBeGreaterThanOrEqual(13) })
+      expect(Math.max(...w.done), mood).toBeGreaterThan(Math.max(0, ...w.tap))
+    }
+  })
+  it('on the iPhone important things are a burst of clicks, never more than nine', () => {
+    expect(iosBeat(PATTERNS.now.select)).toHaveLength(1)
+    expect(iosBeat(PATTERNS.now.tap)).toEqual([0, 28])
+    for (const w of Object.values(PATTERNS)) for (const p of Object.values(w)) {
+      const b = iosBeat(p)
+      expect(b.length).toBeLessThanOrEqual(9)
+      for (let i = 1; i < b.length; i++) expect(b[i] - b[i - 1]).toBeGreaterThanOrEqual(28)
+    }
+    for (const w of Object.values(PATTERNS)) expect(iosBeat(w.done).length).toBeGreaterThan(iosBeat(w.tap).length)
+  })
+  it('settings saved before looks existed keep the usual character', () => {
     expect(getState().design.skin).toBeUndefined()
     haptic('tap')
-    expect(vibrate).toHaveBeenCalledWith([8])
+    expect(vibrate).toHaveBeenCalledWith(PATTERNS.now.tap)
   })
 })

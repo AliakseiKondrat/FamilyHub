@@ -6,6 +6,7 @@ import { Screen, Section, Sheet, ask, haptic } from '../ui'
 import { ALL_MODULES, defaultDesign } from '../defaults'
 import { DEFAULT_ACCENT, PRESETS, accentColors, type Accent } from '../theme'
 import { activeLook, lookOf } from '../lib/unlocks'
+import { useDevice } from '../lib/platform'
 import type { Design, ModuleId, State, Theme } from '../types'
 import { CharacterPicker, IconsPicker, LookPicker } from './Looks'
 import { Playground } from './Feel'
@@ -14,9 +15,12 @@ import { CLASSIC, ThemeStrip } from './Collection'
 const setDesign = (patch: Partial<Design>) => update((st) => { st.design = { ...st.design, ...patch } })
 const setPrefs = (patch: Partial<State['prefs']>) => update((st) => { st.prefs = { ...st.prefs, ...patch } })
 
-/** One question of the look, every answer drawn: you see what you get before touching it. */
-function Picks<T extends string>({ label, value, options, onChange }: {
-  label: string; value: T; options: { value: T; label: string; pic: ReactNode }[]; onChange: (v: T) => void
+/** What the answer in use does, right under its own question. */
+const Note = ({ children }: { children: string }) => <div className="pk-note" role="status" key={children}>{children}</div>
+
+/** One question of the look, every answer drawn: you see what you get before touching it, and read below what it changes. */
+function Picks<T extends string>({ label, note, value, options, onChange }: {
+  label: string; note: string; value: T; options: { value: T; label: string; pic: ReactNode }[]; onChange: (v: T) => void
 }) {
   return (
     <div className="pk-box">
@@ -29,6 +33,7 @@ function Picks<T extends string>({ label, value, options, onChange }: {
           </button>
         ))}
       </div>
+      <Note>{note}</Note>
     </div>
   )
 }
@@ -51,6 +56,7 @@ export default function DesignPage() {
   const s = useApp()
   const t = useT()
   const d = s.design
+  const device = useDevice()
   const glass = (d.skin ?? 'glass') === 'glass'
   const [colorFor, setColorFor] = useState<Accent | null>(null)
   const parts = useRef<Partial<Record<Part, HTMLElement | null>>>({})
@@ -78,61 +84,59 @@ export default function DesignPage() {
       {part('look', true, <LookPicker />)}
       {part('theme', true, <>
         <ThemeStrip />
-        <Picks label={t('theme')} value={s.theme} onChange={(theme: Theme) => update((st) => { st.theme = theme })} options={[
+        <Picks label={t('theme')} note={t(d.skin === 'midnight' ? 'lk.alwaysDark' : `dz.n.theme.${s.theme}`)} value={s.theme} onChange={(theme: Theme) => update((st) => { st.theme = theme })} options={[
           { value: 'auto', label: t('theme.auto'), pic: <><Phone dark={false} /><Phone dark half /></> },
           { value: 'light', label: t('theme.light'), pic: <Phone dark={false} /> },
           { value: 'dark', label: t('theme.dark'), pic: <Phone dark /> },
         ]} />
-        {d.skin === 'midnight' && <div className="section-footer pk-foot">{t('lk.alwaysDark')}</div>}
       </>)}
       {part('mood', true, <>
         <CharacterPicker />
+        <div className="dz-note"><Note>{t(`pg.${d.mood ?? 'now'}`)}</Note></div>
         <Playground key={d.mood ?? 'now'} />
-        <div className="section-footer pk-foot">{t('lk.tryHint')}</div>
         <div className="dz-pair">
-        <Picks label={t('dz.motion')} value={d.reduceMotion ? 'less' : 'full'} onChange={(v) => setDesign({ reduceMotion: v === 'less' })} options={[
+        <Picks label={t('dz.motion')} note={t(d.reduceMotion ? 'dz.n.motion.less' : 'dz.n.motion.full')} value={d.reduceMotion ? 'less' : 'full'} onChange={(v) => setDesign({ reduceMotion: v === 'less' })} options={[
           { value: 'full', label: t('dz.motionFull'), pic: <span className="px-move"><i /></span> },
           { value: 'less', label: t('dz.motionLess'), pic: <span className="px-move still"><i /></span> },
         ]} />
-        <Picks label={t('haptics')} value={d.haptics ? 'on' : 'off'} onChange={(v) => setDesign({ haptics: v === 'on' })} options={[
+        <Picks label={t('haptics')} note={t(!d.haptics ? 'dz.n.buzz.off' : device === 'ios' ? 'dz.n.buzz.ios' : device === 'android' ? 'dz.n.buzz.android' : 'dz.n.buzz.none')} value={d.haptics ? 'on' : 'off'} onChange={(v) => setDesign({ haptics: v === 'on' })} options={[
           { value: 'on', label: t('dz.on'), pic: <span className="px-buzz"><i /></span> },
           { value: 'off', label: t('dz.off'), pic: <span className="px-buzz off"><i /></span> },
         ]} />
         </div>
       </>)}
       {part('text', false, <>
-        <Picks label={t('textSize')} value={d.textSize} onChange={(textSize) => setDesign({ textSize })}
+        <Picks label={t('textSize')} note={t(`dz.n.text.${d.textSize}`)} value={d.textSize} onChange={(textSize) => setDesign({ textSize })}
           options={(['s', 'm', 'l'] as const).map((x) => ({ value: x, label: t(`text.${x}`), pic: <span className={`px-text ${x}`}><b>Аа</b><i /><i /></span> }))} />
-        <Picks label={t('tabTint')} value={d.tabTint} onChange={(tabTint) => setDesign({ tabTint })} options={[
+        <Picks label={t('tabTint')} note={t(`dz.n.tint.${d.tabTint}`)} value={d.tabTint} onChange={(tabTint) => setDesign({ tabTint })} options={[
           { value: 'blue', label: t('tint.blue'), pic: <Bar tint="var(--blue)" labels={d.tabLabels} /> },
           { value: 'accent', label: t('tint.accent'), pic: <Bar tint={`color-mix(in srgb, color-mix(in srgb, ${g1} 60%, ${g2}) 60%, var(--label))`} labels={d.tabLabels} /> },
           { value: 'mono', label: t('tint.mono'), pic: <Bar tint="var(--label)" labels={d.tabLabels} /> },
         ]} />
-        <Picks label={t('tabLabels')} value={d.tabLabels ? 'on' : 'off'} onChange={(v) => setDesign({ tabLabels: v === 'on' })} options={[
+        <Picks label={t('tabLabels')} note={t(d.tabLabels ? 'dz.n.labels.on' : 'dz.n.labels.off')} value={d.tabLabels ? 'on' : 'off'} onChange={(v) => setDesign({ tabLabels: v === 'on' })} options={[
           { value: 'on', label: t('dz.labelsOn'), pic: <Bar tint="var(--blue)" labels /> },
           { value: 'off', label: t('dz.labelsOff'), pic: <Bar tint="var(--blue)" labels={false} /> },
         ]} />
       </>)}
       {part('screen', false, <>
-        <Picks label={t('layout')} value={s.prefs.layout} onChange={(layout) => setPrefs({ layout })} options={[
+        <Picks label={t('layout')} note={t(`dz.n.layout.${s.prefs.layout}`)} value={s.prefs.layout} onChange={(layout) => setPrefs({ layout })} options={[
           { value: 'auto', label: t('layout.auto'), pic: <><span className="px-lay wide"><i /></span><span className="px-lay over"><i /></span></> },
           { value: 'phone', label: t('layout.phone'), pic: <span className="px-lay"><i /></span> },
           { value: 'wide', label: t('layout.wide'), pic: <span className="px-lay wide"><i /></span> },
         ]} />
-        <div className="section-footer pk-foot">{t('layoutHint')}</div>
         {glass && <>
-          <Picks label={t('glass')} value={d.glass} onChange={(v) => setDesign({ glass: v })}
+          <Picks label={t('glass')} note={t(`dz.n.glass.${d.glass}`)} value={d.glass} onChange={(v) => setDesign({ glass: v })}
             options={(['strong', 'normal', 'off'] as const).map((x) => ({ value: x, label: t(`glass.${x}`), pic: <span className={`px-glass ${x}`}><i /></span> }))} />
-          <Picks label={t('headerStyle')} value={d.header} onChange={(header) => setDesign({ header })}
+          <Picks label={t('headerStyle')} note={t(`dz.n.header.${d.header}`)} value={d.header} onChange={(header) => setDesign({ header })}
             options={(['soft', 'gradient', 'mesh', 'solid'] as const).map((x) => ({ value: x, label: t(`header.${x}`), pic: <span className={`px-head ${x}`}><i /></span> }))} />
-          <Picks label={t('cardsStyle')} value={d.cards} onChange={(cards) => setDesign({ cards })}
+          <Picks label={t('cardsStyle')} note={t(`dz.n.cards.${d.cards}`)} value={d.cards} onChange={(cards) => setDesign({ cards })}
             options={(['shadow', 'flat'] as const).map((x) => ({ value: x, label: t(`cards.${x}`), pic: <span className={`px-cards ${x}`}><i /><i /></span> }))} />
-          <Picks label={t('radius')} value={d.radius} onChange={(radius) => setDesign({ radius })}
+          <Picks label={t('radius')} note={t(`dz.n.radius.${d.radius}`)} value={d.radius} onChange={(radius) => setDesign({ radius })}
             options={(['compact', 'normal', 'round'] as const).map((x) => ({ value: x, label: t(`radius.${x}`), pic: <span className={`px-round ${x}`} /> }))} />
         </>}
       </>)}
-      {part('icons', true, <IconsPicker />)}
-      {part('colors', true, <div className="dz-colors">
+      {part('icons', true, <><IconsPicker /><div className="dz-note"><Note>{t(`dz.n.icons.${d.icons ?? 'line'}`)}</Note></div></>)}
+      {part('colors', true, <><div className="dz-colors">
         {accents.map((a) => {
           const [c1, c2] = accentColors(a, s)
           return (
@@ -142,7 +146,7 @@ export default function DesignPage() {
             </button>
           )
         })}
-      </div>)}
+      </div><div className="dz-note"><Note>{t('dz.n.colors')}</Note></div></>)}
       <div className="dz-g wide"><Section><button className="row tap destructive" onClick={reset}><G e="↩️" /> {t('reset2')}</button></Section></div>
       {colorFor && <ColorSheet accent={colorFor} name={name(colorFor)} onClose={() => setColorFor(null)} />}
     </Screen>

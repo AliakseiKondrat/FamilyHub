@@ -375,6 +375,7 @@ export function ThemeStrip() {
           )
         })}
       </div>
+      <div className="dz-note"><div className="pk-note" role="status" key={now.id}>{`${itemName(now, s.lang)}: ${t(`rar.${rarityOf(now.id)}What`).replace(/^./, (x) => x.toLowerCase())}.`}</div></div>
       <Section className="compact"><Row icon="✨" title={t('rar.allThemes')} sub={t('rar.allThemesSub', { n: CATALOG.filter(isTheme).length })} chevron onClick={() => openCollection(nav, 'look')} /></Section>
       {open && <ItemSheet item={open} onClose={() => setOpen(null)} />}
     </>

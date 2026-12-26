@@ -464,7 +464,54 @@ export function Sheet({ title, onClose, onDone, doneDisabled, children }: {
       if (pushed && !leaving.current && history.state?.sheet === id) { leaving.current = true; history.back() }
     }
   }, [])
-  const style = { '--from': `translateY(${dy}px)`, transform: dy && !closing ? `translateY(${dy}px)` : undefined } as CSSProperties
+  // A finger may pull the window down by any part of it, as long as what lies under the finger is scrolled to its top.
+  useEffect(() => {
+    const el = sheetRef.current
+    if (!el) return
+    let from: { x: number; y: number } | null = null, pulling = false, now = 0, trail: { y: number; at: number }[] = []
+    const begin = (e: TouchEvent) => {
+      from = null; pulling = false; now = 0; trail = []
+      const on = e.target as HTMLElement
+      if (leaving.current || e.touches.length > 1 || on.closest('input[type="range"], textarea, select, [data-nodrag]')) return
+      for (let n: HTMLElement | null = on; n && n !== el; n = n.parentElement) if (n.scrollTop > 0) return
+      from = { x: e.touches[0].clientX, y: e.touches[0].clientY }
+    }
+    const move = (e: TouchEvent) => {
+      if (!from) return
+      const { clientX: x, clientY: y } = e.touches[0], down = y - from.y
+      if (!pulling) {
+        // Up or sideways: scrolling or a swipe of a row, not ours.
+        if (down < -4 || Math.abs(x - from.x) > Math.max(8, down)) { from = null; return }
+        // Say it at once: later the browser has already begun to scroll and keeps the finger to itself.
+        if (down > 0) { if (!e.cancelable) { from = null; return } e.preventDefault() }
+        if (down < 8) return
+        pulling = true
+      }
+      e.preventDefault()
+      // The last tenth of a second tells a flick from a slow pull.
+      trail = [...trail.filter((p) => e.timeStamp - p.at < 100), { y, at: e.timeStamp }]
+      now = Math.max(0, down - 8)
+      start.current = from.y
+      setDy(now)
+    }
+    const end = (e: TouchEvent) => {
+      if (pulling) {
+        start.current = null
+        const a = trail[0], z = trail[trail.length - 1]
+        const speed = a && z.at > a.at && e.timeStamp - z.at < 80 ? (z.y - a.y) / (z.at - a.at) : 0
+        if (e.type === 'touchend' && (now > 110 || (now > 30 && speed > 0.3))) closeRef.current(); else setDy(0)
+      }
+      from = null; pulling = false
+    }
+    el.addEventListener('touchstart', begin, { passive: true })
+    el.addEventListener('touchmove', move, { passive: false })
+    el.addEventListener('touchend', end)
+    el.addEventListener('touchcancel', end)
+    return () => { el.removeEventListener('touchstart', begin); el.removeEventListener('touchmove', move); el.removeEventListener('touchend', end); el.removeEventListener('touchcancel', end) }
+  }, [])
+  // On iPad and a computer the window stands in the middle.
+  const mid = document.documentElement.dataset.layout === 'wide' ? 'translateX(-50%) ' : ''
+  const style = { '--from': `${mid}translateY(${dy}px)`, transform: dy && !closing ? `${mid}translateY(${dy}px)` : undefined } as CSSProperties
   const shut = useRef((after?: () => void) => closeRef.current(after)).current
   // Portal to <body> so the sheet sits above the tab bar regardless of which screen opened it.
   return createPortal(
@@ -473,15 +520,15 @@ export function Sheet({ title, onClose, onDone, doneDisabled, children }: {
       <div ref={sheetRef} className={'sheet' + (closing ? ' closing' : '') + (start.current != null ? ' dragging' : '')} style={style}>
         <div
           onPointerDown={(e) => {
-            // Centered cards on iPad/Mac close with the button, not by dragging.
-            if (document.documentElement.dataset.layout === 'wide') return
+            // Fingers are looked after by the whole window (above); this is for a mouse.
+            if (e.pointerType === 'touch') return
             // Capturing the pointer on a button would steal its click (Close / Done stopped working).
             if ((e.target as HTMLElement).closest('button')) return
             start.current = e.clientY; (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
           }}
-          onPointerMove={(e) => { if (start.current != null) setDy(Math.max(0, e.clientY - start.current)) }}
-          onPointerUp={() => { start.current = null; if (dy > 110) close(); else setDy(0) }}
-          onPointerCancel={() => { start.current = null; setDy(0) }}
+          onPointerMove={(e) => { if (e.pointerType !== 'touch' && start.current != null) setDy(Math.max(0, e.clientY - start.current)) }}
+          onPointerUp={(e) => { if (e.pointerType === 'touch') return; start.current = null; if (dy > 110) close(); else setDy(0) }}
+          onPointerCancel={(e) => { if (e.pointerType === 'touch') return; start.current = null; setDy(0) }}
         >
           <div className="sheet-grabber" />
           <div className="sheet-head">
@@ -543,11 +590,13 @@ export function SelectRow<T extends string>({ label, value, options, onChange }:
   )
 }
 
-export function ToggleRow({ label, on, onChange, icon }: { label: ReactNode; on: boolean; onChange: (v: boolean) => void; icon?: string }) {
+export function ToggleRow({ label, sub, on, onChange, icon }: { label: ReactNode; sub?: ReactNode; on: boolean; onChange: (v: boolean) => void; icon?: string }) {
   return (
     <div className={'row' + (icon ? ' with-icon' : '')}>
       {icon && <div className="row-icon"><G e={icon} /></div>}
-      <span className="label">{lead(label)}</span>
+      {sub
+        ? <div className="row-main"><div className="row-title">{lead(label)}</div><div className="row-sub">{sub}</div></div>
+        : <span className="label">{lead(label)}</span>}
       <Switch on={on} onChange={onChange} />
     </div>
   )

@@ -247,12 +247,12 @@ function GroupPage({ id }: { id: GroupId }) {
         </Section>
       )}
       {id === 'lists' && (
-        <Section header={t('behavior')} className="compact" footer={`${t('linkPreviewsHint')} ${t('behaviorHint')}`}>
+        <Section header={t('behavior')} className="compact">
           <ToggleRow icon="✅" label={t('setShowDone')} on={s.prefs.showCompletedTasks} onChange={(showCompletedTasks) => setPrefs({ showCompletedTasks })} />
           <ToggleRow icon="🛒" label={t('setQuickChips')} on={s.prefs.groceryQuickChips} onChange={(groceryQuickChips) => setPrefs({ groceryQuickChips })} />
           <ToggleRow icon="🥑" label={t('setGroceryEmoji')} on={s.prefs.groceryEmoji} onChange={(groceryEmoji) => setPrefs({ groceryEmoji })} />
-          <ToggleRow icon="🖼️" label={t('linkPreviews')} on={s.prefs.linkPreviews} onChange={(linkPreviews) => setPrefs({ linkPreviews })} />
-          <ToggleRow icon="🪙" label={t('setRoundMoney')} on={s.prefs.roundMoney} onChange={(roundMoney) => setPrefs({ roundMoney })} />
+          <ToggleRow icon="🖼️" label={t('linkPreviews')} sub={t('linkPreviewsHint')} on={s.prefs.linkPreviews} onChange={(linkPreviews) => setPrefs({ linkPreviews })} />
+          <ToggleRow icon="🪙" label={t('setRoundMoney')} sub={t('behaviorHint')} on={s.prefs.roundMoney} onChange={(roundMoney) => setPrefs({ roundMoney })} />
           <ToggleRow icon="🗑️" label={t('setConfirmDelete')} on={s.prefs.confirmDelete} onChange={(confirmDelete) => setPrefs({ confirmDelete })} />
         </Section>
       )}

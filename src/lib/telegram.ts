@@ -13,7 +13,7 @@ interface WebApp {
   ready(): void; expand(): void
   setHeaderColor(c: string): void; setBackgroundColor(c: string): void
   BackButton: { show(): void; hide(): void; onClick(f: () => void): void; offClick(f: () => void): void }
-  HapticFeedback?: { impactOccurred(s: 'light' | 'medium' | 'soft'): void; selectionChanged?(): void; notificationOccurred?(s: 'success' | 'warning' | 'error'): void }
+  HapticFeedback?: { impactOccurred(s: 'light' | 'medium' | 'heavy'): void; notificationOccurred?(s: 'success' | 'warning' | 'error'): void }
 }
 const w = window as Window & { Telegram?: { WebApp?: WebApp }; TelegramWebviewProxy?: unknown }
 
@@ -60,10 +60,9 @@ export function telegramBack(show: boolean) {
 export function telegramFeel(kind: Feel) {
   const h = webApp()?.HapticFeedback
   if (!h) return false
-  if (kind === 'select' && h.selectionChanged) h.selectionChanged()
-  else if ((kind === 'done' || kind === 'reward') && h.notificationOccurred) h.notificationOccurred('success')
+  if ((kind === 'done' || kind === 'reward') && h.notificationOccurred) h.notificationOccurred('success')
   else if (kind === 'error' && h.notificationOccurred) h.notificationOccurred('error')
-  else h.impactOccurred(kind === 'delete' || kind === 'long' ? 'medium' : 'light')
+  else h.impactOccurred(kind === 'delete' || kind === 'long' ? 'heavy' : kind === 'select' ? 'light' : 'medium')
   return true
 }
 

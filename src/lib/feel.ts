@@ -23,10 +23,10 @@ const moodNow = (): Character => getState().design.mood ?? 'now'
 
 /** Milliseconds: vibrate, pause, vibrate… An empty list is a deliberate silence. */
 export const PATTERNS: Record<Character, Record<Feel, number[]>> = {
-  now: { tap: [8], select: [8], done: [8, 50, 14], delete: [16], error: [16, 60, 16], reward: [12, 50, 12, 50, 28], long: [14] },
-  calm: { tap: [], select: [], done: [9], delete: [9], error: [14, 80, 14], reward: [9, 70, 9], long: [9] },
-  lively: { tap: [10], select: [7], done: [10, 32, 10, 32, 24], delete: [26], error: [22, 45, 22, 45, 22], reward: [12, 36, 14, 36, 18, 36, 40], long: [18] },
-  cozy: { tap: [6], select: [6], done: [14, 95, 26], delete: [12, 70, 8], error: [18, 110, 18], reward: [14, 95, 26, 220, 14, 95, 30], long: [16] },
+  now: { tap: [18], select: [14], done: [22, 60, 36], delete: [36], error: [34, 70, 34], reward: [26, 55, 26, 55, 64], long: [32] },
+  calm: { tap: [], select: [], done: [22], delete: [20], error: [28, 90, 28], reward: [22, 80, 22], long: [20] },
+  lively: { tap: [22], select: [15], done: [22, 38, 22, 38, 48], delete: [50], error: [42, 50, 42, 50, 42], reward: [24, 42, 28, 42, 34, 42, 85], long: [38] },
+  cozy: { tap: [16], select: [13], done: [30, 100, 54], delete: [28, 75, 18], error: [36, 110, 36], reward: [30, 100, 54, 220, 30, 100, 62], long: [34] },
 }
 
 // iOS Safari has no Vibration API, but toggling a native <input switch> (iOS 18+) plays the system haptic. One click, one strength.
@@ -46,6 +46,18 @@ function iosTick() {
   hapticLabel.click()
 }
 
+/** The iPhone only has the one light click. A longer buzz becomes a dense burst of them, which the hand feels as one stronger knock. */
+export function iosBeat(p: number[]): number[] {
+  const out: number[] = []
+  let at = 0
+  for (let i = 0; i < p.length; i += 2) {
+    const n = p[i] >= 40 ? 3 : p[i] >= 16 ? 2 : 1
+    for (let k = 0; k < n; k++) out.push(at + k * 28)
+    at += (n - 1) * 28 + (p[i + 1] ?? 0) + 40
+  }
+  return out.slice(0, 9)
+}
+
 export function haptic(kind: Feel = 'tap') {
   // Nobody is glad about a mistake: the mascot goes quiet at once.
   if (kind === 'error') joy.dispatchEvent(new Event('hush'))
@@ -54,12 +66,7 @@ export function haptic(kind: Feel = 'tap') {
   if (!p.length) return
   if (telegramFeel(kind)) return
   if (navigator.vibrate) { navigator.vibrate(p); return }
-  // The iPhone only has the one click, so a pattern becomes a rhythm of clicks (three at most).
-  let at = 0
-  for (let i = 0, n = 0; i < p.length && n < 3; i += 2, n++) {
-    if (at === 0) iosTick(); else setTimeout(iosTick, at)
-    at += p[i] + (p[i + 1] ?? 0) + 40
-  }
+  for (const at of iosBeat(p)) if (at) setTimeout(iosTick, at); else iosTick()
 }
 
 /* ---------- pace ---------- */

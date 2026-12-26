@@ -3,7 +3,7 @@ import { G, Icon, ModIcon } from '../icons'
 import { useApp } from '../store'
 import { moduleLabel, useT } from '../i18n'
 import { Check, Section, Sheet, Swipe, celebrate, haptic } from '../ui'
-import { PATTERNS, ms, type Feel } from '../lib/feel'
+import { ms } from '../lib/feel'
 import type { Character, ModuleId } from '../types'
 import { MascotFace } from './Voice'
 
@@ -34,30 +34,26 @@ export function Playground() {
   const [gone, setGone] = useState<number | null>(null)
   const [page, setPage] = useState<{ m: ModuleId; out?: boolean } | null>(null)
   const [win, setWin] = useState(false)
-  const [feel, setFeel] = useState<{ k: Feel; n: number }>({ k: 'done', n: 0 })
   const box = useRef<HTMLDivElement>(null)
   const later = useRef<ReturnType<typeof setTimeout>[]>([])
   const after = (f: () => void, n: number) => { later.current.push(setTimeout(f, n)) }
   useEffect(() => () => later.current.forEach(clearTimeout), [])
-  const felt = (k: Feel) => setFeel((x) => ({ k, n: x.n + 1 }))
 
   const tick = (i: number) => {
     const next = done.map((v, j) => (j === i ? !v : v))
     setDone(next)
-    felt(next[i] ? 'done' : 'select')
     // All three: the way a finished day feels. Then the list is ready to be played with again.
     if (next.every(Boolean)) {
-      after(() => { celebrate(box.current, 'reward'); felt('reward') }, ms(650))
+      after(() => { celebrate(box.current, 'reward') }, ms(650))
       after(() => setDone(EMPTY), 2600)
     }
   }
-  const drop = (i: number) => { felt('delete'); setGone(i); after(() => setGone(null), 1800) }
-  const goBack = () => { haptic('tap'); felt('tap'); setPage((p) => p && { ...p, out: true }); after(() => setPage(null), ms(330)) }
+  const drop = (i: number) => { setGone(i); after(() => setGone(null), 1800) }
+  const goBack = () => { haptic('tap'); setPage((p) => p && { ...p, out: true }); after(() => setPage(null), ms(330)) }
 
-  const beat = s.design.haptics ? PATTERNS[mood][feel.k] : []
   return (
     <div className="pg" ref={box}>
-      <div className="pg-top"><b>{t('pg.title', { name: t(`lk.m.${mood}`) })}</b><small>{t(`pg.${mood}`)}</small></div>
+      <div className="pg-top"><b>{t('pg.title', { name: t(`lk.m.${mood}`) })}</b>{s.design.reduceMotion && <small>{t('pg.still')}</small>}</div>
 
       <div className="pg-b">
       <div className="list pg-list">
@@ -77,7 +73,7 @@ export function Playground() {
       <div className="list pg-phone">
         <div className={'pg-home' + (page && !page.out ? ' under' : '')} {...(page ? { inert: '' } : {})}>
           {ROOMS.map((m) => (
-            <button key={m} className="pg-row" onClick={() => { haptic('tap'); felt('tap'); setPage({ m }) }}>
+            <button key={m} className="pg-row" onClick={() => { haptic('tap'); setPage({ m }) }}>
               <span className="row-icon"><ModIcon id={m} /></span><b>{moduleLabel(s, m).title}</b><i>›</i>
             </button>
           ))}
@@ -93,21 +89,13 @@ export function Playground() {
       </div>
 
       <div className="pg-b pg-all">
-      <small className="pg-note">{t('pg.touch')}</small>
       <div className="pg-btns">
-        <button className="card" onClick={() => { haptic('tap'); felt('tap') }}><G e="👆" />{t('pg.press')}</button>
-        <button className="card" onClick={() => { haptic('tap'); felt('tap'); setWin(true) }}><G e="🪟" />{t('pg.window')}</button>
-        <button className="card" onClick={(e) => { celebrate(e.currentTarget, 'reward'); felt('reward') }}><G e="🏆" />{t('pg.reward')}</button>
+        <button className="card" onClick={() => haptic('tap')}><G e="👆" />{t('pg.press')}</button>
+        <button className="card" onClick={() => { haptic('tap'); setWin(true) }}><G e="🪟" />{t('pg.window')}</button>
+        <button className="card" onClick={(e) => celebrate(e.currentTarget, 'reward')}><G e="🏆" />{t('pg.reward')}</button>
       </div>
+      <small className="pg-note">{t('pg.touch')}</small>
       </div>
-
-      <div className="pg-vib" role="status">
-        <span>{t('pg.vib')} · {t(`pg.f.${feel.k}`)}</span>
-        {beat.length
-          ? <span className="pg-wave" key={feel.n}>{beat.map((v, i) => <i key={i} className={i % 2 ? 'gap' : ''} style={{ width: i % 2 ? 4 + v / 6 : 6 + v, animationDelay: `${beat.slice(0, i).reduce((a, b) => a + b, 0) * 1.6}ms` }} />)}</span>
-          : <em>{t(s.design.haptics ? 'pg.silent' : 'pg.off')}</em>}
-      </div>
-      {s.design.reduceMotion && <small className="pg-note">{t('pg.still')}</small>}
 
       {win && (
         <Sheet title={t(`lk.m.${mood}`)} onClose={() => setWin(false)}>

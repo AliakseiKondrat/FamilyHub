@@ -78,7 +78,8 @@ function MascotView({ big, onTap }: { big?: boolean; onTap?: () => void }) {
   const calm = useRef<ReturnType<typeof setTimeout>>()
   useEffect(() => () => clearTimeout(calm.current), [])
   // Petted it answers; left alone it says how it is.
-  const line = !big || !voice ? null : hearts > 0 ? voice.answer(hearts) : voice.mood(mood)
+  const [reply, setReply] = useState<string | null>(null)
+  const line = !big || !voice ? null : hearts > 0 ? reply : voice.mood(mood)
   const REPLY: Act[] = ['jump', 'wiggle', 'spin']
   const st = MASCOT_STAGES[stage]
   // Grows with the couple, but always fits its room together with a tall hat.
@@ -86,7 +87,7 @@ function MascotView({ big, onTap }: { big?: boolean; onTap?: () => void }) {
   return (<>
     {line && <span className="say mascot-say" key={line}>{line}</span>}
     <button className={`mascot-view mascot-${mood}`} style={{ '--mascot': `${size}px` } as CSSProperties}
-      onClick={() => { onTap?.(); setHearts((n) => n + 1); setJoy(true); clearTimeout(calm.current); calm.current = setTimeout(() => setJoy(false), 1800); play(REPLY[hearts % 3]); haptic(hearts % 5 === 4 ? 'reward' : 'tap') }} aria-label={mascotName(s, t)}>
+      onClick={() => { onTap?.(); setHearts((n) => n + 1); if (big && voice) setReply(voice.answer()); setJoy(true); clearTimeout(calm.current); calm.current = setTimeout(() => setJoy(false), 1800); play(REPLY[hearts % 3]); haptic(hearts % 5 === 4 ? 'reward' : 'tap') }} aria-label={mascotName(s, t)}>
       <span className={'mascot-body act-' + act}><Critter kind={ITEMS[activeMascot(s)].key} hat={ITEMS[activeHat(s)]?.key} mood={mood} glad={joy} /></span>
       {hearts > 0 && <span key={hearts} className="mascot-hearts">💗💕💗</span>}
     </button>
