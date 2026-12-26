@@ -16,7 +16,7 @@
     <script>
       try {
         var look = (/[?&]look=([a-z]+)/.exec(location.search) || [])[1] || localStorage.getItem('familyhub:icon')
-        if (/^(paper|magazine|midnight|clay|nordic|dusk|winter|planet|balloon|mugs|hug|globe|ginger|window|wax|gold|stained|stitch|origami|chalk|pixel|fox|cat|dog|rabbit|bear|panda|koala|lion|hedgehog|sloth|penguin|owl|parrot|flamingo|turtle|octopus|whale|unicorn|dragon|snowman|deer|camel|kangaroo)$/.test(look)) document.querySelector('link[rel="apple-touch-icon"]').setAttribute('href', 'icons/' + look + '-180.png')
+        if (/^(paper|magazine|midnight|clay|nordic|dusk|winter|planet|balloon|mugs|hug|globe|ginger|window|wax|gold|stained|stitch|origami|chalk|pixel|fox|cat|dog|rabbit|bear|panda|koala|lion|hedgehog|sloth|penguin|owl|parrot|flamingo|turtle|octopus|whale|unicorn|dragon|snowman|deer|camel|kangaroo|moonfox|hamster|raccoon|axolotl)$/.test(look)) document.querySelector('link[rel="apple-touch-icon"]').setAttribute('href', 'icons/' + look + '-180.png')
       } catch (e) { /* the first icon stays */ }
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />

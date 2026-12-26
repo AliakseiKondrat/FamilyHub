@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { G } from '../icons'
 import { update, useApp } from '../store'
 import { useT, type TKey } from '../i18n'
@@ -11,7 +11,9 @@ import { fmtDate } from '../lib/date'
 import { FONTS, loadFont } from '../theme'
 import { CARDS, CATALOG, DEFAULTS, FLAMES, FRAMES, ITEMS, TG_PERKS, KINDS, METRICS, PIGGIES, SCENES, isCulture, itemName, landscape, type Item, type Kind, type Metric, type Rule, type Tier } from '../lib/catalog'
 import { marathonOf, nextWeekOf } from '../lib/marathon'
-import { RARITIES, isTheme, rarityOf, themesOf, type Rarity } from '../lib/rarity'
+import { RARITIES, isTheme, levelKey, moves, rarityOf, themesOf, type Rarity } from '../lib/rarity'
+import { LIVE_CARDS } from '../lib/scenes'
+import { Aura, useMagic } from './Magic'
 import {
   activeCard, activeFlame, activeFrame, activeHat, activeLook, activeMascot, activePiggy, devGrant, devGrants, devHouseholds, devRevoke, devSetFreeForAll, devSetRule,
   devUpdateHousehold, isOpen, itemsOf, lookOf, ruleOf, startTryOn, stopTryOn, thankForGift, unseenGifts, useTryOn, useUnlocks,
@@ -51,63 +53,85 @@ function ThemePreview({ id }: { id: string }) {
 }
 
 /** The mascot's room: a drawn landscape behind it. */
-export function SceneView({ id, className, children }: { id: string; className?: string; children?: ReactNode }) {
+export function SceneView({ id, className, children, onClick }: { id: string; className?: string; children?: ReactNode; onClick?: (e: MouseEvent<HTMLElement>) => void }) {
   // Countries have scenes of their own that are not in the catalogue: the key comes from the id itself.
   const key = id.replace(/^scene:/, '')
   const land = landscape(key)
+  const m = useMagic(id)
   return (
-    <div className={className} style={SCENES[key]?.bg ? { background: SCENES[key].bg } : undefined}>
+    <div className={(className ?? '') + m.cls} style={SCENES[key]?.bg ? { background: SCENES[key].bg } : undefined} onClick={m.touch || onClick ? (e) => { m.touch?.(e); onClick?.(e) } : undefined}>
       {land && <svg className="scene-land" viewBox="0 0 330 214" preserveAspectRatio="xMidYMax slice" aria-hidden dangerouslySetInnerHTML={{ __html: land }} />}
       {children}
+      {m.spray}
     </div>
   )
 }
 
-export function Postcard({ id, text, small }: { id: string; text: ReactNode; small?: boolean }) {
-  const c = CARDS[ITEMS[id]?.key ?? 'plain'] ?? CARDS.plain
+/** `greet`: a legendary one shows its magic as the note is opened. */
+export function Postcard({ id, text, small, greet }: { id: string; text: ReactNode; small?: boolean; greet?: boolean }) {
+  const key = ITEMS[id]?.key ?? 'plain'
+  const c = CARDS[key] ?? CARDS.plain
+  const m = useMagic(small ? [] : id, { greet })
   const card = (
-    <div className={'postcard' + (c.serif ? ' serif' : '') + (small ? ' small' : '')} style={{ background: c.bg, color: c.ink, fontSize: small ? 11 : 16 }}>
+    <div className={'postcard' + (c.serif ? ' serif' : '') + (small ? ' small' : '') + m.cls} style={{ background: c.bg, color: c.ink, fontSize: small ? 11 : 16 }} onClick={m.touch}>
+      {LIVE_CARDS[key] && <svg className="pc-live" viewBox="0 0 300 200" preserveAspectRatio="xMidYMid slice" aria-hidden dangerouslySetInnerHTML={{ __html: LIVE_CARDS[key] }} />}
       {c.frame && <><span className="pc-frame up"><Art g={c.frame} /></span><span className="pc-frame down"><Art g={c.frame} /></span></>}
       {c.branch && <><span className="pc-branch"><Art g={c.branch} /></span><span className="pc-branch r"><Art g={c.branch} /></span></>}
       <span className="pc-text">{text}</span>
+      {m.spray}
     </div>
   )
   return c.edge ? <div className="postcard-edge" style={{ background: c.edge, padding: small ? 3 : 5 }}>{card}</div> : card
 }
 
-/** A savings bar in a goal design: gradient fill with the design's emoji riding at the edge. */
+/** A savings bar in a goal design: gradient fill with the design's drawing riding at the edge; a legendary one is glad of every saving. */
 export function PiggyBar({ id, pct }: { id: string; pct: number }) {
   const p = PIGGIES[ITEMS[id]?.key ?? 'classic'] ?? PIGGIES.classic
   const w = Math.max(0, Math.min(100, pct))
+  const m = useMagic(id, { event: w })
   return (
-    <div className={'progress' + (p.emoji ? ' ride' : '')}>
+    <div className={'progress' + (p.emoji ? ' ride' : '') + m.cls}>
       <i style={{ width: `${w}%`, '--c': `linear-gradient(90deg, ${p.fill[0]}, ${p.fill[1]})` } as CSSProperties} />
-      {p.emoji && <span className="g-ride" style={{ left: `${Math.max(6, Math.min(94, w))}%` }}><Art g={p.emoji} /></span>}
+      {p.emoji && <span className="g-ride" style={{ left: `${Math.max(6, Math.min(94, w))}%` }} onClick={m.touch}><span className={p.bob ? 'ride-bob' : undefined}><Art g={p.emoji} /></span>{m.spray}</span>}
     </div>
   )
+}
+
+/** A legendary creature or hat in its picture answers a touch, as it does in the room. */
+function Answers({ id, className, children }: { id: string; className: string; children: ReactNode }) {
+  const m = useMagic(id)
+  return <div className={className + m.cls} onClick={m.touch}>{children}{m.spray}</div>
+}
+
+/** Small things answer wherever their picture is touched. */
+const poke = (e: MouseEvent<HTMLElement>) => {
+  const m = e.currentTarget.querySelector<HTMLElement>('.has-magic .g-ride') ?? e.currentTarget.querySelector<HTMLElement>('.has-magic')
+  if (m && !m.contains(e.target as Node)) m.click()
 }
 
 function ItemPreview({ item, big }: { item: Item; big?: boolean }) {
   const s = useApp()
   const t = useT()
   const cls = 'col-prev' + (big ? ' big' : '')
+  // On the shelf only what is alive moves, so a level can be seen at a glance.
+  const still = !big && !moves(item)
   switch (item.kind) {
     case 'theme': case 'atmo':
       return <div className={cls}><ThemePreview id={item.id} /></div>
     case 'mascot':
-      return <div className={cls}><Critter kind={item.key} still={!big} size={big ? 168 : 84} /></div>
+      return <Answers id={item.id} className={cls}><span className="col-pet"><Aura kind={item.key} /><Critter kind={item.key} still={still} size={big ? 168 : 84} /></span></Answers>
     case 'scene':
       return <SceneView id={item.id} className={cls}><span style={{ position: 'relative', alignSelf: 'end' }}><Critter kind={ITEMS[activeMascot(s)].key} still={!big} size={big ? 130 : 66} /></span></SceneView>
     case 'card':
       return <div className={cls} style={{ padding: big ? 14 : 8, display: 'block', background: 'var(--fill)' }}><Postcard id={item.id} text={t('col.sample')} small={!big} /></div>
     case 'piggy':
-      return <div className={cls}><div className="piggy-prev"><PiggyBar id={item.id} pct={62} /></div></div>
+      return <div className={cls} onClick={poke}><div className="piggy-prev"><PiggyBar id={item.id} pct={62} /></div></div>
     case 'flame':
-      return <div className={cls}><span style={{ fontSize: big ? 84 : 46 }}><FlameGlyph id={item.id} /></span></div>
+      return <div className={cls} onClick={poke}><span style={{ fontSize: big ? 84 : 46 }}><FlameGlyph id={item.id} /></span></div>
     case 'frame':
-      return <div className={cls}><FramedAvatars id={item.id} /></div>
+      return <div className={cls} onClick={poke}><FramedAvatars id={item.id} /></div>
     case 'hat':
-      return <div className={cls}><span style={{ alignSelf: 'end' }}><Critter kind={ITEMS[activeMascot(s)].key} hat={item.key} still={!big} size={big ? 156 : 82} /></span></div>
+      return <Answers id={item.id} className={cls}><span style={{ alignSelf: 'end', marginBottom: 4 }}><Critter kind={ITEMS[activeMascot(s)].key} hat={item.key} still={still} size={big ? 146 : 76} /></span></Answers>
   }
 }
 
@@ -179,12 +203,15 @@ let startKind: Shelf = 'look', startLevel: Level = 'all'
 /** Open the collection on a given shelf. */
 export function openCollection(nav: ReturnType<typeof useNav>, kind: Kind | Shelf = 'look') { startKind = toShelf(kind); startLevel = 'all'; nav.settings('collection') }
 
-/** The level of a theme in words, on a colour of its own. */
+/** The level of a thing in words, on a colour of its own. */
 export function LevelMark({ id }: { id: string }) {
+  const s = useApp()
   const t = useT()
   const r = rarityOf(id)
-  return <span className={`rar rar-${r}`}>{t(`rar.${r}`)}</span>
+  return <span className={`rar rar-${r}`}>{t(levelKey(r, ITEMS[id]?.kind ?? 'theme', s.lang))}</span>
 }
+/** What the level of this shelf promises. */
+const whatKey = (r: Rarity, kind: Kind | Shelf) => (kind === 'look' || kind === 'theme' || kind === 'atmo' ? `rar.${r}What` as const : `rar.w.${kind}.${r}` as const)
 
 export default function Collection() {
   const t = useT()
@@ -207,6 +234,7 @@ export default function Collection() {
             <div style={{ position: 'relative' }}>
               <ItemPreview item={item} />
               {!st.open && <span className="col-lock"><Art g="🔒" /></span>}
+              {/* Things stand under the heading of their level; a badge on top would only cover ears and hats. */}
               {isTheme(item) && <LevelMark id={item.id} />}
             </div>
             <div className="col-name">{itemName(item, s.lang)}</div>
@@ -231,27 +259,27 @@ export default function Collection() {
       )}
       <div className="col-tabs" ref={tabs}>
         {SHELVES.map((k) => (
-          <button key={k} className={'chip' + (k === kind ? ' on' : '')} onClick={() => { setKind(k); startKind = k }}>{t(`col.shelf.${k}`)}</button>
+          <button key={k} className={'chip' + (k === kind ? ' on' : '')} onClick={() => { setKind(k); startKind = k; setLevel('all'); startLevel = 'all' }}>{t(`col.shelf.${k}`)}</button>
         ))}
       </div>
-      {kind === 'look' && (
+      {(
         <div className="col-tabs col-levels" role="radiogroup" aria-label={t('rar.title')}>
-          {LEVELS.map((l) => (
+          {LEVELS.filter((l) => l !== 'world' || kind === 'look').map((l) => (
             <button key={l} role="radio" aria-checked={l === level} className={'chip' + (l === level ? ' on' : '')} onClick={() => toLevel(l)}>
-              {l !== 'all' && l !== 'world' && <i className={`rar-dot rar-${l}`} />}{t(l === 'all' ? 'rar.all' : l === 'world' ? 'rar.world' : `rar.${l}s`)}
+              {l !== 'all' && l !== 'world' && <i className={`rar-dot rar-${l}`} />}{t(l === 'all' ? 'rar.all' : l === 'world' ? 'rar.world' : levelKey(l, kind === 'look' ? 'theme' : kind, s.lang, true))}
             </button>
           ))}
         </div>
       )}
       <div className="col-hint">{t(kind !== 'look' ? `col.shelfHint.${kind}` : level === 'world' ? 'col.shelfHint.world' : 'col.shelfHint.look')}</div>
-      {kind !== 'look' ? grid(itemsOf(kind)) : level === 'world' ? <><WorldHeader />{grid(worldOrder())}</> : <>
+      {level === 'world' ? <><WorldHeader />{grid(worldOrder())}</> : <>
         {(level === 'all' ? RARITIES : [level]).map((r) => (
           <Fragment key={r}>
-            <div className="rar-head"><b><i className={`rar-dot rar-${r}`} />{t(`rar.${r}s`)}</b><span>{t(`rar.${r}What`)}</span></div>
-            {grid(themesOf(r))}
+            <div className="rar-head"><b><i className={`rar-dot rar-${r}`} />{t(levelKey(r, kind === 'look' ? 'theme' : kind, s.lang, true))}</b><span>{t(whatKey(r, kind))}</span></div>
+            {grid(kind === 'look' ? themesOf(r) : itemsOf(kind).filter((i) => rarityOf(i.id) === r))}
           </Fragment>
         ))}
-        {level === 'all' && <Section><Row icon={<Art g="🌍" />} title={t('rar.world')} sub={t('rar.worldSub', { n: CATALOG.filter(isCulture).length })} chevron onClick={() => { toLevel('world'); tabs.current?.closest('.screen')?.scrollTo({ top: 0 }) }} /></Section>}
+        {level === 'all' && kind === 'look' && <Section><Row icon={<Art g="🌍" />} title={t('rar.world')} sub={t('rar.worldSub', { n: CATALOG.filter(isCulture).length })} chevron onClick={() => { toLevel('world'); tabs.current?.closest('.screen')?.scrollTo({ top: 0 }) }} /></Section>}
       </>}
       {real === 'dev' && (
         <Section><Row icon="🛠" title={t('dev.title')} chevron onClick={() => nav.settings('dev')} /></Section>
@@ -274,7 +302,7 @@ export function ItemSheet({ item, onClose }: { item: Item; onClose: () => void }
   return (
     <Sheet title={itemName(item, s.lang)} onClose={onClose}>
       <div style={{ margin: '0 16px 14px' }}><ItemPreview item={item} big /></div>
-      {look && <div className="rar-line"><LevelMark id={item.id} /><span>{t(`rar.${rarityOf(item.id)}What`)}</span></div>}
+      <div className="rar-line"><LevelMark id={item.id} /><span>{t(whatKey(rarityOf(item.id), item.kind))}{!look && rarityOf(item.id) === 'legendary' && `. ${t('rar.touch')}`}</span></div>
       <Section footer={pay ? t('col.paySoon') : undefined}>
         {st.open
           ? <Row icon={<Art g={on ? '✅' : '🔓'} />} title={on ? t('col.active') : l.text} />
@@ -604,24 +632,37 @@ function WorldHeader() {
 
 /* ---------- the flame's colour, the couple's frame, the mascot's hat ---------- */
 /** The flame in the couple's colour (filters and a little animation — no extra images). */
-export function FlameGlyph({ id }: { id?: string }) {
+export function FlameGlyph({ id, fed }: { id?: string; /** Today's flame is lit: a legendary one celebrates the moment. */ fed?: boolean }) {
   const s = useApp()
-  const f = FLAMES[ITEMS[id ?? activeFlame(s)]?.key ?? 'classic'] ?? FLAMES.classic
-  return <span className={'flame-g' + (f.anim ? ` fl-${f.anim}` : '')} >{f.fire ? <Fire c={f.fire} /> : <Art g={f.glyph!} />}</span>
+  const key = id ?? activeFlame(s)
+  const f = FLAMES[ITEMS[key]?.key ?? 'classic'] ?? FLAMES.classic
+  const m = useMagic(key, { event: fed })
+  const g = <span className={'flame-g' + (f.anim ? ` fl-${f.anim}` : '')}>{f.fire ? <Fire c={f.fire} /> : <Art g={f.glyph!} />}</span>
+  return m.has ? <span className={'flame-m' + m.cls} onClick={m.touch}>{g}{m.spray}</span> : g
 }
 /** Class, CSS variables and a little decoration for the ring around the couple's avatars. */
-export function frameOf(id: string): { cls: string; style?: CSSProperties; deco?: string } {
+export function frameOf(id: string): { cls: string; style?: CSSProperties } {
   const f = FRAMES[ITEMS[id]?.key ?? 'none'] ?? {}
   if (!f.ring) return { cls: '' }
-  return { cls: ' framed' + (f.spin ? ' spin' : ''), style: { '--ring': f.ring, '--glow': f.glow ?? 'transparent' } as CSSProperties, deco: f.deco }
+  return { cls: ' framed' + (f.spin ? ' spin' : '') + (f.blink ? ' blink' : '') + (f.spin || f.orbit ? ' alive' : ''), style: { '--ring': f.ring, '--glow': f.glow ?? 'transparent' } as CSSProperties }
+}
+/** The little things around the ring; one of them may go round the pair. */
+export function FrameBits({ id }: { id: string }) {
+  const f = FRAMES[ITEMS[id]?.key ?? 'none'] ?? {}
+  return <>
+    {f.deco && <><i className="frame-deco d1"><Art g={f.deco} /></i><i className="frame-deco d2"><Art g={f.deco} /></i></>}
+    {f.orbit && <i className="frame-orbit" aria-hidden><i><i><Art g={f.orbit} /></i></i></i>}
+  </>
 }
 function FramedAvatars({ id }: { id: string }) {
   const s = useApp()
   const fr = frameOf(id)
+  const m = useMagic(id)
   return (
-    <span className={'couple-avatars' + fr.cls} style={fr.style}>
+    <span className={'couple-avatars' + fr.cls + m.cls} style={fr.style} onClick={m.touch}>
       <span><Art g={s.users[s.me].emoji} /></span><span><Art g={s.users[s.me === 'a' ? 'j' : 'a'].emoji} /></span>
-      {fr.deco && <><i className="frame-deco d1"><Art g={fr.deco} /></i><i className="frame-deco d2"><Art g={fr.deco} /></i></>}
+      <FrameBits id={id} />
+      {m.spray}
     </span>
   )
 }

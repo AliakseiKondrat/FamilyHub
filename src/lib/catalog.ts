@@ -163,6 +163,13 @@ for (const [k, v] of Object.entries(MORE)) LOOKS[k] = { ...LOOKS[k], ...v }
 export interface Scene { bg?: string }
 export const SCENES: Record<string, Scene> = {
   none: {},
+  meadow: { bg: 'linear-gradient(180deg, #aee0ff, #f2fbe6)' },
+  library: { bg: '#8a5638' },
+  rain: { bg: 'linear-gradient(180deg, #35507f, #6d8ab8)' },
+  lanterns: { bg: 'linear-gradient(180deg, #141641, #4a3f8f)' },
+  train: { bg: 'linear-gradient(180deg, #8fcfff, #ffe3c2 60%)' },
+  snowglobe: { bg: 'linear-gradient(180deg, #5b3f66, #8c5a6d)' },
+  starlake: { bg: 'linear-gradient(180deg, #0d1240, #46459a 62%, #1f2c74)' },
   morning: { bg: 'linear-gradient(180deg, #fff7d6, #ffd9b8)' },
   mint: { bg: 'linear-gradient(180deg, #dcfce7, #a7f3d0)' },
   lavender: { bg: 'linear-gradient(180deg, #ede9fe, #c4b5fd)' },
@@ -211,22 +218,35 @@ export const CARDS: Record<string, Card> = {
   m09: { bg: 'linear-gradient(135deg, #fef9c3, #fde68a 60%, #fca5a5)', ink: '#7c2d12', frame: '🍎', serif: true },
   m10: { bg: 'linear-gradient(160deg, #fed7aa, #fdba74 50%, #fb923c)', ink: '#7c2d12', frame: '🍁' },
   m11: { bg: 'repeating-linear-gradient(0deg, rgba(124, 45, 18, 0.35) 0 2px, transparent 2px 22px), repeating-linear-gradient(90deg, rgba(124, 45, 18, 0.35) 0 2px, transparent 2px 22px), #fde68a', ink: '#451a03', frame: '☕', serif: true },
-  m12: { bg: 'radial-gradient(circle at 10% 15%, #fde047 0 3%, transparent 4%), radial-gradient(circle at 30% 10%, #f87171 0 3%, transparent 4%), radial-gradient(circle at 50% 16%, #4ade80 0 3%, transparent 4%), radial-gradient(circle at 70% 9%, #60a5fa 0 3%, transparent 4%), radial-gradient(circle at 90% 15%, #f472b6 0 3%, transparent 4%), linear-gradient(180deg, #1e293b, #0f172a)', ink: '#f8fafc', frame: '✨' },
+  m12: { bg: 'linear-gradient(180deg, #111827, #1f2937)', ink: '#f8fafc', frame: '✨' },
+  // One new sheet for each level; the live ones have a layer of their own (LIVE_CARDS in scenes.ts).
+  grid: { bg: 'linear-gradient(90deg, transparent 26px, #f0a0aa 26px 27.500px, transparent 27.500px), linear-gradient(rgba(60, 110, 200, 0.16) 1px, transparent 1px) 0 7px / 100% 15px, linear-gradient(90deg, rgba(60, 110, 200, 0.16) 1px, transparent 1px) 0 0 / 15px 100%, #fffef8', ink: '#24407e' },
+  lace: { bg: 'radial-gradient(circle at 50% 0, #fff 8px, transparent 8.800px) 0 0 / 20px 10px repeat-x, radial-gradient(circle at 50% 100%, #fff 8px, transparent 8.800px) 0 100% / 20px 10px repeat-x, radial-gradient(circle at 0 50%, #fff 8px, transparent 8.800px) 0 0 / 10px 20px repeat-y, radial-gradient(circle at 100% 50%, #fff 8px, transparent 8.800px) 100% 0 / 10px 20px repeat-y, radial-gradient(circle, rgba(255, 255, 255, 0.75) 1.600px, transparent 2.200px) 0 0 / 20px 20px, linear-gradient(160deg, #f6cdd9, #eeb3c6)', ink: '#7a1f45', frame: '🌹', serif: true },
+  snowfall: { bg: 'linear-gradient(180deg, #1c3270, #5a82c8)', ink: '#ffffff' },
+  waves: { bg: 'linear-gradient(180deg, #ffd9b8, #ffeedd 60%)', ink: '#123a5c' },
+  petals: { bg: 'linear-gradient(160deg, #fff5f8, #ffe1ea)', ink: '#8c1f4a', serif: true },
+  salute: { bg: 'linear-gradient(180deg, #0c1140, #37307c)', ink: '#ffffff' },
   passport: { bg: 'repeating-linear-gradient(0deg, transparent 0 22px, rgba(30, 58, 138, 0.08) 22px 23px), #f5f0e1', ink: '#1e3a8a', frame: '🛂', serif: true, edge: 'repeating-linear-gradient(90deg, #1e3a8a 0 8px, #f5f0e1 8px 12px)' },
 }
 
 /* ---------- savings goal designs ---------- */
 /** The emoji rides along the progress bar; the bar takes the fill colours. */
-export const PIGGIES: Record<string, { emoji: string; fill: [string, string] }> = {
+export const PIGGIES: Record<string, { emoji: string; fill: [string, string]; bob?: boolean }> = {
   classic: { emoji: '', fill: ['#34d399', '#16a34a'] },
   piggy: { emoji: '🐷', fill: ['#f9a8d4', '#ec4899'] },
   jar: { emoji: '🫙', fill: ['#fcd34d', '#f59e0b'] },
   amphora: { emoji: '🏺', fill: ['#fdba74', '#c2410c'] },
-  rocket: { emoji: '🚀', fill: ['#60a5fa', '#7c3aed'] },
+  rocket: { emoji: '🚀', fill: ['#60a5fa', '#7c3aed'], bob: true },
   moneytree: { emoji: '🌳', fill: ['#86efac', '#15803d'] },
-  hoard: { emoji: '🐉', fill: ['#fde68a', '#b45309'] },
+  hoard: { emoji: '🐉', fill: ['#fde68a', '#b45309'], bob: true },
   suitcase: { emoji: '🧳', fill: ['#fcd34d', '#b45309'] },
   sleigh: { emoji: '🛷', fill: ['#ff9a8a', '#d8232f'] },
+  wallet: { emoji: 'wallet', fill: ['#d9a27a', '#8a4f2c'] },
+  safe: { emoji: 'safe', fill: ['#a9b8e0', '#4d5a80'] },
+  hotair: { emoji: 'hotair', fill: ['#bfe3ff', '#ff6b5e'] },
+  loco: { emoji: 'loco', fill: ['#9fb2c9', '#e8485a'] },
+  goose: { emoji: 'goose', fill: ['#fff0b8', '#e8a51c'] },
+  chest: { emoji: 'chest', fill: ['#ffe08a', '#a8642f'] },
 }
 
 /* ---------- the flame's colour, the couple card's frame, the mascot's hat ---------- */
@@ -249,16 +269,21 @@ export const FLAMES: Record<string, { fire?: [string, string, string]; glyph?: s
   comet: { glyph: '☄️', anim: 'flicker' },
   sparkler: { glyph: 'sparkler', anim: 'flicker' },
   club: { fire: ['#1489d8', '#4fc3ff', '#e0f7ff'], anim: 'pulse' },
+  peach: { fire: ['#ff8a70', '#ffb59a', '#ffe9d9'] },
+  candle: { glyph: 'candle' }, lantern: { glyph: 'lantern' }, torch: { glyph: 'torch' },
+  // These move by themselves: the movement is drawn inside.
+  flyjar: { glyph: 'flyjar' }, phoenix: { glyph: 'phoenix' }, twin: { glyph: 'twin' },
 }
 /** The ring around the couple's avatars: a CSS background for the ring, maybe a glow, a spin, little things around it. */
-export const FRAMES: Record<string, { ring?: string; glow?: string; spin?: boolean; deco?: string }> = {
+/** `orbit`: something that goes round the pair; `blink`: the light breathes. */
+export const FRAMES: Record<string, { ring?: string; glow?: string; spin?: boolean; deco?: string; orbit?: string; blink?: boolean }> = {
   none: {},
   sunset: { ring: 'conic-gradient(from var(--fa, 0deg), #f97316, #ec4899, #8b5cf6, #f97316)' },
   ocean: { ring: 'conic-gradient(from var(--fa, 0deg), #0ea5e9, #22d3ee, #6366f1, #0ea5e9)' },
   mint: { ring: 'linear-gradient(135deg, #34d399, #a7f3d0, #10b981)' },
   gold: { ring: 'linear-gradient(135deg, #b8860b, #f5d77a, #b8860b, #f5d77a)', glow: 'rgba(245, 215, 122, 0.55)' },
   rainbow: { ring: 'conic-gradient(from var(--fa, 0deg), #ef4444, #f59e0b, #eab308, #22c55e, #3b82f6, #a855f7, #ef4444)', spin: true },
-  neon: { ring: 'linear-gradient(135deg, #22d3ee, #a855f7)', glow: 'rgba(34, 211, 238, 0.75)' },
+  neon: { ring: 'linear-gradient(135deg, #22d3ee, #a855f7)', glow: 'rgba(34, 211, 238, 0.75)', blink: true },
   hearts: { ring: 'linear-gradient(135deg, #fb7185, #f472b6)', deco: '💗' },
   sakura: { ring: 'linear-gradient(135deg, #fbcfe8, #f9a8d4, #fce7f3)', deco: '🌸' },
   stars: { ring: 'conic-gradient(from var(--fa, 0deg), #1e1b4b, #6366f1, #fde68a, #1e1b4b)', deco: '✨', spin: true },
@@ -268,6 +293,12 @@ export const FRAMES: Record<string, { ring?: string; glow?: string; spin?: boole
   royal: { ring: 'conic-gradient(from var(--fa, 0deg), #6d28d9, #f5d77a, #6d28d9, #f5d77a, #6d28d9)', glow: 'rgba(109, 40, 217, 0.5)', spin: true, deco: '👑' },
   dots: { ring: 'repeating-conic-gradient(#f43f5e 0 15deg, #fde68a 15deg 30deg)' },
   candy: { ring: 'repeating-linear-gradient(45deg, #f472b6 0 6px, #ffffff 6px 12px)' },
+  pearl: { ring: 'linear-gradient(135deg, #ffffff, #e6ddf0 35%, #cfc3dd 60%, #fff6fb)' },
+  shells: { ring: 'linear-gradient(135deg, #f7dcb4, #e9b98a, #fbeedd, #7fcfd0)', deco: '🐚' },
+  orbit: { ring: 'conic-gradient(from var(--fa, 0deg), #312e81, #7c6cf0, #c4b5fd, #312e81)', spin: true, orbit: '🪐' },
+  bulbs: { ring: 'repeating-conic-gradient(from var(--fa, 0deg), #1f5a3a 0 12deg, #ffd35c 12deg 24deg, #1f5a3a 24deg 36deg, #ff6b7d 36deg 48deg, #1f5a3a 48deg 60deg, #7ce0ff 60deg 72deg)', glow: 'rgba(255, 211, 92, 0.5)', spin: true, blink: true },
+  stardust: { ring: 'conic-gradient(from var(--fa, 0deg), transparent 0 20%, #7c6cf0 45%, #ffd35c 85%, #ffffff)', glow: 'rgba(124, 108, 240, 0.55)', spin: true, orbit: '⭐', deco: '✨' },
+  roses: { ring: 'conic-gradient(from var(--fa, 0deg), #2f8f4d, #ff7a9a, #2f8f4d, #d81f45, #2f8f4d)', glow: 'rgba(216, 31, 69, 0.4)', spin: true, orbit: '🦋', deco: '🌹' },
   booster: { ring: 'conic-gradient(from var(--fa, 0deg), #229ed9, #7dd3fc, #a855f7, #229ed9)', glow: 'rgba(34, 158, 217, 0.6)', spin: true, deco: '⚡' },
 }
 
@@ -321,7 +352,18 @@ export const CATALOG: Item[] = [
   item('mascot', 'unicorn', '🦄', N('Единорог', 'Unicorn', 'Jednorożec', 'Unicornio', 'Unicorno'), R('blind', 5, 300, 2)),
   item('mascot', 'whale', '🐳', N('Кит', 'Whale', 'Wieloryb', 'Ballena', 'Balena'), R('flame', 100, 350, 3)),
   item('mascot', 'dragon', '🐉', N('Дракон', 'Dragon', 'Smok', 'Dragón', 'Drago'), R('level', 75, 400, 4)),
+  item('mascot', 'hamster', '🐹', N('Хомяк', 'Hamster', 'Chomik', 'Hámster', 'Criceto'), R('shop', 15, 100)),
+  item('mascot', 'raccoon', '🦝', N('Енот', 'Raccoon', 'Szop', 'Mapache', 'Procione'), R('goals', 10, 180)),
+  item('mascot', 'axolotl', '🦎', N('Аксолотль', 'Axolotl', 'Aksolotl', 'Ajolote', 'Axolotl'), R('moods', 45, 250, 2)),
+  item('mascot', 'moonfox', '🌙', N('Лунная лиса', 'Moon fox', 'Księżycowy lis', 'Zorro lunar', 'Volpe lunare'), R('level', 120, 450, 4)),
   // Scenes for the mascot — shared.
+  item('scene', 'meadow', '🌼', N('Поляна', 'Meadow', 'Łąka', 'Pradera', 'Prato')),
+  item('scene', 'library', '📚', N('Библиотека', 'Library', 'Biblioteka', 'Biblioteca', 'Biblioteca'), R('watch', 15, 150)),
+  item('scene', 'rain', '🌧️', N('Дождь за окном', 'Rain outside', 'Deszcz za oknem', 'Lluvia tras la ventana', 'Pioggia alla finestra'), R('notes', 30, 180)),
+  item('scene', 'lanterns', '🏮', N('Небесные фонарики', 'Sky lanterns', 'Lampiony na niebie', 'Farolillos voladores', 'Lanterne nel cielo'), R('dates', 30, 200)),
+  item('scene', 'train', '🚂', N('Поезд вдвоём', 'Train for two', 'Pociąg we dwoje', 'Tren para dos', 'Treno per due'), R('trips', 8, 200, 2)),
+  item('scene', 'snowglobe', '🔮', N('Снежный шар', 'Snow globe', 'Śnieżna kula', 'Bola de nieve', 'Palla di neve'), R('days', 120, 350, 3)),
+  item('scene', 'starlake', '🌌', N('Звёздное озеро', 'Star lake', 'Gwiezdne jezioro', 'Lago de estrellas', 'Lago di stelle'), R('level', 110, 400, 4)),
   item('scene', 'none', '⬜', N('Без фона', 'No background', 'Bez tła', 'Sin fondo', 'Senza sfondo')),
   item('scene', 'newyear', '🎄', N('У ёлки', 'By the tree', 'Przy choince', 'Junto al árbol', "Accanto all'albero")),
   item('scene', 'fireworks', '🎆', N('Салют на площади', 'Fireworks', 'Fajerwerki', 'Fuegos artificiales', "Fuochi d'artificio")),
@@ -350,6 +392,12 @@ export const CATALOG: Item[] = [
   item('card', 'retro', '✉️', N('Ретро-почта', 'Retro mail', 'Retro poczta', 'Correo retro', 'Posta rétro'), R('notes', 15, 120)),
   item('card', 'watercolor', '🎨', N('Акварель', 'Watercolour', 'Akwarela', 'Acuarela', 'Acquerello'), R('photos', 15, 150)),
   item('card', 'goldfoil', '✨', N('Золотое тиснение', 'Gold foil', 'Złote tłoczenie', 'Estampado dorado', "Lamina d'oro"), R('notes', 100, 200, 2)),
+  item('card', 'grid', '📓', N('Листок в клетку', 'Squared paper', 'Kartka w kratkę', 'Hoja cuadriculada', 'Foglio a quadretti')),
+  item('card', 'lace', '🌹', N('Кружево', 'Lace', 'Koronka', 'Encaje', 'Pizzo'), R('gifts', 8, 120)),
+  item('card', 'snowfall', '🌨️', N('Снегопад', 'Snowfall', 'Śnieżyca', 'Nevada', 'Nevicata'), R('notes', 40, 180)),
+  item('card', 'waves', '⛵', N('Морская', 'Seaside', 'Morska', 'Marina', 'Marina'), R('trips', 4, 180)),
+  item('card', 'petals', '🌸', N('Письмо с лепестками', 'Letter of petals', 'List z płatkami', 'Carta con pétalos', 'Lettera di petali'), R('notes', 150, 300, 3)),
+  item('card', 'salute', '🎆', N('Салют для тебя', 'Fireworks for you', 'Fajerwerki dla ciebie', 'Fuegos para ti', "Fuochi d'artificio per te"), R('level', 90, 350, 3)),
   // Savings goal designs — shared.
   item('piggy', 'classic', '📊', N('Простая', 'Simple', 'Prosta', 'Sencilla', 'Semplice')),
   item('piggy', 'sleigh', '🛷', N('Сани с подарками', 'Sleigh of gifts', 'Sanie z prezentami', 'Trineo de regalos', 'Slitta di regali')),
@@ -359,6 +407,12 @@ export const CATALOG: Item[] = [
   item('piggy', 'rocket', '🚀', N('Ракета', 'Rocket', 'Rakieta', 'Cohete', 'Razzo'), R('goals', 50, 120)),
   item('piggy', 'moneytree', '🌳', N('Денежное дерево', 'Money tree', 'Drzewko szczęścia', 'Árbol del dinero', 'Albero dei soldi'), R('goals', 100, 150)),
   item('piggy', 'hoard', '🐉', N('Драконье золото', "Dragon's hoard", 'Smoczy skarb', 'Tesoro del dragón', 'Tesoro del drago'), R('level', 75, 250, 3)),
+  item('piggy', 'wallet', '👛', N('Кошелёк', 'Wallet', 'Portfel', 'Cartera', 'Portafoglio')),
+  item('piggy', 'safe', '🔐', N('Сейф', 'Safe', 'Sejf', 'Caja fuerte', 'Cassaforte'), R('goals', 35, 120)),
+  item('piggy', 'hotair', '🎈', N('Воздушный шар', 'Hot-air balloon', 'Balon', 'Globo aerostático', 'Mongolfiera'), R('trips', 6, 160)),
+  item('piggy', 'loco', '🚂', N('Паровозик', 'Little train', 'Ciuchcia', 'Trenecito', 'Trenino'), R('goals', 70, 180)),
+  item('piggy', 'goose', '🪿', N('Гусыня с золотыми яйцами', 'Goose with golden eggs', 'Gęś ze złotymi jajami', 'Gansa de los huevos de oro', "Oca dalle uova d'oro"), R('goals', 150, 300, 3)),
+  item('piggy', 'chest', '💰', N('Сундук с сокровищами', 'Treasure chest', 'Skrzynia skarbów', 'Cofre del tesoro', 'Forziere del tesoro'), R('level', 105, 350, 4)),
   // The flame's colour — shared by the couple.
   item('flame', 'classic', '🔥', N('Классический', 'Classic', 'Klasyczny', 'Clásico', 'Classico')),
   item('flame', 'sparkler', '🎇', N('Бенгальский огонь', 'Sparkler', 'Zimny ogień', 'Bengala', 'Stellina scintillante')),
@@ -376,6 +430,13 @@ export const CATALOG: Item[] = [
   item('flame', 'rainbow', '🌈', N('Радужное', 'Rainbow', 'Tęczowy', 'Arcoíris', 'Arcobaleno'), R('level', 100, 300, 3)),
   item('flame', 'sun', '☀️', N('Солнце', 'Sun', 'Słońce', 'Sol', 'Sole'), R('level', 150, 300)),
   item('flame', 'comet', '☄️', N('Комета', 'Comet', 'Kometa', 'Cometa', 'Cometa'), R('level', 250, 400, 5)),
+  item('flame', 'peach', '🍑', N('Персиковое', 'Peach', 'Brzoskwiniowy', 'Melocotón', 'Pesca'), R('level', 4, 60)),
+  item('flame', 'candle', '🕯️', N('Свеча', 'Candle', 'Świeca', 'Vela', 'Candela'), R('cook', 10, 100)),
+  item('flame', 'lantern', '🏮', N('Фонарь', 'Lantern', 'Latarnia', 'Farol', 'Lanterna'), R('dates', 10, 120)),
+  item('flame', 'torch', '🔦', N('Факел', 'Torch', 'Pochodnia', 'Antorcha', 'Torcia'), R('flame', 10, 120)),
+  item('flame', 'flyjar', '✨', N('Светлячки в банке', 'Fireflies in a jar', 'Świetliki w słoiku', 'Luciérnagas en un tarro', 'Lucciole nel barattolo'), R('taps', 21, 200)),
+  item('flame', 'twin', '💞', N('Два огня', 'Two flames', 'Dwa ognie', 'Dos fuegos', 'Due fuochi'), R('blind', 8, 350, 3)),
+  item('flame', 'phoenix', '🐦‍🔥', N('Феникс', 'Phoenix', 'Feniks', 'Fénix', 'Fenice'), R('flame', 120, 400, 4)),
   // Frames for the couple card — shared.
   item('frame', 'none', '⭕', N('Без рамки', 'No frame', 'Bez ramki', 'Sin marco', 'Senza cornice')),
   item('frame', 'newyear', '🎄', N('Еловый венок', 'Fir wreath', 'Świąteczny wieniec', 'Corona de abeto', 'Ghirlanda di abete')),
@@ -393,6 +454,12 @@ export const CATALOG: Item[] = [
   item('frame', 'dots', '🎪', N('Цирк', 'Circus', 'Cyrk', 'Circo', 'Circo'), R('events', 25, 200)),
   item('frame', 'rainbow', '🌈', N('Радуга', 'Rainbow', 'Tęcza', 'Arcoíris', 'Arcobaleno'), R('level', 120, 300, 3)),
   item('frame', 'royal', '👑', N('Королевская', 'Royal', 'Królewska', 'Real', 'Reale'), R('level', 200, 400, 4)),
+  item('frame', 'pearl', '🤍', N('Жемчужная', 'Pearl', 'Perłowa', 'Perla', 'Perla'), R('gifts', 2, 80)),
+  item('frame', 'shells', '🐚', N('Ракушки', 'Shells', 'Muszle', 'Conchas', 'Conchiglie'), R('trips', 2, 100)),
+  item('frame', 'orbit', '🪐', N('Орбита', 'Orbit', 'Orbita', 'Órbita', 'Orbita'), R('level', 70, 200)),
+  item('frame', 'bulbs', '💡', N('Бегущие огоньки', 'Running lights', 'Biegnące światełka', 'Luces en marcha', 'Luci in corsa'), R('events', 40, 200)),
+  item('frame', 'roses', '🌹', N('Живые розы', 'Living roses', 'Żywe róże', 'Rosas vivas', 'Rose vive'), R('notes', 120, 350, 3)),
+  item('frame', 'stardust', '🌠', N('Звёздная пыль', 'Stardust', 'Gwiezdny pył', 'Polvo de estrellas', 'Polvere di stelle'), R('level', 160, 350, 4)),
   // What the mascot wears — shared.
   item('hat', 'none', '🚫', N('Без шапочки', 'Nothing', 'Bez czapki', 'Sin nada', 'Niente')),
   item('hat', 'santa', '🎅', N('Колпак Деда Мороза', 'Santa hat', 'Czapka Mikołaja', 'Gorro de Papá Noel', 'Cappello di Babbo Natale')),
@@ -414,6 +481,13 @@ export const CATALOG: Item[] = [
   item('hat', 'rainbow', '🌈', N('Радуга', 'Rainbow', 'Tęcza', 'Arcoíris', 'Arcobaleno'), R('level', 50, 150)),
   item('hat', 'crown', '👑', N('Корона', 'Crown', 'Korona', 'Corona', 'Corona'), R('level', 75, 250, 3)),
   item('hat', 'medal', '🏅', N('Медаль за любовь', 'Medal for love', 'Medal za miłość', 'Medalla al amor', "Medaglia all'amore"), R('level', 300, 400, 5)),
+  item('hat', 'beanie', '🧶', N('Шапка с помпоном', 'Bobble hat', 'Czapka z pomponem', 'Gorro con pompón', 'Berretto col pompon')),
+  item('hat', 'chef', '🧑‍🍳', N('Поварской колпак', 'Chef hat', 'Czapka kucharska', 'Gorro de chef', 'Cappello da chef'), R('cook', 15, 100)),
+  item('hat', 'wreath', '🌼', N('Венок из цветов', 'Flower crown', 'Wianek', 'Corona de flores', 'Corona di fiori'), R('photos', 10, 100)),
+  item('hat', 'propeller', '🚁', N('Кепка с пропеллером', 'Propeller cap', 'Czapka ze śmigiełkiem', 'Gorra con hélice', "Berretto con l'elica"), R('quests', 60, 150)),
+  item('hat', 'butterfly', '🦋', N('Бабочки', 'Butterflies', 'Motyle', 'Mariposas', 'Farfalle'), R('moods', 30, 150)),
+  item('hat', 'halo', '😇', N('Нимб', 'Halo', 'Aureola', 'Aureola', 'Aureola'), R('gifts', 20, 300, 3)),
+  item('hat', 'wizard', '🧙', N('Шляпа волшебника', 'Wizard hat', 'Kapelusz czarodzieja', 'Sombrero de mago', 'Cappello da mago'), R('level', 130, 300, 3)),
   // Our Telegram community: joining it and boosting it (TG_PERKS below).
   item('flame', 'club', '💙', N('Огонёк клуба', 'Club flame', 'Płomyk klubu', 'Llama del club', 'Fiamma del club'), EV),
   item('frame', 'booster', '⚡', N('Рамка бустера', 'Booster frame', 'Ramka boostera', 'Marco de booster', 'Cornice del booster'), EV),

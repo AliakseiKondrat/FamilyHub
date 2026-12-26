@@ -117,7 +117,7 @@ export function NoteView({ id, onClose }: { id: string; onClose: () => void }) {
   return (
     <Sheet title={`💌 ${t('note.from', { name: from })}`} onClose={onClose}>
       {note.photo && s.photos.some((p) => p.id === note.photo) && <div className="note-photo"><BigPhoto id={note.photo} /></div>}
-      <div className="note-open" style={{ margin: '0 16px 14px' }}><Postcard id={note.card} text={note.text} /></div>
+      <div className="note-open" style={{ margin: '0 16px 14px' }}><Postcard id={note.card} text={note.text} greet /></div>
       <div className="col-hint" style={{ margin: '0 30px 14px' }}>{fmtDate(note.deliverAt.slice(0, 10), s.lang, { day: 'numeric', month: 'long' })}</div>
       {note.reply
         ? <Section header={mine ? t('note.yourReply') : t('note.replyFrom', { name: s.users[note.to].name })}><div className="row thought">{note.reply}</div></Section>

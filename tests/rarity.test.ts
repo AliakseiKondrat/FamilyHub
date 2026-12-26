@@ -1,6 +1,31 @@
 import { describe, expect, it } from 'vitest'
 import { CATALOG, LOOKS, SCENES, isCulture, landscape } from '../src/lib/catalog'
-import { RARITIES, isTheme, rarityOf, themesOf } from '../src/lib/rarity'
+import { AURA, MAGIC, RARITIES, isTheme, moves, rarityOf, themesOf } from '../src/lib/rarity'
+import { ART } from '../src/lib/art'
+
+describe('levels of things', () => {
+  const things = CATALOG.filter((i) => !isTheme(i)), kinds = [...new Set(things.map((i) => i.kind))]
+  it('every shelf has something on every level', () => {
+    for (const k of kinds) for (const r of RARITIES) expect(things.filter((i) => i.kind === k && rarityOf(i.id) === r).length, `${k} ${r}`).toBeGreaterThan(r === 'legendary' ? 1 : 2)
+  })
+  it('what is called epic or legendary moves, what is common or rare stands still, and only legendary things answer', () => {
+    for (const i of things) {
+      const n = RARITIES.indexOf(rarityOf(i.id))
+      expect(moves(i), i.id).toBe(n >= 2)
+      expect(!!MAGIC[i.id], i.id).toBe(n === 3)
+    }
+  })
+  it('magic belongs to real things and is drawn', () => {
+    const ids = CATALOG.map((i) => i.id)
+    expect(Object.keys(MAGIC).filter((x) => !ids.includes(x))).toEqual([])
+    expect(Object.keys(AURA).filter((x) => !ids.includes(`mascot:${x}`))).toEqual([])
+    expect([...Object.values(MAGIC).flat(), ...Object.values(AURA)].filter((g) => !ART[g])).toEqual([])
+  })
+  it('the more an answer costs, the later it opens: legendary things are never free, unless it is New Year', () => {
+    for (const i of things) if (rarityOf(i.id) === 'legendary' && i.id !== 'scene:fireworks') expect(i.rule?.price ?? 0, i.id).toBeGreaterThanOrEqual(250)
+    expect(new Set(CATALOG.map((i) => i.id)).size).toBe(CATALOG.length)
+  })
+})
 
 describe('levels of themes', () => {
   it('every theme of ours stands on exactly one level, none is lost', () => {

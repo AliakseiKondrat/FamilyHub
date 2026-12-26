@@ -8,6 +8,8 @@ import { joy } from '../lib/feel'
 import { say, type Line } from '../lib/voice'
 import { themedLines, themesNow } from '../lib/themed'
 import { fresh, praise, type Praise } from '../lib/praise'
+import { roomLines, type RoomLine } from '../lib/room'
+import { ACT_MS, type Act } from '../lib/gait'
 import { today } from '../lib/date'
 import type { State } from '../types'
 import { Critter } from './Critter'
@@ -31,6 +33,8 @@ export function useVoice() {
     say: (line: Line, n = 0) => say(item.key, line, s.lang, n),
     /** Petted: its own answers, now and then words about the moment. Asked once per touch: every call is a new line. */
     answer: () => fresh((Math.random() < 0.3 && themedLines(item.key, s.lang, themesNow(s))) || [...three(item.key, 'tap', s.lang), ...praise(item.key, 'pet', s.lang)]),
+    /** About what is going on in its room; null where it has no words for it. */
+    room: (what: RoomLine) => fresh(roomLines(item.key, what, s.lang)),
     /** Glad for you: about what has just been done, now and then about the moment. */
     cheer: (what: Praise) => {
       if (what !== 'done') return fresh(praise(item.key, what, s.lang))
@@ -49,12 +53,12 @@ export function useVoice() {
 }
 
 /** Little things a living creature does while nobody looks. */
-const IDLE = ['hop', 'look', 'tilt', 'stretch'] as const
-export type Act = (typeof IDLE)[number] | 'jump' | 'spin' | 'wiggle' | 'talk' | ''
+const IDLE: Act[] = ['hop', 'look', 'tilt', 'stretch']
+export type { Act }
 export function useAlive(on: boolean) {
   const [act, setAct] = useState<Act>('')
   const off = useRef<ReturnType<typeof setTimeout>>()
-  const play = (a: Act, len = 900) => {
+  const play = (a: Act, len = ACT_MS[a] ?? 900) => {
     clearTimeout(off.current)
     setAct('')
     // A frame in between, so the same movement can play twice in a row.

@@ -6,6 +6,7 @@ import { paintedTop } from './lib/walltop'
 import { getState } from './store'
 import { activeLook, lookOf } from './lib/unlocks'
 import { readable } from './lib/contrast'
+import { sectionColors } from './lib/sections'
 
 export type Accent = ModuleId | 'more' | 'settings'
 
@@ -33,20 +34,11 @@ export const PRESETS: Record<string, [string, string]> = {
   forest: ['#14532d', '#10b981'],
 }
 
-export const DEFAULT_ACCENT: Record<Accent, string> = {
-  today: 'indigo', calendar: 'sunset', tasks: 'ocean', groceries: 'lime', budget: 'emerald', watch: 'grape',
-  recipes: 'mango', pet: 'amber', travel: 'night', dates: 'rose', inbox: 'slate', lists: 'ocean',
-  couple: 'rose', cycle: 'bloom', wishlist: 'peach', us: 'peach', music: 'music', more: 'graphite', settings: 'graphite',
-}
-
-const ORDER = Object.keys(DEFAULT_ACCENT) as Accent[]
-/** A section's header colours: the person's own pick for that section, else the theme's single gradient, else the default. */
+/** A section's colours: the person's own pick for it, else its own hue in the tone of the theme (sections.ts). */
 export function accentColors(a: Accent, s: State = getState()): [string, string] {
   const own = s.design?.accents?.[a]
   if (own && PRESETS[own]) return PRESETS[own]
-  const look = lookOf(activeLook(s))
-  if (look.family) return look.family[Math.max(0, ORDER.indexOf(a)) % look.family.length]
-  return look.headers ?? PRESETS[DEFAULT_ACCENT[a]]
+  return sectionColors(lookOf(activeLook(s)), PRESETS.indigo)[a]
 }
 
 export const accentStyle = (a: Accent) => {

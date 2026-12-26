@@ -7,6 +7,7 @@ import { clay, lin } from './icons-more.mjs'
 
 /** The two colours behind each one, and the ink of its shadows. `all`: a portrait of the whole body, not of the head alone. */
 export const PETS = {
+  hamster: ['#ffe3ea', '#ffb0c2', '#6b3f16'], raccoon: ['#ffeab5', '#ffcb66', '#2a2d3a'], axolotl: ['#c4f1f5', '#74cfdc', '#8a2f57'], moonfox: ['#3b3f94', '#7b63d6', '#2c2470'],
   fox: ['#d9f3e6', '#8fd6bd', '#2b5a4a'], cat: ['#d5e6ff', '#9dbdf5', '#33488a'], dog: ['#cfeeff', '#86c8f0', '#5b3a24'], rabbit: ['#ffd9e6', '#ff9dbd', '#8a3f63'],
   bear: ['#ffe9b3', '#ffc861', '#5f3719'], panda: ['#d3f2c4', '#8ed07f', '#2d4a30'], koala: ['#e4dcff', '#b6a2f2', '#42406b'], lion: ['#c9efff', '#7fc4ee', '#7a3d0f'],
   hedgehog: ['#ffe0c4', '#ffb07c', '#4f2f1c'], sloth: ['#d9f5c8', '#93cf86', '#4a3524'], penguin: ['#d9f2ff', '#93cdf5', '#1f2d52'], owl: ['#3a3f86', '#6a5bb8', '#221a44'],

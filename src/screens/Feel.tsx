@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { G, Icon, ModIcon } from '../icons'
 import { useApp } from '../store'
 import { moduleLabel, useT } from '../i18n'
@@ -6,11 +6,24 @@ import { Check, Section, Sheet, Swipe, celebrate, haptic } from '../ui'
 import { ms } from '../lib/feel'
 import type { Character, ModuleId } from '../types'
 import { MascotFace } from './Voice'
+import { activeHat, activeMascot } from '../lib/unlocks'
 
 /*
  * Settings → Look: characters one can touch. Every card shows its character in a small loop, and the ground below
  * is made of the app's own parts (rows, checks, a screen, a window), so it moves and buzzes exactly like the app does.
  */
+
+/** The mascot whole, tall hat and wide tail included: its picture is framed by what is really drawn on it. */
+function PeekPet() {
+  const s = useApp()
+  const el = useRef<HTMLSpanElement>(null)
+  const who = `${activeMascot(s)} ${activeHat(s)}`
+  useLayoutEffect(() => {
+    const svg = el.current?.querySelector('svg'), b = svg?.getBBox?.()
+    if (svg && b?.width) svg.setAttribute('viewBox', `${b.x - 3} ${b.y - 3} ${b.width + 6} ${b.height + 6}`)
+  }, [who])
+  return <span className="md-pet" ref={el}><MascotFace key={who} size={38} /></span>
+}
 
 /** A task being ticked off over and over, the way this character does it. */
 export function MoodDemo({ id }: { id: Character }) {
@@ -18,7 +31,7 @@ export function MoodDemo({ id }: { id: Character }) {
     <span className={`md md-${id}`} aria-hidden>
       <i className="md-check"><Icon name="check" />{id === 'lively' && Array.from({ length: 8 }, (_, i) => <i key={i} className="md-spark" style={{ rotate: `${i * 45}deg` }}><i /></i>)}</i>
       <i className="md-line" />
-      {id === 'cozy' && <span className="md-pet"><MascotFace size={38} /></span>}
+      {id === 'cozy' && <PeekPet />}
     </span>
   )
 }

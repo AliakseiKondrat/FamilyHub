@@ -28,7 +28,7 @@ import { WidgetBuilder, WidgetInstall } from './Widgets'
 import { COMMUNITY_URL, inTelegram, telegramLinkCode, telegramPerks, telegramStatus, telegramUnlink } from '../lib/telegram'
 import { addDays, fmtDate, LOCALES, today } from '../lib/date'
 import { countRecords, readBackup } from '../lib/backup'
-import { accentColors, DEFAULT_ACCENT, PRESETS } from '../theme'
+import { accentColors, PRESETS } from '../theme'
 import { catTitle } from '../lib/cats'
 import type { Category, Lang, ModuleId, State, StatusPreset, UserId } from '../types'
 import { BLOCK_LABEL } from './TodaySetup'
@@ -424,13 +424,13 @@ function ModuleSheet({ id, onClose }: { id: ModuleId; onClose: () => void }) {
   const [title, setTitle] = useState(s.modules[id]?.title ?? '')
   const [emoji, setEmoji] = useState(moduleLabel(s, id).emoji)
   const [hidden, setHidden] = useState(!!s.modules[id]?.hidden)
-  const [accent, setAccent] = useState(s.design.accents[id] ?? DEFAULT_ACCENT[id])
+  const [accent, setAccent] = useState(s.design.accents[id])
   const def = t(`mod.${id}` as TKey)
   return (
     <Sheet title={`${emoji} ${title || def}`} onClose={onClose}
       onDone={() => update((st) => {
         st.modules[id] = { title: title.trim() || undefined, emoji: emoji === DEFAULT_EMOJI[id] ? undefined : emoji, hidden: hidden || undefined }
-        st.design = { ...st.design, accents: { ...st.design.accents, [id]: accent === DEFAULT_ACCENT[id] ? undefined : accent } }
+        st.design = { ...st.design, accents: { ...st.design.accents, [id]: accent } }
       })}>
       <Section footer={`${t('defaultName')}: ${def}`}>
         <TextRow value={title} onChange={setTitle} placeholder={def} />
@@ -439,7 +439,7 @@ function ModuleSheet({ id, onClose }: { id: ModuleId; onClose: () => void }) {
       <Section header={t('color')}>
         <div className="preset-grid">
           {Object.entries(PRESETS).map(([pid, [a, b]]) => (
-            <button key={pid} className={'preset' + (pid === accent ? ' on' : '')} style={{ background: `linear-gradient(135deg, ${a}, ${b})` }} onClick={() => setAccent(pid)} aria-label={pid} />
+            <button key={pid} className={'preset' + (pid === accent ? ' on' : '')} style={{ background: `linear-gradient(135deg, ${a}, ${b})` }} onClick={() => setAccent(pid === accent ? undefined : pid)} aria-label={pid} />
           ))}
         </div>
       </Section>

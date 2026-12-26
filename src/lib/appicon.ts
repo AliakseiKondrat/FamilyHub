@@ -1,8 +1,8 @@
-import type { Design } from '../types'
 import { ICON_IDS, type IconId } from './iconlist'
 
 /*
- * The app's icon: chosen by hand, or else the one that goes with the look (scripts/icons.mjs draws them all).
+ * The app's icon is a choice of its own, it does not depend on the look (scripts/icons.mjs draws them all).
+ * Until one is chosen, the device keeps the icon it has.
  *
  * What a phone allows a web app: Android's Chrome compares the manifest on launch and offers the new icon by itself.
  * iOS takes the icon once, when the app is put on the Home Screen, so there a new icon means adding it again:
@@ -10,11 +10,11 @@ import { ICON_IDS, type IconId } from './iconlist'
  */
 const KEY = 'familyhub:icon'
 const known = (x: string | null | undefined): IconId | null => (ICON_IDS.includes(x as IconId) ? (x as IconId) : null)
-export const iconOf = (d: Pick<Design, 'icon' | 'skin'>): IconId => known(d.icon) ?? d.skin ?? 'glass'
 
 /** The icon asked for in the address: this page was opened to put its icon on the Home Screen. */
 export const askedLook = (search = location.search): IconId | null => known(new URLSearchParams(search).get('look'))
 export const savedLook = (): IconId => { try { return known(localStorage.getItem(KEY)) ?? 'glass' } catch { return 'glass' } }
+export const iconOf = (d: { icon?: IconId }): IconId => known(d.icon) ?? savedLook()
 export const iconUrl = (icon: IconId, size: 180 | 192 | 512 = 192) => `icons/${icon}-${size}.png`
 /** The small copy: always on the device, also without a connection. */
 export const iconThumb = (icon: IconId) => `icons/${icon}-t.jpg`
