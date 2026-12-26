@@ -1887,6 +1887,19 @@ textarea.cap, .title .cap, .large-title .cap { display: inline-block; }
 .ai-card small, .ai-hint small { display: block; margin-top: 3px; font-size: 13.5px; line-height: 1.35; color: var(--label2); }
 .ai-card .chip { margin-top: 10px; }
 .ai-big { display: block; width: 124px; height: 124px; border-radius: 28px; margin: 10px auto 18px; box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.55); }
+.ai-now { margin: 6px auto 12px; width: 116px; text-align: center; animation: sorter-in calc(0.35s * var(--pace)) var(--spring); }
+.ai-now img { display: block; width: 116px; height: 116px; border-radius: 27px; background-size: cover; box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.55); }
+.ai-now figcaption { margin-top: 8px; font-size: 13px; color: var(--label2); }
+.ai-note { margin: 0 20px 14px; font-size: 14px; line-height: 1.4; text-align: center; text-wrap: pretty; color: var(--label2); }
+.ai-put { position: sticky; bottom: calc(var(--safe-b) + 14px); display: block; margin: 20px auto 6px; padding: 13px 24px; font-size: 16px; box-shadow: 0 10px 26px -8px rgba(0, 0, 0, 0.6); }
+.ai-h { margin: 18px 20px 10px; font-size: 15px; font-weight: 700; }
+.ai-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 14px 8px; padding: 0 14px; }
+.ai-tile { align-self: start; min-width: 0; padding: 4px 0; border: 0; background: none; color: var(--label2); text-align: center; }
+.ai-tile img { display: block; width: 62px; height: 62px; margin: 0 auto; border-radius: 15px; box-shadow: 0 4px 10px -4px rgba(0, 0, 0, 0.4); transition: box-shadow 0.2s, transform calc(0.25s * var(--pace)) var(--spring); }
+.ai-tile:active img { transform: scale(0.92); }
+.ai-tile.on img { box-shadow: 0 0 0 3px var(--cell), 0 0 0 6px var(--blue); }
+.ai-tile small { display: block; margin-top: 9px; font-size: 12px; line-height: 1.2; overflow-wrap: anywhere; }
+.ai-tile.on small { color: var(--label); font-weight: 700; }
 .ai-steps { margin: 0 22px 20px; padding-left: 22px; display: grid; gap: 10px; font-size: 16px; line-height: 1.4; }
 .ai-steps li::marker { color: var(--blue); font-weight: 700; }
 a.row { text-decoration: none; }

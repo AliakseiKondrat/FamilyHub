@@ -1,4 +1,4 @@
-import { applyIcon } from './lib/appicon'
+import { applyIcon, iconOf } from './lib/appicon'
 import type { CSSProperties } from 'react'
 import type { Look } from './lib/catalog'
 import type { ModuleId, State } from './types'
@@ -64,7 +64,7 @@ export function applyDesign(s: State, theme: 'light' | 'dark') {
   el.dataset.text = d.textSize
   const skin = d.skin ?? 'glass'
   el.dataset.skin = skin
-  applyIcon(skin)
+  applyIcon(iconOf(d))
   el.dataset.mood = d.mood ?? 'now'
   // Every new look draws its own header and cards; the glass and header options belong to «Glass».
   el.dataset.header = skin === 'glass' ? d.header : 'soft'

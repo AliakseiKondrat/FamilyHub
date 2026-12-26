@@ -1,19 +1,32 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { applyIcon, askedLook, deviceOf, iconUrl, LOOKS_WITH_ICON, savedLook } from '../src/lib/appicon'
+import { applyIcon, askedLook, deviceOf, iconOf, iconThumb, iconUrl, savedLook } from '../src/lib/appicon'
+import { ICON_IDS, LOOK_ICONS, PET_ICONS, type IconId } from '../src/lib/iconlist'
+import { CRITTERS } from '../src/lib/critters'
 import { SKINS } from '../src/screens/Looks'
 
 const href = (rel: string) => document.querySelector(`link[rel="${rel}"]`)?.getAttribute('href')
 beforeEach(() => { document.head.innerHTML = '<link rel="icon" href="a"><link rel="apple-touch-icon" href="b"><link rel="manifest" href="c">' })
 
-describe('the icon goes with the look', () => {
-  it('every look has its pictures, and index.html and the build know it', () => {
-    expect(LOOKS_WITH_ICON).toEqual(SKINS)
-    for (const k of SKINS) {
+describe('the icon of the app', () => {
+  it('every icon has its pictures, and index.html knows it by name', () => {
+    expect([...LOOK_ICONS]).toEqual(SKINS)
+    const inline = /\^\(([a-z|]+)\)\$/.exec(readFileSync('index.html', 'utf8'))![1].split('|')
+    expect(['glass', ...inline].sort()).toEqual([...ICON_IDS].sort())
+    expect(new Set(ICON_IDS).size).toBe(ICON_IDS.length)
+    expect([...PET_ICONS].sort()).toEqual(Object.keys(CRITTERS).sort())
+    for (const k of ICON_IDS) {
+      expect(k).toMatch(/^[a-z]+$/) // the service worker takes only such names
       for (const z of [180, 192, 512] as const) expect(existsSync('public/' + iconUrl(k, z)), k + z).toBe(true)
-      expect(readFileSync('vite.config.ts', 'utf8')).toContain(`'${k}'`)
-      expect(readFileSync('index.html', 'utf8')).toContain(k)
+      expect(existsSync('public/' + iconThumb(k)), k).toBe(true)
     }
+  })
+  it('goes with the look until one is chosen, and a name it does not know is not an icon', () => {
+    expect(iconOf({})).toBe('glass')
+    expect(iconOf({ skin: 'clay' })).toBe('clay')
+    expect(iconOf({ skin: 'clay', icon: 'fox' })).toBe('fox')
+    expect(iconOf({ skin: 'clay', icon: 'from-a-newer-version' as IconId })).toBe('clay')
+    expect(askedLook('?look=window')).toBe('window')
   })
   it('changes all three links and remembers the look', () => {
     applyIcon('clay')

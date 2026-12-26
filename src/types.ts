@@ -1,3 +1,4 @@
+import type { IconId } from './lib/iconlist'
 import type { WidgetCfg } from '../supabase/functions/api/widget'
 export type UserId = 'a' | 'j'
 export type Who = UserId | 'both'
@@ -300,6 +301,8 @@ export interface Design {
   mood?: Character
   /** Signs of sections, categories and settings: drawn in one line, or emoji. */
   icons?: 'line' | 'emoji'
+  /** The app's icon chosen by hand; without it the icon goes with the look. */
+  icon?: IconId
 }
 export type Skin = 'glass' | 'paper' | 'magazine' | 'midnight' | 'clay' | 'nordic'
 export type Character = 'now' | 'calm' | 'lively' | 'cozy'

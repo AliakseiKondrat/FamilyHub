@@ -6,7 +6,7 @@ import { consumeSkipLeave, setWideNav, useNav, type Route, type Tab } from './na
 import { liveModule, moduleOrder } from './defaults'
 import { Icon, Section, Sheet, TextRow, haptic, toast } from './ui'
 import { accentColors, applyDesign, paintStatus } from './theme'
-import { iconUrl } from './lib/appicon'
+import { iconOf, iconThumb } from './lib/appicon'
 import type { ModuleId } from './types'
 import Today from './screens/Today'
 import Groceries from './screens/Groceries'
@@ -109,7 +109,7 @@ function Sidebar() {
   return (
     <aside className="sidebar lg">
       <div className="sb-head">
-        <img className="sb-logo" src={iconUrl(s.design.skin ?? 'glass')} alt="" />
+        <img className="sb-logo" src={iconThumb(iconOf(s.design))} alt="" />
         <div><b>Family Hub</b><span>{s.users[s.me].emoji} {s.users[s.me].name}</span></div>
       </div>
       <button title={t('search')} className={'sb-item' + (nav.stack.some((r) => 'search' in r) ? ' on' : '')} onClick={() => { const top = nav.stack[nav.stack.length - 1]; nav.search(!top ? nav.tab : 'mod' in top ? top.mod : undefined) }} style={{ marginBottom: 8 }}>

@@ -1,15 +1,16 @@
 /*
- * The app's icon, one for each look, drawn here and rendered to public/icons/<look>-<size>.png.
+ * The app's icons, rendered to public/icons/<name>-<size>.png: one for each look, drawn here, and those to choose from (icons-more.mjs, icons-pets.mjs).
  * One picture everywhere — a house with a heart in it — made of what the look is made of: glass, paper, print, light, clay, felt.
- *   node scripts/icons.mjs            (needs Playwright, which is not a dependency of the app; PW=<any file next to its node_modules>)
+ *   node scripts/icons.mjs [name …]   (needs Playwright, which is not a dependency of the app; PW=<any file next to its node_modules>)
  *
  * iOS and Android cut the corners themselves, so the square is filled edge to edge and the house stays inside the middle 80 %.
  */
 import { createRequire } from 'node:module'
 import { writeFileSync } from 'node:fs'
+import { HEART, MORE } from './icons-more.mjs'
+import { petIcons } from './icons-pets.mjs'
 const { chromium } = createRequire(process.env.PW ?? import.meta.url)('playwright')
 
-const HEART = 'M256 356C196 314 184 276 206 254c18-17 40-9 50 12 10-21 32-29 50-12 22 22 10 60-50 102Z'
 // One soft outline: the roof with round eaves and the walls. The sharp one is for print.
 const HOUSE = 'M238 119q18-16 36 0l130 117q14 13 8 24-5 9-20 9h-14v101q0 28-28 28H162q-28 0-28-28V269h-14q-15 0-20-9-6-11 8-24Z'
 const g = (id, a, b, more = 'x2="0" y2="1"') => `<linearGradient id="${id}" x1="0" y1="0" ${more}><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`
@@ -53,10 +54,13 @@ export const ICONS = {
 }
 
 const b = await chromium.launch({ channel: 'chrome' }), p = await b.newPage()
-for (const [look, svg] of Object.entries(ICONS)) for (const size of [180, 192, 512]) {
+const only = process.argv.slice(2)
+// 168 is the small copy for the picker: light enough to be kept on the phone for work without a connection.
+for (const [look, svg] of Object.entries({ ...ICONS, ...MORE, ...await petIcons(p) })) if (!only.length || only.includes(look)) for (const size of [168, 180, 192, 512]) {
   await p.setViewportSize({ width: size, height: size })
   await p.setContent(`<body style="margin:0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="${size}" height="${size}" style="display:block">${svg}</svg>`)
-  writeFileSync(`public/icons/${look}-${size}.png`, await p.screenshot())
+  if (size === 168) writeFileSync(`public/icons/${look}-t.jpg`, await p.screenshot({ type: 'jpeg', quality: 86 }))
+  else writeFileSync(`public/icons/${look}-${size}.png`, await p.screenshot())
 }
 await b.close()
 console.log('icons written')

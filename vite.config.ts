@@ -2,8 +2,9 @@ import { defineConfig, type Plugin } from 'vite'
 import { readFileSync, writeFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { EXTRA_ICONS, ICON_IDS } from './src/lib/iconlist'
 
-/** One manifest for each look: the same app, another icon. Android compares them on launch and offers the new icon. */
+/** One manifest for each icon: the same app, another icon. Android compares them on launch and offers the new icon. */
 const lookManifests = (): Plugin => ({
   name: 'look-manifests',
   apply: 'build',
@@ -13,7 +14,7 @@ const lookManifests = (): Plugin => ({
     order: 'post',
     handler(o) {
       const m = readFileSync(`${o.dir}/manifest.webmanifest`, 'utf8')
-      for (const look of ['glass', 'paper', 'magazine', 'midnight', 'clay', 'nordic']) writeFileSync(`${o.dir}/manifest-${look}.webmanifest`, m.replaceAll('icons/glass-', `icons/${look}-`))
+      for (const look of ICON_IDS) writeFileSync(`${o.dir}/manifest-${look}.webmanifest`, m.replaceAll('icons/glass-', `icons/${look}-`))
     },
   },
 })
@@ -29,9 +30,9 @@ export default defineConfig({
       strategies: 'injectManifest',
       srcDir: 'src',
       filename: 'sw.ts',
-      // The big icons are only read while installing.
-      injectManifest: { globPatterns: ['**/*.{js,css,html,png,svg}'], globIgnores: ['icons/*-512.png', 'icons/icon-*.png', 'icons/apple-touch-icon.png'] },
-      includeAssets: ['icons/*-180.png', 'icons/*-192.png'],
+      // The big icons are only read while installing; of those to choose from, the small copies are enough on the device.
+      injectManifest: { globPatterns: ['**/*.{js,css,html,png,svg,jpg}'], globIgnores: ['icons/*-512.png', ...EXTRA_ICONS.map((x) => `icons/${x}-1*.png`), 'icons/icon-*.png', 'icons/apple-touch-icon.png'] },
+      includeAssets: ['icons/*-t.jpg'],
       manifest: {
         name: 'Family Hub',
         short_name: 'Family Hub',
