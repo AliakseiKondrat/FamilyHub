@@ -8,7 +8,7 @@ import { hasAt, isIngredient, weekNeeds } from '../src/lib/pantry'
 import { KEYS, planEvening, plus, startAt } from '../src/lib/evening'
 import { liveModule, upgradePrefs } from '../src/defaults'
 import { monthStory } from '../src/lib/spending'
-import { often, visited } from '../src/lib/often'
+import { often, oftenTiles, visited } from '../src/lib/often'
 import { sameThing, shelfOf, termOf } from '../src/lib/terms'
 import { place } from '../src/screens/TodaySetup'
 import { playlistOf, songForMe } from '../src/screens/Music'
@@ -104,10 +104,31 @@ describe('small helpers', () => {
     expect(flagOf('NO')).toBe('🇳🇴')
   })
   it('the most opened section goes first', () => {
-    localStorage.removeItem('familyhub:often')
+    localStorage.clear()
     expect(often(['budget', 'music', 'pet'], 2)).toEqual(['budget', 'music'])
     visited('pet'); visited('pet'); visited('music')
     expect(often(['budget', 'music', 'pet'], 2)).toEqual(['pet', 'music'])
+  })
+  it('habits have their hours and grow old', () => {
+    localStorage.clear()
+    const at = (day: number, h: number) => new Date(2026, 11, day, h).getTime()
+    for (const d of [20, 21, 22, 23]) { visited('recipes', at(d, 19)); visited('inbox', at(d, 8)) }
+    expect(often(['budget', 'inbox', 'recipes'], 1, at(24, 19))).toEqual(['recipes'])
+    expect(often(['budget', 'recipes', 'inbox'], 1, at(24, 8))).toEqual(['inbox'])
+    // Two months later one visit a day before outweighs the old evenings.
+    visited('travel', new Date(2027, 1, 22, 12).getTime())
+    expect(often(['recipes', 'inbox', 'travel'], 1, new Date(2027, 1, 23, 19).getTime())).toEqual(['travel'])
+  })
+  it('tiles keep their places: a new one takes the place of the one that left', () => {
+    localStorage.clear()
+    const from = ['budget', 'music', 'pet', 'travel', 'watch'] as const, noon = new Date(2026, 11, 24, 12).getTime()
+    expect(oftenTiles([...from], 2, noon)).toEqual(['budget', 'music'])
+    visited('music', noon); visited('music', noon); visited('watch', noon)
+    expect(oftenTiles([...from], 2, noon)).toEqual(['watch', 'music'])
+    visited('pet', noon) // the same as «watch»: not enough to push it out
+    expect(oftenTiles([...from], 2, noon)).toEqual(['watch', 'music'])
+    visited('pet', noon)
+    expect(oftenTiles([...from], 2, noon)).toEqual(['pet', 'music'])
   })
   it('removed sections lead somewhere that exists', () => {
     expect(liveModule('home')).toBe('tasks'); expect(liveModule('archive')).toBe('inbox'); expect(liveModule('photos')).toBe('dates'); expect(liveModule('nope')).toBeUndefined()

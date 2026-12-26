@@ -1,6 +1,7 @@
 import type { Dict } from '../i18n'
 
 const it: Partial<Dict> = {
+  'more.pinned': "Fissato",
   'ai.g.pets': "I nostri animali",
   'ai.pick': "Scegli icona",
   'ai.auto': "Come l’aspetto",
@@ -224,7 +225,7 @@ const it: Partial<Dict> = {
   'guide.cycle.cal': "Previsione",
   'guide.cycle.calBody': "I giorni chiari sono una previsione. Se coincide con un viaggio, l’app avviserà.",
   'guide.more.often': "Le più usate in alto",
-  'guide.more.oftenBody': "Le quattro sezioni che apri di più. Tieni premuto per fissarne una.",
+  'guide.more.oftenBody': "Qui si raccoglie da solo ciò che apri di più a quest’ora. Tieni premuta una sezione per fissarla.",
   'pet.log': "Diario",
   'pet.card': "Scheda salute",
   'pet.fill': "Completa il profilo",
@@ -431,7 +432,7 @@ const it: Partial<Dict> = {
   'more.u.couple': "giorni insieme",
   'more.often': "Spesso",
   'more.all': "Tutte",
-  'more.oftenHint': "In alto c’è ciò che apri di più. Tieni premuta una sezione per fissarla con una stella.",
+  'more.oftenHint': "Prima ciò che hai fissato con la stella, poi ciò che apri di più a quest’ora. Cambia da solo. Tieni premuta una sezione per fissarla.",
   'addm.title': "Aggiungi",
   'addm.tasks': "Attività",
   'addm.calendar': "Evento",

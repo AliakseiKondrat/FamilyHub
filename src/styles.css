@@ -690,6 +690,7 @@ svg.pic.tinted { color: color-mix(in srgb, var(--c) 72%, var(--label)); }
 .mod-tile.fav .card-emoji { background: rgba(255, 255, 255, 0.24); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45); }
 .mod-tile.fav .card-label { color: #fff; font-size: 17px; font-weight: 700; margin-top: auto; }
 .mod-tile.fav .card-num { color: rgba(255, 255, 255, 0.92); font-size: 26px; }
+.pin-star { display: inline-block; width: 13px; height: 13px; margin-left: 6px; opacity: 0.85; } .pin-star svg { display: block; width: 100%; height: 100%; fill: currentColor; }
 .fav-star { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); color: var(--label3); transition: transform calc(0.3s * var(--pace)) var(--spring), background 0.2s, color 0.2s; }
 .fav-star svg { width: 18px; height: 18px; }
 .fav-star.on { background: #ffcc00; color: #fff; transform: scale(1.08); }

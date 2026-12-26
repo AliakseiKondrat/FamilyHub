@@ -1,6 +1,7 @@
 import type { Dict } from '../i18n'
 
 const en: Partial<Dict> = {
+  'more.pinned': "Pinned",
   'ai.g.pets': "Our animals",
   'ai.pick': "Choose an icon",
   'ai.auto': "Same as the look",
@@ -224,7 +225,7 @@ const en: Partial<Dict> = {
   'guide.cycle.cal': "Forecast",
   'guide.cycle.calBody': "Pale days are an approximate forecast. If it meets a trip, the app will tell you.",
   'guide.more.often': "Frequent on top",
-  'guide.more.oftenBody': "The four sections you open most. Hold any to pin it.",
+  'guide.more.oftenBody': "What you open most at this time of day gathers here by itself. Hold any section to pin it.",
   'pet.log': "Journal",
   'pet.card': "Health card",
   'pet.fill': "Fill in the profile",
@@ -431,7 +432,7 @@ const en: Partial<Dict> = {
   'more.u.couple': "days together",
   'more.often': "Often",
   'more.all': "All",
-  'more.oftenHint': "On top is what you open most. Hold a section to pin it there with a star.",
+  'more.oftenHint': "Pinned with a star first, then what you open most at this time of day. It changes by itself. Hold a section to pin it.",
   'addm.title': "Add",
   'addm.tasks': "Task",
   'addm.calendar': "Event",

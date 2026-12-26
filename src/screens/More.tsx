@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { G, ModIcon } from '../icons'
 import { update, useApp, visible } from '../store'
 import { moduleLabel, useT, type TKey } from '../i18n'
@@ -10,7 +10,7 @@ import { moduleOrder } from '../defaults'
 import { accentColors } from '../theme'
 import type { ModuleId, State } from '../types'
 import { findDeviceUrl, usePlatform } from '../lib/platform'
-import { often } from '../lib/often'
+import { oftenTiles } from '../lib/often'
 import { laterNotes } from './Later'
 import { useTogether } from './UsHub'
 
@@ -90,7 +90,7 @@ function MiniTile({ id, editing }: { id: ModuleId; editing: boolean }) {
   )
 }
 
-function Tile({ id, big, editing }: { id: ModuleId; big?: boolean; editing: boolean }) {
+function Tile({ id, editing }: { id: ModuleId; editing: boolean }) {
   const s = useApp()
   const t = useT()
   const nav = useNav()
@@ -100,15 +100,14 @@ function Tile({ id, big, editing }: { id: ModuleId; big?: boolean; editing: bool
   const press = useTilePress(id, editing, () => nav.push({ mod: id }), (added) => toast(added ? t('favAdded') : t('favRemoved')))
   const n = count(s, id)
   return (
-    <button className={'card mod-tile' + (big ? ' fav' : '') + (editing ? ' editing' : '')} {...press}
-      style={big ? { '--a1': c1, '--a2': c2 } as CSSProperties : undefined}>
+    <button className={'card mod-tile fav' + (editing ? ' editing' : '')} {...press} style={{ '--a1': c1, '--a2': c2 } as CSSProperties}>
       <div className="card-top">
-        <span className="card-emoji" style={big ? undefined : { background: `linear-gradient(135deg, ${c1}, ${c2})` }}><ModIcon id={id} /></span>
+        <span className="card-emoji"><ModIcon id={id} /></span>
         {editing
           ? <span className={'fav-star' + (fav ? ' on' : '')}><Icon name="star" /></span>
           : <span className={'card-num' + (typeof n === 'string' && n.length > 3 ? ' small' : '')}>{n}</span>}
       </div>
-      <span className="card-label">{l.title}</span>
+      <span className="card-label">{l.title}{fav && !editing && <span className="pin-star" role="img" aria-label={t('more.pinned')}><Icon name="star" /></span>}</span>
     </button>
   )
 }
@@ -121,19 +120,36 @@ export default function More() {
   const [editing, setEditing] = useState(false)
   // Everything not already in the tab bar; the cycle tracker only exists for Julia.
   const mods = moduleOrder(s).filter((m) => !s.prefs.tabs.includes(m) && !s.modules[m]?.hidden && (m !== 'cycle' || s.me === 'j'))
-  // On top: what the person starred, then what they open most; the full list below never moves.
+  // On top: what the person starred, then at least two places for what they open most now; the full list below never moves.
   const favs = (s.prefs.favorites ?? []).filter((m) => mods.includes(m))
-  const used = useMemo(() => often(moduleOrder(s), 99), [])  // eslint-disable-line react-hooks/exhaustive-deps
-  const top = [...favs, ...used.filter((m) => mods.includes(m) && !favs.includes(m))].slice(0, Math.max(4, favs.length + (favs.length % 2)))
+  const size = Math.max(4, favs.length + 2 + (favs.length % 2))
+  const rest = mods.filter((m) => !favs.includes(m)), key = rest.join() + size
+  const [now, setNow] = useState(() => ({ key, tiles: oftenTiles(rest, size - favs.length) }))
+  if (now.key !== key) setNow({ key, tiles: oftenTiles(rest, size - favs.length) })
+  // The tiles change while they are out of sight: under an opened section, or when the app was put away and taken out again.
+  const covered = nav.stack.length > 0
+  const fresh = useRef(() => {})
+  fresh.current = () => setNow({ key, tiles: oftenTiles(rest, size - favs.length) })
+  useEffect(() => {
+    if (!covered) return
+    const timer = setTimeout(() => fresh.current(), 700)
+    return () => clearTimeout(timer)
+  }, [covered])
+  useEffect(() => {
+    const back = () => { if (!document.hidden) fresh.current() }
+    document.addEventListener('visibilitychange', back)
+    return () => document.removeEventListener('visibilitychange', back)
+  }, [])
+  const top = [...favs, ...now.tiles]
   return (
     <Screen title={t('more')} accent="more"
       right={<GlassButton icon={editing ? 'check' : 'pencil'} label={editing ? t('done') : t('edit')} tint={editing} onClick={() => { haptic(); setEditing(!editing) }} />}
       end={<GlassButton icon="gear" label={t('settings')} onClick={() => nav.settings()} />}>
       <div className="section-header more-h"><span>{t('more.often')}</span></div>
-      <div className="cards fav-cards">{top.map((id) => <Tile key={id} id={id} big editing={editing} />)}</div>
+      <div className="cards fav-cards">{top.map((id) => <Tile key={id} id={id} editing={editing} />)}</div>
+      <div className="section-footer more-f">{t('more.oftenHint')}</div>
       <div className="section-header more-h"><span>{t('more.all')}</span></div>
       <div className="more-grid all">{mods.map((id) => <MiniTile key={id} id={id} editing={editing} />)}</div>
-      <div className="section-footer more-f">{t('more.oftenHint')}</div>
       <div className="section">
         <div className="list">
           <button className="row tap with-icon" onClick={() => nav.settings()}>

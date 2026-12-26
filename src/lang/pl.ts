@@ -1,6 +1,7 @@
 import type { Dict } from '../i18n'
 
 const pl: Partial<Dict> = {
+  'more.pinned': "Przypięte",
   'ai.g.pets': "Nasze zwierzaki",
   'ai.pick': "Wybierz ikonę",
   'ai.auto': "Jak wygląd",
@@ -224,7 +225,7 @@ const pl: Partial<Dict> = {
   'guide.cycle.cal': "Prognoza",
   'guide.cycle.calBody': "Blade dni to przybliżona prognoza. Jeśli wypadnie w podróży, aplikacja podpowie.",
   'guide.more.often': "Częste na górze",
-  'guide.more.oftenBody': "Cztery sekcje, które otwierasz najczęściej. Przytrzymaj, aby przypiąć.",
+  'guide.more.oftenBody': "Tu samo zbiera się to, co najczęściej otwierasz o tej porze. Przytrzymaj sekcję, aby ją przypiąć.",
   'pet.log': "Dziennik",
   'pet.card': "Karta zdrowia",
   'pet.fill': "Uzupełnij profil",
@@ -431,7 +432,7 @@ const pl: Partial<Dict> = {
   'more.u.couple': "dni razem",
   'more.often': "Często",
   'more.all': "Wszystkie",
-  'more.oftenHint': "Na górze jest to, co otwierasz najczęściej. Przytrzymaj sekcję, aby przypiąć ją gwiazdką.",
+  'more.oftenHint': "Najpierw przypięte gwiazdką, dalej to, co najczęściej otwierasz o tej porze. Zmienia się samo. Przytrzymaj sekcję, aby ją przypiąć.",
   'addm.title': "Dodaj",
   'addm.tasks': "Zadanie",
   'addm.calendar': "Wydarzenie",
