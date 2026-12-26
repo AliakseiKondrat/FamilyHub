@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from 'react'
-import type { RealtimeChannel, Session } from '@supabase/supabase-js'
+import { createClient, type RealtimeChannel, type Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
+import { SUPABASE_KEY, SUPABASE_URL } from './config'
+import { telegramAttach } from './lib/telegram'
 import { getState, replaceState, setChangeHook } from './store'
 import { blankState } from './demo'
 import { periodDays } from './lib/cycle'
@@ -327,6 +329,31 @@ export async function signUp(email: string, password: string) {
   const { data, error } = await supabase!.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } })
   if (error) return { error: error.message }
   return { needsConfirm: !data.session }
+}
+
+/**
+ * Give a Telegram-only account an email and password. The email account signs in (or up) on a side client, so nothing
+ * changes here until the server has moved the couple over to it; then this device continues as that account.
+ */
+export async function attachEmail(email: string, password: string): Promise<{ ok?: true; confirm?: true; error?: string }> {
+  const side = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'familyhub-attach' } })
+  let { data: { session }, error } = await side.auth.signInWithPassword({ email, password })
+  if (error && /not confirmed/i.test(error.message)) return { confirm: true }
+  if (error && /invalid login credentials/i.test(error.message)) {
+    const wrong = error.message
+    const up = await side.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } })
+    if (up.error) return { error: /already/i.test(up.error.message) ? wrong : up.error.message }
+    // Supabase doesn't say that the address is taken, it answers with a user without identities: the password was wrong.
+    if (!up.data.session) return up.data.user && !up.data.user.identities?.length ? { error: wrong } : { confirm: true }
+    session = up.data.session; error = null
+  }
+  if (error || !session) return { error: error?.message ?? '?' }
+  const r = await telegramAttach(session.access_token)
+  if (!r.ok) return { error: r.error ?? '?' }
+  // The same person in the same couple: keep this device's data and unsent edits instead of starting clean.
+  if (r.moved) localStorage.setItem(USER_KEY, session.user.id)
+  const { error: swap } = await supabase!.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token })
+  return swap ? { error: swap.message } : { ok: true }
 }
 
 export async function signOut() {

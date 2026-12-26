@@ -4,6 +4,8 @@
 //  - { type: 'setup' } + developer's JWT   point the bot's webhook here and add the «open app» menu button
 //  - { type: 'linkCode' } + user JWT       a one-time code for t.me/<bot>?start=<code> (link Telegram to an existing account)
 //  - { type: 'status' | 'unlink' } + JWT   is my Telegram linked / forget it
+//  - { type: 'attachEmail', emailToken } + JWT  give a Telegram-only account an email (both sign-ins prove themselves)
+//  - t.me/<bot>?start=j_<code> | r_<couple>  the partner's invite / «invite another couple»: the app opens with it filled in
 //  - { type: 'diag' } + developer's JWT    the bot's health: webhook, delivery errors, how many people are linked
 //  - { type: 'perks' } + user JWT          community membership and boosts of my linked Telegram (rewards)
 //  - { type: 'post', text, pin? } + dev JWT a post in our community from the bot (HTML), optionally pinned
@@ -84,6 +86,15 @@ function guessTarget(text: string): (typeof TARGETS)[number] | null {
   // Shops: Polish first (that's where we live), Spanish for the move, and the big international ones.
   if (/allegro\.|olx\.pl|ceneo\.|empik\.|mediaexpert|x-kom|euro\.com\.pl|morele\.|mediamarkt|komputronik|vinted\.|temu\.|shein\.|zalando|answear|modivo|eobuwie|reserved\.|sinsay|mohito|ccc\.eu|pepco|notino|rossmann|douglas\.|hebe\.pl|smyk|decathlon|leroymerlin|castorama|ikea\.|amazon\.|aliexpress|zara\.com|hm\.com|etsy\.|ebay\.|sephora|wallapop|elcorteingles|pccomponentes|fnac\./.test(url)) return 'wishes'
   return null
+}
+
+/* ---------- invites that arrive through the bot: t.me/<bot>?start=j_CODE (partner) or r_hN (another couple) ---------- */
+const INV: Record<string, { join: string; joinBtn: string; bad: string; already: string; friend: string }> = {
+  ru: { join: 'Вас зовут в пару в Family Hub 💞\nОткройте приложение кнопкой ниже и войдите через Telegram — вы сразу окажетесь в паре.', joinBtn: '💞 Присоединиться', bad: 'Это приглашение уже использовано или устарело. Попросите партнёра прислать новое.', already: 'Вы уже в паре — приглашение не нужно. Открывайте Family Hub 👇', friend: 'Вас приглашают в Family Hub — общее приложение для пары 💞\nОткройте его кнопкой ниже, создайте пару и позовите партнёра.' },
+  en: { join: 'You’re invited to a couple in Family Hub 💞\nOpen the app below and sign in with Telegram, and you’re in.', joinBtn: '💞 Join', bad: 'This invite has been used or is out of date. Ask your partner for a new one.', already: 'You’re already in a couple, no invite needed. Open Family Hub 👇', friend: 'You’re invited to Family Hub — a shared app for couples 💞\nOpen it below, create your couple and invite your partner.' },
+  pl: { join: 'Masz zaproszenie do pary w Family Hub 💞\nOtwórz aplikację poniżej i zaloguj się przez Telegram — od razu będziesz w parze.', joinBtn: '💞 Dołącz', bad: 'To zaproszenie zostało już użyte albo straciło ważność. Poproś partnera o nowe.', already: 'Jesteś już w parze, zaproszenie nie jest potrzebne. Otwórz Family Hub 👇', friend: 'Masz zaproszenie do Family Hub — wspólnej aplikacji dla par 💞\nOtwórz ją poniżej, utwórz parę i zaproś partnera.' },
+  es: { join: 'Te invitan a una pareja en Family Hub 💞\nAbre la app abajo y entra con Telegram: estarás en la pareja al momento.', joinBtn: '💞 Unirme', bad: 'Esta invitación ya se usó o ha caducado. Pide una nueva a tu pareja.', already: 'Ya estás en una pareja, no necesitas invitación. Abre Family Hub 👇', friend: 'Te invitan a Family Hub, una app compartida para parejas 💞\nÁbrela abajo, crea vuestra pareja e invita a la otra persona.' },
+  it: { join: 'Hai un invito a una coppia in Family Hub 💞\nApri l’app qui sotto e accedi con Telegram: sarai subito nella coppia.', joinBtn: '💞 Unisciti', bad: 'Questo invito è già stato usato o è scaduto. Chiedine uno nuovo al partner.', already: 'Sei già in una coppia, l’invito non serve. Apri Family Hub 👇', friend: 'Hai un invito a Family Hub, l’app condivisa per le coppie 💞\nAprila qui sotto, crea la vostra coppia e invita il partner.' },
 }
 
 /* ---------- commands: /buy, /task, /spent, /list, /today, /wish, /watch, /idea, /community, /bonus, /help ---------- */
@@ -308,6 +319,18 @@ async function onUpdate(token: string, u: any) {
       return
     }
     const l = langOf(from?.language_code)
+    const invite = text.match(/^\/start\s+(?:j_([A-Za-z0-9]{6,12})|r_(h\d+))\s*$/)
+    if (invite) {
+      const v = INV[l]
+      const open = (label: string, query = '') => ({ inline_keyboard: [[{ text: label, web_app: { url: APP_URL + query } }]] })
+      const answer = (s: string, markup: unknown) => tg(token, 'sendMessage', { chat_id: chat, text: s, reply_markup: markup })
+      if (await memberOf(from.id)) { await answer(v.already, openBtn); return }
+      if (invite[2]) { await answer(v.friend, open(t.open, `?ref=${invite[2]}`)); return }
+      const c = invite[1].toUpperCase()
+      const { data: inv } = await sb.from('invites').select('household').eq('code', c).is('used_by', null).maybeSingle()
+      await (inv ? answer(v.join, open(v.joinBtn, `?join=${c}`)) : answer(v.bad, openBtn))
+      return
+    }
     const say = (s: string, markup: unknown = undefined) => tg(token, 'sendMessage', { chat_id: chat, text: s, reply_markup: markup, disable_web_page_preview: true })
     const joinBtn = { inline_keyboard: [[{ text: `💬 ${RX[l].join}`, url: COMMUNITY }]] }
     if (!text || text.startsWith('/start')) { await say(`${t.start}\n\n${HELP[l]}`, openBtn); return }
@@ -391,6 +414,33 @@ Deno.serve(async (req) => {
     return json({ token_hash: data.properties.hashed_token, name: user.first_name })
   }
 
+  if (body.type === 'attachEmail') {
+    // A Telegram-only account gets an email, so the same couple opens on the site too. Both accounts prove themselves
+    // with their own sign-in: the Telegram one in the header, the email one (password checked by Supabase) in the body.
+    const [{ data: a }, { data: b }] = await Promise.all([sb.auth.getUser(jwt), sb.auth.getUser(String(body.emailToken ?? ''))])
+    const from = a.user?.email?.toLowerCase(), to = b.user?.email?.toLowerCase()
+    if (!from || !to || !b.user?.email_confirmed_at) return json({ error: 'not signed in' }, 401)
+    const tgId = Number(from.match(/^tg(\d+)@users\.telegram\.invalid$/)?.[1])
+    if (!tgId || to.endsWith('@users.telegram.invalid')) return json({ error: 'not a telegram account' }, 400)
+    const exact = (e: string) => e.replace(/[\\%_]/g, '\\$&')
+    const [{ data: mine, error: e1 }, { data: theirs, error: e2 }] = await Promise.all([from, to].map((e) => sb.from('members').select('household').ilike('email', exact(e)).maybeSingle()))
+    if (e1 || e2) return json({ error: (e1 ?? e2)!.message }, 500)
+    if (mine && theirs) return json({ error: 'both in couples' }, 409)
+    if (mine) {
+      const { error } = await sb.from('members').update({ email: to }).ilike('email', exact(from))
+      if (error) return json({ error: error.message }, 500)
+    }
+    const { error: linkError } = await sb.from('tg_links').upsert({ tg_id: tgId, email: to, chat_id: tgId, updated_at: new Date().toISOString() })
+    if (linkError) {
+      // Without the link «Sign in with Telegram» would open an empty account: put the membership back.
+      if (mine) await sb.from('members').update({ email: from }).ilike('email', exact(to))
+      return json({ error: linkError.message }, 500)
+    }
+    await sb.from('tg_links').delete().eq('email', to).neq('tg_id', tgId)
+    if (mine) await sb.from('invites').update({ used_by: to }).eq('used_by', from)
+    return json({ ok: true, moved: !!mine })
+  }
+
   if (body.type === 'perks') {
     // The app's «Collect rewards»: my linked Telegram account in our community, and its boosts.
     const { data: u } = await sb.auth.getUser(jwt)
@@ -410,7 +460,7 @@ Deno.serve(async (req) => {
     if (body.type === 'unlink') { await sb.from('tg_links').delete().eq('email', email); return json({ ok: true, bot }) }
     if (body.type === 'status') {
       const { data } = await sb.from('tg_links').select('chat_id').eq('email', email).not('chat_id', 'is', null).limit(1)
-      return json({ linked: !!data?.length, bot })
+      return json({ linked: !!data?.length, bot, invites: true })
     }
     await sb.from('tg_codes').delete().lt('created_at', new Date(Date.now() - 3600000).toISOString())
     const code = 'L' + [...crypto.getRandomValues(new Uint8Array(12))].map((b) => 'abcdefghijkmnpqrstuvwxyzACDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 54]).join('')

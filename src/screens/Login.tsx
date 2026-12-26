@@ -2,12 +2,12 @@
 import { useT, type TKey } from '../i18n'
 import { G } from '../icons'
 import { signIn, signUp, useSync } from '../sync'
-import { PairingScreen } from './Pairing'
+import { PairingScreen, invited } from './Pairing'
 import { inTelegram, telegramSignIn } from '../lib/telegram'
 import { askedLook, iconUrl, savedLook } from '../lib/appicon'
 
 /** Server errors in plain words; the common one for newcomers ("Sign in" with a new address) points to sign-up. */
-function errKey(m: string): TKey | null {
+export function errKey(m: string): TKey | null {
   const x = m.toLowerCase()
   if (x.includes('invalid login credentials')) return 'login.err.creds'
   if (x.includes('already registered') || x.includes('already exists')) return 'login.err.exists'
@@ -46,11 +46,22 @@ export default function Login() {
   if (sync.status === 'noAccess') return <PairingScreen />
 
   const ready = email.includes('@') && password.length >= 6
+  const viaTelegram = inTelegram() && (
+    <button className="glass-btn lg login-btn" disabled={busy} onClick={async () => { setBusy(true); const err = await telegramSignIn(); setBusy(false); if (err) setMsg({ text: err }) }}>
+      <G e="✈️" /> {t('tg.signIn')}
+    </button>
+  )
+  // Came by the partner's invite: say so, and inside Telegram put the one-tap way in first.
+  const byInvite = invited()
   return (
     <div className="login">
       <img className="login-logo" src={iconUrl(askedLook() ?? savedLook())} alt="" />
       <h1>Family Hub</h1>
       <p className="login-tag">{t('tagline')}</p>
+      {byInvite && <div className="pair-tg">
+        <p style={{ margin: viaTelegram ? undefined : 0 }}>💞 {t(viaTelegram ? 'login.invitedTg' : 'login.invited')}</p>
+        {viaTelegram}
+      </div>}
       <div className="login-tabs" role="tablist">
         {(['in', 'up'] as const).map((m) => (
           <button key={m} role="tab" aria-selected={mode === m} className={mode === m ? 'on' : ''} onClick={() => { setMode(m); setMsg(null) }}>{t(m === 'in' ? 'signIn' : 'signUp')}</button>
@@ -67,12 +78,8 @@ export default function Login() {
       <button className="glass-btn lg login-btn" disabled={!ready || busy} style={{ opacity: !ready || busy ? 0.5 : 1 }} onClick={submit}>
         {busy ? '…' : mode === 'in' ? t('signIn') : t('signUp')}
       </button>
-      {inTelegram() && (
-        <button className="glass-btn lg login-btn" disabled={busy} onClick={async () => { setBusy(true); const err = await telegramSignIn(); setBusy(false); if (err) setMsg({ text: err }) }}>
-          <G e="✈️" /> {t('tg.signIn')}
-        </button>
-      )}
-      {inTelegram() && <div className="login-hint">{t('tg.signInHint')}</div>}
+      {!byInvite && viaTelegram}
+      {inTelegram() && <div className="login-hint on-dark" style={{ marginTop: 10 }}>{t('tg.signInHint')}</div>}
     </div>
   )
 }
