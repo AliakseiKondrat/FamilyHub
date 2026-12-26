@@ -417,14 +417,14 @@ export function Celebration({ n, onClose }: { n: number; onClose: () => void }) 
   const bits = ['🎉', '✨', '🔥', '💛', '🎊', '💞']
   return createPortal(
     <div className="celebrate" onClick={onClose}>
-      <div className="ambient" aria-hidden>
+      <div className="ambient" aria-hidden><div>
         {Array.from({ length: 26 }, (_, i) => (
           <i key={i} style={{ left: `${(i * 37) % 100}%`, fontSize: 16 + (i % 4) * 6,
-            '--anim': 'amb-fall', '--dur': `${3 + (i % 5) * 0.7}s`, '--delay': `${-(i % 7) * 0.45}s`, '--dx': `${((i % 9) - 4) * 14}px` } as CSSProperties}>{bits[i % bits.length]}</i>
+            '--anim': 'amb-fall', '--dur': `${3 + (i % 5) * 0.7}s`, '--delay': `${-(i % 7) * 0.45}s`, '--dx': `${((i % 9) - 4) * 14}px` } as CSSProperties}><Art g={bits[i % bits.length]} /></i>
         ))}
-      </div>
+      </div></div>
       <div className="celebrate-card" onClick={(e) => e.stopPropagation()}>
-        <div className="celebrate-flame"><G e="🔥" /><b>{n}</b></div>
+        <div className="celebrate-flame"><Art g="🔥" /><b>{n}</b></div>
         <h2>{t('us.milestone', { n })}</h2>
         <p>{t(`us.milestone${n}` as TKey)}</p>
         <button className="glass-btn lg tint" onClick={onClose}>{t('us.hooray')}</button>

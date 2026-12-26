@@ -2,6 +2,7 @@ import type { Lang, ModuleId, State } from './types'
 import { refresh, useApp } from './store'
 
 const ru = {
+  'pg.try': "Потрогай: {name}",
   'ward.sub': "Всё ваше: нажми — и сразу надето",
   'ward.more': "Все вещи — в коллекции",
   'ward.moreSub': "Ещё не открыто: {n}. Там видно, как получить",
@@ -1443,7 +1444,7 @@ const ru = {
   'tgc.testSent': 'Отправлено — загляни в чат с ботом ✓',
   'tgc.testFail': 'Не дошло: открой бота и нажми «Запустить», потом попробуй снова',
   'tgc.inTg': 'В Telegram уведомления приходят сообщениями от бота — выберите «Telegram» ниже.',
-  'pg.title': "Потрогай: {name}",
+  'pg.title': "Достижения и награды",
   'pg.tile': 'Достижения',
   'pg.tileSub': 'медали, титулы, лидеры',
   'pg.level': "Уровень {n}",

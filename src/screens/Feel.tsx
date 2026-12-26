@@ -66,7 +66,7 @@ export function Playground() {
 
   return (
     <div className="pg" ref={box}>
-      <div className="pg-top"><b>{t('pg.title', { name: t(`lk.m.${mood}`) })}</b>{s.design.reduceMotion && <small>{t('pg.still')}</small>}</div>
+      <div className="pg-top"><b>{t('pg.try', { name: t(`lk.m.${mood}`) })}</b>{s.design.reduceMotion && <small>{t('pg.still')}</small>}</div>
 
       <div className="pg-b">
       <div className="list pg-list">

@@ -1,6 +1,7 @@
 import type { Dict } from '../i18n'
 
 const es: Partial<Dict> = {
+  'pg.try': "Pruébalo: {name}",
   'ward.sub': "Todo vuestro: toca para ponerlo",
   'ward.more': "Todo está en la colección",
   'ward.moreSub': "Por desbloquear: {n}. Mira cómo conseguirlos",
@@ -1444,7 +1445,7 @@ const es: Partial<Dict> = {
   'tgc.testSent': 'Enviado: mira el chat con el bot ✓',
   'tgc.testFail': 'No llegó: abre el bot, pulsa «Iniciar» y vuelve a probar',
   'tgc.inTg': 'En Telegram, las notificaciones llegan como mensajes del bot: elige «Telegram» abajo.',
-  'pg.title': "Pruébalo: {name}",
+  'pg.title': "Logros y premios",
   'pg.tile': 'Logros',
   'pg.tileSub': 'medallas, títulos, líderes',
   'pg.level': "Nivel {n}",

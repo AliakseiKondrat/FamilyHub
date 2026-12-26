@@ -952,6 +952,7 @@ svg.pic.tinted { color: color-mix(in srgb, var(--c) 72%, var(--label)); }
 
 /* ---------- Flame milestone celebration ---------- */
 .celebrate { position: fixed; inset: 0; z-index: 92; display: grid; place-items: center; padding: 24px; background: rgba(10, 6, 20, 0.6); animation: fade 0.3s; }
+.celebrate > .ambient { position: absolute; inset: 0; height: auto; opacity: 1; }
 .celebrate-card { position: relative; z-index: 1; background: var(--cell); color: var(--label); border-radius: 30px; padding: 26px 22px 20px; max-width: 340px; width: 100%; text-align: center;
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5); animation: pop-in calc(0.5s * var(--pace)) var(--spring); }
 @keyframes pop-in { from { opacity: 0; transform: scale(0.85); } }

@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { G } from '../icons'
 import { update, useApp } from '../store'
 import { useT, type TKey } from '../i18n'
@@ -218,6 +218,10 @@ function ChainSheet({ chain, onClose }: { chain: Chain; onClose: () => void }) {
 }
 
 /* ---------- the page ---------- */
+/** What the page should show first: the «new!» banner that was touched (a key from unlockKeys). */
+let openAt: { key: string; at: number } | undefined
+/** The page in front, if there is one: it shows the thing itself instead of opening once more on top. */
+let inFront: ((key: string) => void) | undefined
 export default function ProgressPage() {
   const s = useApp()
   const t = useT()
@@ -225,6 +229,22 @@ export default function ProgressPage() {
   const r = progressionOf(s)
   const [chain, setChain] = useState<Chain | null>(null)
   const [ach, setAch] = useState<string | null>(null)
+  const [item, setItem] = useState<Item | null>(null)
+  const show = useCallback((key: string) => {
+    const [k, a] = key.split(':')
+    setAch(null); setChain(null); setItem(null)
+    if (k === 'a') setAch(a)
+    else if (k === 'c') setChain(CHAINS.find((c) => c.id === a) ?? null)
+    else if (k === 'i') setItem(ITEMS[key.slice(2)] ?? null)
+    // A new title («t») is the big line at the top of the page.
+  }, [])
+  useEffect(() => {
+    inFront = show
+    const key = openAt && Date.now() - openAt.at < 2000 ? openAt.key : undefined
+    // After the page has slid in, so one sees where it belongs.
+    const id = key ? setTimeout(() => { openAt = undefined; show(key) }, 380) : undefined
+    return () => { clearTimeout(id); if (inFront === show) inFront = undefined }
+  }, [show])
   const tl = titleOf(r.p.level)
   // A level achievement shows up when the previous one is taken: the top of the ladder is not given away.
   const shownAch = ACHIEVEMENTS.filter((a) => { const ls = ACHIEVEMENTS.filter((x) => x.id.startsWith('level')); const i = ls.indexOf(a); return i < 1 || r.achieved.has(a.id) || r.achieved.has(ls[i - 1].id) })
@@ -268,6 +288,7 @@ export default function ProgressPage() {
       </Section>
       <Section><Row icon={<Art g="🏆" />} title={t('lb.title')} chevron onClick={() => nav.settings('leaders')} /></Section>
       {chain && <ChainSheet chain={chain} onClose={() => setChain(null)} />}
+      {item && <ItemSheet item={item} onClose={() => setItem(null)} />}
       {ach && (
         <Sheet title={<><Art g={ACHIEVEMENTS.find((a) => a.id === ach)!.emoji} /> {t(`ach.${ach}` as TKey)}</>} onClose={() => setAch(null)}>
           <Section footer={r.achieved.has(ach as never) ? t('pg.got') : t('pg.notYet')}><Row title={t(`ach.${ach}.d` as TKey)} /></Section>
@@ -282,8 +303,8 @@ const SEEN = 'familyhub:seen-unlocks'
 const readSeen = (): Set<string> | null => { try { const v = localStorage.getItem(SEEN); return v ? new Set(JSON.parse(v)) : null } catch { return null } }
 const writeSeen = (x: Set<string>) => { try { localStorage.setItem(SEEN, JSON.stringify([...x])) } catch { /* ignore */ } }
 
-/** Shows a banner for each medal, achievement, title or marathon reward that opened since the app last looked. */
-export function UnlockBanner() {
+/** Shows a banner for each medal, achievement, title or marathon reward that opened since the app last looked. `hold`: something big covers the screen, they wait for it to go. */
+export function UnlockBanner({ hold }: { hold?: boolean }) {
   const s = useApp()
   const t = useT()
   const nav = useNav()
@@ -302,14 +323,14 @@ export function UnlockBanner() {
     setQueue((q) => [...q, ...fresh.slice(0, 5).map((k) => describe(k, s, t))])
   }, [s.acts, s.game, s.moods]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!queue.length) return
+    if (!queue.length || hold) return
     const id = setTimeout(() => setQueue((q) => q.slice(1)), 4500)
     return () => clearTimeout(id)
-  }, [queue])
+  }, [queue, hold])
   const b = queue[0]
-  if (!b) return null
+  if (!b || hold) return null
   return (
-    <button key={b.key} className="unlock-banner lg" onClick={() => { setQueue((q) => q.slice(1)); nav.settings('progress') }}>
+    <button key={b.key} className="unlock-banner lg" onClick={() => { setQueue((q) => q.slice(1)); if (inFront) inFront(b.key); else { openAt = { key: b.key, at: Date.now() }; nav.settings('progress') } }}>
       <span className="ub-emoji">{b.item ? <ItemIcon item={b.item} /> : <Art g={b.emoji} />}</span>
       <span><small>{b.kind}</small><b>{b.name}</b></span>
     </button>

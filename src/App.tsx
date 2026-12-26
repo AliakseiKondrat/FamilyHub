@@ -334,7 +334,7 @@ export default function App() {
       <TryOnBar />
       <GiftNotice />
       <NameSheet />
-      <UnlockBanner />
+      <UnlockBanner hold={celebration.milestone > 0} />
       {tour && <Tour onClose={() => setTour(false)} />}
       {guide && !tour && <Tour key={guide} guide={guide} onClose={() => setGuide(null)} />}
       <AddHost />

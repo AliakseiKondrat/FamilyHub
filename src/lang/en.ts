@@ -1,6 +1,7 @@
 import type { Dict } from '../i18n'
 
 const en: Partial<Dict> = {
+  'pg.try': "Try it: {name}",
   'ward.sub': "All yours: tap to put it on",
   'ward.more': "Everything is in the collection",
   'ward.moreSub': "Still to unlock: {n}. See how to get them",
@@ -1442,7 +1443,7 @@ const en: Partial<Dict> = {
   'tgc.testSent': 'Sent — have a look at the chat with the bot ✓',
   'tgc.testFail': 'Didn\'t arrive: open the bot, tap «Start», then try again',
   'tgc.inTg': 'In Telegram, notifications come as messages from the bot — pick «Telegram» below.',
-  'pg.title': "Try it: {name}",
+  'pg.title': "Achievements and rewards",
   'pg.tile': 'Achievements',
   'pg.tileSub': 'medals, titles, leaders',
   'pg.level': "Level {n}",
