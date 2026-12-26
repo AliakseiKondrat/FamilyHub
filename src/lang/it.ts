@@ -2294,6 +2294,7 @@ const it: Partial<Dict> = {
   'em.wrong': 'Questa email è già in uso e la password non corrisponde.',
   'em.done': 'Email aggiunta: ora puoi accedere anche dal sito ✓',
   'em.wait': 'Le ultime modifiche sono ancora in invio. Riprova tra qualche secondo.',
+  'em.tgHint': 'La stessa coppia si apre su Telegram senza password e il bot può inviare notifiche. Si apre il bot: tocca «Avvia».',
   'more.u.us': 'fiamma e premi',
   'more.u.dates': 'in programma',
   'more.u.wishlist': 'in lista',

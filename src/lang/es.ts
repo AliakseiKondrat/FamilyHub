@@ -1968,6 +1968,7 @@ const es: Partial<Dict> = {
   'em.wrong': 'Este correo ya está en uso y la contraseña no coincide.',
   'em.done': 'Correo añadido: ya puedes entrar también en la web ✓',
   'em.wait': 'Los últimos cambios aún se están enviando. Prueba en unos segundos.',
+  'em.tgHint': 'La misma pareja se abre en Telegram sin contraseña y el bot puede enviar notificaciones. Se abrirá el bot: pulsa «Iniciar».',
   'more.u.us': 'llama y premios',
   'more.u.dates': 'en planes',
   'more.u.wishlist': 'en la lista',

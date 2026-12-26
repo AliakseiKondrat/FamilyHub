@@ -25,8 +25,8 @@ import { guideKeys, openGuide, openTour } from './Tour'
 import ProgressPage from './Progress'
 import LeadersPage from './Leaders'
 import { WidgetBuilder, WidgetInstall } from './Widgets'
-import { EmailLinkSection } from './EmailLink'
-import { COMMUNITY_URL, inTelegram, telegramOnly, telegramLinkCode, telegramPerks, telegramStatus, telegramUnlink } from '../lib/telegram'
+import { EmailLinkSection, TelegramLinkButton, TelegramLinkSection } from './EmailLink'
+import { COMMUNITY_URL, inTelegram, telegramOnly, telegramPerks, telegramStatus, telegramUnlink } from '../lib/telegram'
 import { addDays, fmtDate, LOCALES, today } from '../lib/date'
 import { countRecords, readBackup } from '../lib/backup'
 import { accentColors, PRESETS } from '../theme'
@@ -259,6 +259,7 @@ function GroupPage({ id }: { id: GroupId }) {
       )}
       {id === 'couple' && <InviteSection />}
       {id === 'couple' && SYNC_ENABLED && <EmailLinkSection />}
+      {id === 'couple' && SYNC_ENABLED && <TelegramLinkSection />}
       {id === 'couple' && SYNC_ENABLED && (
         <Section className="compact"><button className="row tap destructive" onClick={() => signOut()}>{t('signOut')}</button></Section>
       )}
@@ -612,13 +613,6 @@ function TelegramChannel() {
   const n = s.prefs.notify
   const channel = n.channel ?? 'push'
   const noBot = st?.error === 'not configured'
-  const link = async () => {
-    setBusy(true)
-    const r = await telegramLinkCode()
-    setBusy(false)
-    if (!r.url) { toast(r.error === 'not configured' ? t('tgc.noBot') : '⚠︎ ' + (r.error ?? 'Telegram')); return }
-    window.open(r.url, '_blank')
-  }
   return (
     <Section header={t('tgc.where')} footer={noBot ? t('tgc.noBot') : channel !== 'push' && !st?.linked ? t('tgc.fallback') : t('tgc.hint')}>
       <div className="row"><Segmented value={channel} onChange={(v) => setPrefs({ notify: { ...n, channel: v as 'push' | 'tg' | 'both' } })}
@@ -626,7 +620,7 @@ function TelegramChannel() {
       {st === null ? <div className="row"><span className="label">Telegram</span><span className="value">…</span></div>
         : st.linked ? (
           <>
-            <div className="row"><span className="label"><G e="✈️" /> Telegram</span><span className="value">✓ {t('tgc.linked')}{st.bot ? ` · @${st.bot}` : ''}</span></div>
+            <Row icon="✈️" title="Telegram" sub={`✓ ${t('tgc.linked')}${st.bot ? ` · @${st.bot}` : ''}`} />
             <button className="row tap accent" disabled={busy} onClick={async () => {
               setBusy(true)
               const { data, error } = await supabase!.functions.invoke('push', { body: { type: 'test', channel: 'tg' } })
@@ -636,7 +630,7 @@ function TelegramChannel() {
             <button className="row tap destructive" disabled={busy} onClick={async () => { setBusy(true); await telegramUnlink(); setBusy(false); refresh() }}>{t('tgc.unlink')}</button>
           </>
         ) : !noBot && (
-          <button className="row tap accent" disabled={busy} onClick={link}><G e="✈️" /> {t('tgc.link')}</button>
+          <TelegramLinkButton />
         )}
     </Section>
   )

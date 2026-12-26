@@ -1966,6 +1966,7 @@ const en: Partial<Dict> = {
   'em.wrong': 'This email is taken, and the password doesn’t match.',
   'em.done': 'Email added: you can now sign in on the site too ✓',
   'em.wait': 'Your latest changes are still being sent. Try again in a few seconds.',
+  'em.tgHint': 'The same couple opens in Telegram without a password, and the bot can send notifications. The bot opens — tap «Start» there.',
   'more.u.us': 'flame & rewards',
   'more.u.dates': 'planned',
   'more.u.wishlist': 'on the list',

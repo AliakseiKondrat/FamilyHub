@@ -1968,6 +1968,7 @@ const pl: Partial<Dict> = {
   'em.wrong': 'Ten e-mail jest zajęty, a hasło się nie zgadza.',
   'em.done': 'E-mail dodany: możesz się teraz logować także na stronie ✓',
   'em.wait': 'Ostatnie zmiany jeszcze się wysyłają. Spróbuj za kilka sekund.',
+  'em.tgHint': 'Ta sama para otworzy się w Telegramie bez hasła, a bot będzie mógł wysyłać powiadomienia. Otworzy się bot — naciśnij w nim „Start”.',
   'more.u.us': 'płomyk i nagrody',
   'more.u.dates': 'w planach',
   'more.u.wishlist': 'na liście',
