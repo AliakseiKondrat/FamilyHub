@@ -25,7 +25,8 @@ import { guideKeys, openGuide, openTour } from './Tour'
 import ProgressPage from './Progress'
 import LeadersPage from './Leaders'
 import { WidgetBuilder, WidgetInstall } from './Widgets'
-import { COMMUNITY_URL, inTelegram, telegramLinkCode, telegramPerks, telegramStatus, telegramUnlink } from '../lib/telegram'
+import { EmailLinkSection } from './EmailLink'
+import { COMMUNITY_URL, inTelegram, telegramOnly, telegramLinkCode, telegramPerks, telegramStatus, telegramUnlink } from '../lib/telegram'
 import { addDays, fmtDate, LOCALES, today } from '../lib/date'
 import { countRecords, readBackup } from '../lib/backup'
 import { accentColors, PRESETS } from '../theme'
@@ -160,7 +161,7 @@ function RootPage() {
         <span className="circle lg">{s.users[s.me].emoji}</span>
         <div style={{ minWidth: 0 }}>
           <div className="hero-num">{s.users[s.me].name}</div>
-          <div className="hero-sub" style={{ marginTop: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{SYNC_ENABLED ? sync.email : ''}</div>
+          <div className="hero-sub" style={{ marginTop: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{SYNC_ENABLED ? telegramOnly(sync.email) ? t('pair.signedTg') : sync.email : ''}</div>
           <div className="hero-sub" style={{ marginTop: 2 }}>{status}</div>
         </div>
       </div>}
@@ -230,7 +231,7 @@ function GroupPage({ id }: { id: GroupId }) {
     <Screen title={`${g.icon} ${t(`set.g.${id}` as TKey)}`} back accent="settings" subtitle={t(`set.g.${id}Sub` as TKey)}>
       {id === 'couple' && SYNC_ENABLED && (
         <Section className="compact">
-          <Row icon={!sync.online ? '📴' : sync.pending ? '⏳' : '☁️'} title={!sync.online ? t('offline') : sync.pending ? t('pendingN', { n: sync.pending }) : t('synced')} sub={sync.email} />
+          <Row icon={!sync.online ? '📴' : sync.pending ? '⏳' : '☁️'} title={!sync.online ? t('offline') : sync.pending ? t('pendingN', { n: sync.pending }) : t('synced')} sub={telegramOnly(sync.email) ? t('pair.signedTg') : sync.email} />
         </Section>
       )}
       {links}
@@ -257,6 +258,7 @@ function GroupPage({ id }: { id: GroupId }) {
         </Section>
       )}
       {id === 'couple' && <InviteSection />}
+      {id === 'couple' && SYNC_ENABLED && <EmailLinkSection />}
       {id === 'couple' && SYNC_ENABLED && (
         <Section className="compact"><button className="row tap destructive" onClick={() => signOut()}>{t('signOut')}</button></Section>
       )}

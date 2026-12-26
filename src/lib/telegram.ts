@@ -15,6 +15,7 @@ interface WebApp {
   ready(): void; expand(): void
   /** Telegram 7.7+: a pull down no longer folds the mini app (its own header still does). */
   disableVerticalSwipes?(): void
+  openTelegramLink?(url: string): void
   setHeaderColor(c: string): void; setBackgroundColor(c: string): void
   BackButton: { show(): void; hide(): void; onClick(f: () => void): void; offClick(f: () => void): void }
   HapticFeedback?: { impactOccurred(s: 'light' | 'medium' | 'heavy'): void; notificationOccurred?(s: 'success' | 'warning' | 'error'): void }
@@ -118,17 +119,32 @@ export const telegramSetup = () => devCall('setup')
 export const telegramDiag = () => devCall('diag')
 
 /* ---------- linking Telegram to an existing account (from the PWA) ---------- */
-async function call<T>(type: string): Promise<T & { error?: string }> {
+async function call<T>(type: string, more: Record<string, string> = {}): Promise<T & { error?: string }> {
   const token = (await supabase?.auth.getSession())?.data.session?.access_token
   if (!token) return { error: 'not signed in' } as T & { error?: string }
-  return fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ type }) })
+  return fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ type, ...more }) })
     .then((x) => x.json()).catch((e) => ({ error: String(e) }))
 }
 /** Is my Telegram linked (a chat the bot can write to), and what's the bot called. error 'not configured' = no bot yet. */
-export const telegramStatus = () => call<{ linked?: boolean; bot?: string | null }>('status')
+export const telegramStatus = () => call<{ linked?: boolean; bot?: string | null; invites?: boolean }>('status')
 /** A one-time link to the bot: opening it in Telegram ties that chat to me. */
 export const telegramLinkCode = () => call<{ url?: string | null; bot?: string | null }>('linkCode')
 export const telegramUnlink = () => call<{ ok?: boolean }>('unlink')
+/** Give my Telegram-only account the email I've just signed in with (see attachEmail in sync.ts). */
+export const telegramAttach = (emailToken: string) => call<{ ok?: boolean; moved?: boolean }>('attachEmail', { emailToken })
+/** Signed in with Telegram and nothing else: the account has a stand-in address and can't be opened on the site. */
+export const telegramOnly = (email?: string) => (email ?? '').endsWith('@users.telegram.invalid')
+
+/** An invite that goes through the bot: the partner's code, or «from this couple» for another couple. */
+export const botInvite = (bot: string, what: { code: string } | { from: string }) =>
+  `https://t.me/${bot}?start=${'code' in what ? `j_${what.code}` : `r_${what.from}`}`
+/** Telegram's own «choose a chat» with a message ready to send. */
+export function shareInTelegram(text: string, url: string) {
+  const link = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`
+  const app = webApp()
+  if (app?.initData && app.openTelegramLink) app.openTelegramLink(link)
+  else window.open(link, '_blank')
+}
 /** Our community in Telegram: is my linked account in it and how many boosts it gave (rewards in the collection). */
 export const telegramPerks = () => call<{ linked?: boolean; community?: string; ready?: boolean; member?: boolean; boosts?: number }>('perks')
 export const COMMUNITY_URL = 'https://t.me/+jlK7z5g9zPVhMTU0'

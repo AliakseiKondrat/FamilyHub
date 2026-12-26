@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { G } from '../icons'
 import { useT, type TKey } from '../i18n'
 import { Empty, Icon, Row, Screen, Section, Segmented, Sheet, TextRow, toast } from '../ui'
 import { supabase } from '../lib/supabase'
 import { getHousehold, refreshSession, signOut, useSync } from '../sync'
 import { useApp } from '../store'
+import { botInvite, inTelegram, shareInTelegram, telegramOnly, telegramStatus } from '../lib/telegram'
 
 /*
  * Couples on their own: create a couple (you get a 6-character code for your partner) or join one with a code.
@@ -24,6 +25,9 @@ export function takeInviteParams() {
   if (ref && /^h\d+$/.test(ref)) store.set(REF_KEY, ref)
 }
 
+/** Came by the partner's link and hasn't joined yet. */
+export const invited = () => !!store.get(JOIN_KEY)
+
 const PROTECTED = ['h1']
 const errText = (t: ReturnType<typeof useT>, e: { message?: string } | null) => {
   const m = e?.message ?? ''
@@ -39,7 +43,7 @@ export function PairingScreen() {
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
   // Signed in with Telegram only: a new, empty account — people whose couple is already set up by email should use that.
-  const viaTelegram = (sync.email ?? '').endsWith('@users.telegram.invalid')
+  const viaTelegram = telegramOnly(sync.email)
   const create = async () => {
     setBusy(true); setMsg('')
     const { error } = await supabase!.rpc('create_household', { ref: store.get(REF_KEY) || null })
@@ -56,12 +60,15 @@ export function PairingScreen() {
     store.set(JOIN_KEY, '')
     await refreshSession()
   }
+  // Through the bot's invite: they've already tapped «Join» there and signed in, don't ask a third time.
+  const auto = useRef(false)
+  useEffect(() => { if (viaTelegram && invited() && !auto.current) { auto.current = true; join() } }, []) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="login">
       <div className="login-logo lg on-accent"><G e="💞" /></div>
       <h1>{t('pair.welcome')}</h1>
       <p className="login-tag">{viaTelegram ? t('pair.signedTg') : t('pair.signedAs', { email: sync.email ?? '' })}</p>
-      {viaTelegram && (
+      {viaTelegram && mode === 'choose' && (
         <div className="pair-tg">
           <p>{t('pair.tgHint')}</p>
           <button className="glass-btn lg login-btn" onClick={() => signOut()}><G e="📧" /> {t('pair.useEmail')}</button>
@@ -98,18 +105,25 @@ export function InviteSection() {
   const s = useApp()
   const sync = useSync()
   const [code, setCode] = useState<string | null>(null)
+  // The bot's name, once the server's bot knows what to do with an invite; until then only the site's link is offered.
+  const [bot, setBot] = useState<string | null>(null)
   const hh = getHousehold()
-  useEffect(() => { if (supabase && sync.status === 'ready') supabase.rpc('my_invite').then(({ data }) => setCode((data as string) || null)) }, [sync.status])
+  useEffect(() => {
+    if (!supabase || sync.status !== 'ready') return
+    supabase.rpc('my_invite').then(({ data }) => setCode((data as string) || null))
+    telegramStatus().then((r) => setBot(r.invites && r.bot ? r.bot : null))
+  }, [sync.status])
   if (!supabase || !hh) return null
   const joinUrl = code ? `${APP_URL}?join=${code}` : ''
   const refUrl = `${APP_URL}?ref=${hh}`
   return (
-    <Section header={t('pair.invites')} footer={code ? t('pair.partnerHint') : t('pair.friendsHint')}>
+    <Section header={t('pair.invites')} footer={code ? t(bot ? 'pair.twoWays' : 'pair.partnerHint') : t('pair.friendsHint')}>
       {code && <>
         <Row icon="🔑" title={t('pair.yourCode')} detail={<b className="pair-code">{code}</b>} />
-        <button className="row tap accent" onClick={() => share(t('pair.shareText', { name: s.users[s.me].name }), joinUrl, t)}><G e="💞" /> {t('pair.invitePartner')}</button>
+        {bot && <button className="row tap accent" onClick={() => shareInTelegram(t('pair.shareText', { name: s.users[s.me].name }), botInvite(bot, { code }))}><G e="✈️" /> {t('pair.viaTg')}</button>}
+        <button className="row tap accent" onClick={() => share(t('pair.shareText', { name: s.users[s.me].name }), joinUrl, t)}><G e="💞" /> {t(bot ? 'pair.viaSite' : 'pair.invitePartner')}</button>
       </>}
-      <button className="row tap accent" onClick={() => share(t('pair.shareFriends'), refUrl, t)}><G e="🫶" /> {t('pair.inviteFriends')}</button>
+      <button className="row tap accent" onClick={() => (bot && inTelegram() ? shareInTelegram(t('pair.shareFriends'), botInvite(bot, { from: hh })) : share(t('pair.shareFriends'), refUrl, t))}><G e="🫶" /> {t('pair.inviteFriends')}</button>
     </Section>
   )
 }
