@@ -14,9 +14,9 @@ export function currentStatus(s: State, u: UserId): Status | undefined {
     .sort((a, b) => b.at.localeCompare(a.at))[0]
 }
 
-const agoText = (iso: string) => {
+const agoText = (iso: string, t: ReturnType<typeof useT>) => {
   const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000)
-  return m < 60 ? `${Math.max(1, m)} мин` : `${Math.round(m / 60)} ч`
+  return m < 60 ? t('minutesN', { n: Math.max(1, m) }) : t('hoursN', { n: Math.round(m / 60) })
 }
 
 /** Replace my status (or our shared one) with a new one; null clears it. */
@@ -45,7 +45,7 @@ export function StatusChips() {
     <button key={u} className="status-chip lg" onClick={onClick} disabled={!onClick}>
       <span className="sc-who">{u === 'both' ? '💞' : s.users[u].emoji}</span>
       <span className="sc-text">{st ? `${st.emoji ?? ''} ${st.text}` : onClick ? t('myStatus') : '—'}</span>
-      {st && <span className="sc-ago">{st.auto ? '⚡ ' : ''}{agoText(st.at)}</span>}
+      {st && <span className="sc-ago">{st.auto ? '⚡ ' : ''}{agoText(st.at, t)}</span>}
     </button>
   )
   return (
