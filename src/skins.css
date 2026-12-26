@@ -74,6 +74,7 @@
   .subtitle { font-weight: 500; opacity: 1; color: var(--label2); }
   .hero-big { font-size: clamp(38px, 12.4vw, 60px); font-weight: 900; letter-spacing: -0.05em; }
   .hero-num { font-weight: 900; font-size: 34px; letter-spacing: -1.4px; }
+  &[data-layout='phone'] .hero-stat .hero-num { font-size: clamp(22px, calc(11vw - 10px), 34px); }
   .section { margin: 0 20px 26px; }
   .list, .card, .banner, .cal, .us-card, .more-group, .stat, .goal, .wish-card, .wish-note { background: transparent; box-shadow: none; border-top: 3px solid var(--label); border-radius: 0; }
   .list > .row, .list .row { background: transparent; padding-left: 0; padding-right: 0; }

@@ -226,7 +226,7 @@ export default function Today({ back }: { back?: boolean }) {
       hero={<>
         <StatusChips />
         {cycleLine && (
-          <button className="hero-sub cycle-line" style={{ marginTop: 12 }} aria-pressed={!s.prefs.hideCycle}
+          <button className="hero-sub cycle-line" style={{ marginTop: 4 }} aria-pressed={!s.prefs.hideCycle}
             aria-label={t(s.prefs.hideCycle ? 'cycle.show' : 'cycle.hide')}
             onClick={() => { haptic(); update((st) => { st.prefs = { ...st.prefs, hideCycle: !st.prefs.hideCycle } }) }}>
             <span>{lead(s.prefs.hideCycle ? `🌸 ${t('cycle.hidden')}` : cycleLine)}</span>
@@ -236,7 +236,7 @@ export default function Today({ back }: { back?: boolean }) {
             </svg>
           </button>
         )}
-        <div className={'hero-row stats' + (editing ? ' arranging' : '')} style={{ marginTop: cycleLine ? 12 : 0 }}>
+        <div className={'hero-row stats' + (editing ? ' arranging' : '')} style={{ marginTop: cycleLine ? 6 : 0 }}>
           {s.prefs.todayStats.map((id, i) => {
             const x = stat(id)
             return (
